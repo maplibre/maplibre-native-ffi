@@ -143,10 +143,13 @@ public fun AcquiredFrameHandle.setSurfaceBuffer(
  * previous buffer's consumer release sync ([GpuSyncKind.SYNC_FD] or [GpuSyncKind.CPU_COMPLETE]) to
  * [onRelease].
  *
- * Return `true` from [onRelease] after handing the [GpuSync] to [AcquiredFrameHandle.release];
- * returning `false` (or throwing) tells the binding to close any sync file descriptor it carries.
- * Call [SurfaceTransactionReleaseToken.cancel] on the returned token if this transaction is closed
- * without ever being applied.
+ * [onRelease] is invoked only if [surfaceControl] was included in this transaction's completed
+ * stats (for example after attaching a replacement buffer with [setSurfaceBuffer]); if
+ * [surfaceControl] was not part of the applied transaction, the callback is dropped without
+ * running. Return `true` from [onRelease] after handing the [GpuSync] to
+ * [AcquiredFrameHandle.release]; returning `false` (or throwing) tells the binding to close any
+ * sync file descriptor it carries. Call [SurfaceTransactionReleaseToken.cancel] on the returned
+ * token if this transaction is closed without ever being applied.
  *
  * This transaction must still be open; Android's `ASurfaceTransaction_fromJava` aborts if given a
  * closed transaction because `SurfaceControl.Transaction` exposes no public closed check.

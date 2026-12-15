@@ -422,6 +422,12 @@ typedef void (*mln_jni_surface_transaction_set_buffer_with_release_fn)(
 typedef void (*mln_jni_surface_transaction_set_on_complete_fn)(
   ASurfaceTransaction*, void*, mln_jni_on_surface_transaction_complete
 );
+typedef void (*mln_jni_surface_transaction_stats_get_controls_fn)(
+  ASurfaceTransactionStats*, ASurfaceControl***, size_t*
+);
+typedef void (*mln_jni_surface_transaction_stats_release_controls_fn)(
+  ASurfaceControl**
+);
 typedef int (*mln_jni_surface_transaction_stats_prev_release_fence_fn)(
   ASurfaceTransactionStats*, ASurfaceControl*
 );
@@ -440,6 +446,9 @@ typedef struct mln_jni_surface_control_api {
   mln_jni_surface_transaction_set_buffer_with_release_fn
     transaction_set_buffer_with_release;
   mln_jni_surface_transaction_set_on_complete_fn transaction_set_on_complete;
+  mln_jni_surface_transaction_stats_get_controls_fn stats_get_surface_controls;
+  mln_jni_surface_transaction_stats_release_controls_fn
+    stats_release_surface_controls;
   mln_jni_surface_transaction_stats_prev_release_fence_fn
     stats_get_previous_release_fence_fd;
 } mln_jni_surface_control_api;
@@ -449,7 +458,7 @@ static mln_jni_surface_control_api mln_jni_surface_control;
 static mln_jni_upcall mln_jni_surface_release_upcall = {
   .owner = MLN_JNI_PACKAGE "c/Jni",
   .name = "onSurfaceControlRelease",
-  .signature = "(II)Z",
+  .signature = "(IZI)Z",
 };
 
 static void mln_jni_load_surface_control(void) {
@@ -473,6 +482,14 @@ static void mln_jni_load_surface_control(void) {
     (mln_jni_surface_transaction_set_on_complete_fn)dlsym(
       library, "ASurfaceTransaction_setOnComplete"
     );
+  api.stats_get_surface_controls =
+    (mln_jni_surface_transaction_stats_get_controls_fn)dlsym(
+      library, "ASurfaceTransactionStats_getASurfaceControls"
+    );
+  api.stats_release_surface_controls =
+    (mln_jni_surface_transaction_stats_release_controls_fn)dlsym(
+      library, "ASurfaceTransactionStats_releaseASurfaceControls"
+    );
   api.stats_get_previous_release_fence_fd =
     (mln_jni_surface_transaction_stats_prev_release_fence_fn)dlsym(
       library, "ASurfaceTransactionStats_getPreviousReleaseFenceFd"
@@ -482,6 +499,8 @@ static void mln_jni_load_surface_control(void) {
     api.surface_control_release == NULL || api.transaction_from_java == NULL ||
     api.transaction_set_buffer == NULL ||
     api.transaction_set_on_complete == NULL ||
+    api.stats_get_surface_controls == NULL ||
+    api.stats_release_surface_controls == NULL ||
     api.stats_get_previous_release_fence_fd == NULL
   ) {
     return;
@@ -526,10 +545,13 @@ static ASurfaceControl* mln_jni_take_complete_surface_control(uint32_t token) {
   return NULL;
 }
 
-static void mln_jni_dispatch_surface_release(jint token, int release_fence_fd) {
-  jvalue arguments[2];
+static void mln_jni_dispatch_surface_release(
+  jint token, jboolean delivered, int release_fence_fd
+) {
+  jvalue arguments[3];
   arguments[0].i = token;
-  arguments[1].i = (jint)release_fence_fd;
+  arguments[1].z = delivered;
+  arguments[2].i = (jint)release_fence_fd;
   jboolean consumed = JNI_FALSE;
   if (
     !mln_jni_upcall_boolean(
@@ -545,7 +567,7 @@ static void mln_jni_dispatch_surface_release(jint token, int release_fence_fd) {
 
 static void mln_jni_on_buffer_release(void* raw_context, int release_fence_fd) {
   jint token = (jint)(uint32_t)(uintptr_t)raw_context;
-  mln_jni_dispatch_surface_release(token, release_fence_fd);
+  mln_jni_dispatch_surface_release(token, JNI_TRUE, release_fence_fd);
 }
 
 static void mln_jni_on_transaction_complete(
@@ -557,15 +579,34 @@ static void mln_jni_on_transaction_complete(
   if (surface_control == NULL) {
     return;
   }
+  bool surface_present = false;
   int release_fence_fd = -1;
   if (stats != NULL) {
-    release_fence_fd =
-      mln_jni_surface_control.stats_get_previous_release_fence_fd(
-        stats, surface_control
-      );
+    ASurfaceControl** controls = NULL;
+    size_t count = 0;
+    mln_jni_surface_control.stats_get_surface_controls(
+      stats, &controls, &count
+    );
+    if (controls != NULL) {
+      for (size_t i = 0; i < count; i++) {
+        if (controls[i] == surface_control) {
+          surface_present = true;
+          break;
+        }
+      }
+      mln_jni_surface_control.stats_release_surface_controls(controls);
+    }
+    if (surface_present) {
+      release_fence_fd =
+        mln_jni_surface_control.stats_get_previous_release_fence_fd(
+          stats, surface_control
+        );
+    }
   }
   mln_jni_surface_control.surface_control_release(surface_control);
-  mln_jni_dispatch_surface_release((jint)token, release_fence_fd);
+  mln_jni_dispatch_surface_release(
+    (jint)token, surface_present ? JNI_TRUE : JNI_FALSE, release_fence_fd
+  );
 }
 
 static jint mln_jni_surface_control_capabilities(JNIEnv* env, jclass type) {

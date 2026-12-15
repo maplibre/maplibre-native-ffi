@@ -73,6 +73,24 @@ class AndroidSurfaceControlTest {
     appliedToken.cancel()
     assertFalse(cancelledAppliedCalled)
 
+    // Applying a transaction that does not modify surfaceControl must not abort or invoke
+    // onRelease (surfaceControl is absent from the transaction's stats).
+    var absentSurfaceCalled = false
+    val emptyCompleted = CountDownLatch(1)
+    SurfaceControl.Transaction().use { tx ->
+      tx.onPreviousSurfaceBufferRelease(surfaceControl) {
+        absentSurfaceCalled = true
+        false
+      }
+      tx.addTransactionCompletedListener({ it.run() }) { emptyCompleted.countDown() }
+      tx.apply()
+    }
+    assertTrue(
+      emptyCompleted.await(5, TimeUnit.SECONDS),
+      "Empty transaction completion did not fire",
+    )
+    assertFalse(absentSurfaceCalled)
+
     surfaceControl.release()
     SurfaceControl.Transaction().use { tx ->
       val error =
@@ -104,12 +122,11 @@ class AndroidSurfaceControlTest {
         },
       ) {
         val capabilities = map.getRenderCapabilities()
-        if (
-          capabilities.producerSyncKind != GpuSyncKind.SYNC_FD ||
-            GpuSyncKindFlag.SYNC_FD !in capabilities.consumerSyncKinds
-        ) {
-          return@withRenderSession
-        }
+        assertTrue(
+          capabilities.producerSyncKind == GpuSyncKind.SYNC_FD ||
+            capabilities.producerSyncKind == GpuSyncKind.CPU_COMPLETE,
+          "Unexpected producer sync kind: ${capabilities.producerSyncKind}",
+        )
         setStyle(RED_BACKGROUND_STYLE)
         val surfaceControl =
           SurfaceControl.Builder()
@@ -194,12 +211,11 @@ class AndroidSurfaceControlTest {
         },
       ) {
         val capabilities = map.getRenderCapabilities()
-        if (
-          capabilities.producerSyncKind != GpuSyncKind.SYNC_FD ||
-            GpuSyncKindFlag.SYNC_FD !in capabilities.consumerSyncKinds
-        ) {
-          return@withRenderSession
-        }
+        assertTrue(
+          capabilities.producerSyncKind == GpuSyncKind.SYNC_FD ||
+            capabilities.producerSyncKind == GpuSyncKind.CPU_COMPLETE,
+          "Unexpected producer sync kind: ${capabilities.producerSyncKind}",
+        )
         val surfaceControl =
           SurfaceControl.Builder()
             .setName("MapLibreFFI-Test-PerBufferRelease")

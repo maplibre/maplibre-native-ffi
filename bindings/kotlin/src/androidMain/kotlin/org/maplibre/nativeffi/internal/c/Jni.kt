@@ -126,12 +126,14 @@ internal object Jni {
 
   /**
    * Invoked from `mln_jni.c` on SurfaceFlinger's callback thread when a buffer release or
-   * transaction completion delivers [releaseFenceFd] (or `-1`). Returning `false` instructs C to
-   * close [releaseFenceFd].
+   * transaction completion finishes. When [delivered] is `false` (for example, the surface was not
+   * part of the completed transaction's stats), the callback is dropped without running. Returning
+   * `false` instructs C to close [releaseFenceFd].
    */
   @JvmStatic
-  fun onSurfaceControlRelease(token: Int, releaseFenceFd: Int): Boolean {
+  fun onSurfaceControlRelease(token: Int, delivered: Boolean, releaseFenceFd: Int): Boolean {
     val callback = surfaceReleaseCallbacks.remove(token) ?: return false
+    if (!delivered) return false
     val sync =
       if (releaseFenceFd >= 0) {
         GpuSync(kind = GpuSyncKind.SYNC_FD, handle = releaseFenceFd.toULong())
