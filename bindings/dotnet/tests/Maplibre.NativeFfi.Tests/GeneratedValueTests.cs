@@ -51,6 +51,17 @@ public sealed class GeneratedValueTests
     private const string EmptyGeoJsonSource =
         """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}""";
 
+    // A default value's union holds no variant, which crosses as its none variant.
+    [Fact]
+    public async Task DefaultUnionSubmitsItsNoneVariant()
+    {
+        await using var fixture = await NativeFixture.CreateAsync();
+        await fixture.Map.SetOptionsAsync(new MapOptions { Momentum = new CameraMomentum() });
+        Assert.IsType<AxisMomentum.DataValue.None>(
+            fixture.Map.GetSnapshot().CameraSettings.Momentum.Pan.Data
+        );
+    }
+
     // An inline array takes up to its capacity of items.
     [Fact]
     public async Task InlineArrayInputsRoundTrip()

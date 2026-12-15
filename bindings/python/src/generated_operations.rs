@@ -2496,7 +2496,11 @@ fn generated_input_mln_axis_momentum<'py>(
 ) -> PyResult<sys::mln_axis_momentum> {
     let mut raw: sys::mln_axis_momentum = unsafe { std::mem::zeroed() };
     let field = value.getattr("data")?;
-    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    let tag = if field.is_none() {
+        sys::MLN_MOMENTUM_MODEL_NONE
+    } else {
+        field.getattr("_tag")?.extract::<u32>()?
+    };
     match tag {
         sys::MLN_MOMENTUM_MODEL_FRICTION => {
             raw.data.friction =

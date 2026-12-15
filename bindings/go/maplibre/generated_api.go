@@ -3496,16 +3496,17 @@ func copyAxisMomentum(raw C.mln_axis_momentum) AxisMomentum {
 func nativeAxisMomentum(input AxisMomentum, arena *bindingArena) C.mln_axis_momentum {
 	raw := C.mln_axis_momentum{}
 	if input.Data == nil {
-		arena.fail("missing union variant")
-	}
-	raw.model = C.mln_momentum_model(input.Data.bindingTag())
-	switch variant := input.Data.(type) {
-	case AxisMomentumDataFrictionVariant:
-		bindingUnionStore(raw.data[:], nativeMomentumFriction(variant.Value, arena))
-	case AxisMomentumDataCurveVariant:
-		bindingUnionStore(raw.data[:], nativeMomentumCurve(variant.Value, arena))
-	default:
-		arena.fail("unknown input union variant")
+		raw.model = C.mln_momentum_model(C.MLN_MOMENTUM_MODEL_NONE)
+	} else {
+		raw.model = C.mln_momentum_model(input.Data.bindingTag())
+		switch variant := input.Data.(type) {
+		case AxisMomentumDataFrictionVariant:
+			bindingUnionStore(raw.data[:], nativeMomentumFriction(variant.Value, arena))
+		case AxisMomentumDataCurveVariant:
+			bindingUnionStore(raw.data[:], nativeMomentumCurve(variant.Value, arena))
+		default:
+			arena.fail("unknown input union variant")
+		}
 	}
 	raw.min_speed = C.double(input.MinSpeed)
 	raw.max_speed = C.double(input.MaxSpeed)

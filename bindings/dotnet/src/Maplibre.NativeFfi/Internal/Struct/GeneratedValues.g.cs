@@ -160,7 +160,7 @@ internal static unsafe class GeneratedValues
                 native.model = mln_momentum_model.MLN_MOMENTUM_MODEL_CURVE;
                 native.data.curve = NativeMomentumCurve(selected.Value);
                 break;
-            case AxisMomentum.DataValue.None:
+            case AxisMomentum.DataValue.None or null:
                 native.model = mln_momentum_model.MLN_MOMENTUM_MODEL_NONE;
                 break;
             default:

@@ -546,6 +546,10 @@ class Values:
                         f"sys::{variant.presence.variant} => {{ raw.{rust_field(field.name)}.{rust_field(variant.name)} = {converted}; }}"
                     )
                 tag = 'field.getattr("_tag")?.extract::<u32>()?'
+                if value.empty_variants and empty_variant_absent(value):
+                    # Python presents a `none` variant as None.
+                    constant = empty_variant_names(value)[0][1]
+                    tag = f"if field.is_none() {{ sys::{constant} }} else {{ {tag} }}"
                 lines.append(f"let tag = {tag};")
                 lines.append("match tag { " + ", ".join(arms) + ", _ => {} }")
                 lines.append(f"raw.{rust_field(value.tag)} = tag;")

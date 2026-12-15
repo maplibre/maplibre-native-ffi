@@ -209,6 +209,11 @@ def test_inline_array_takes_up_to_its_capacity_of_items(
         map_handle.set_options(zoom_notches(mln.CAMERA_AXIS_NOTCH_CAPACITY + 1))
 
 
+def test_none_union_submits_its_none_variant(map_handle: mln.MapHandle) -> None:
+    result(map_handle.set_options(mln.MapOptions(momentum=mln.CameraMomentum())))
+    assert map_handle.get_snapshot().camera_settings.momentum.pan.data is None
+
+
 def test_json_crosses_as_json_dumps_and_json_loads_values(
     map_handle: mln.MapHandle,
 ) -> None:

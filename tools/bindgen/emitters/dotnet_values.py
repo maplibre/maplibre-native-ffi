@@ -15,6 +15,7 @@ from ..semantic import (
     FieldPlan,
     ValuePlan,
     conversion_doc,
+    empty_variant_absent,
     empty_variant_names,
     enum_member_prefix,
     required_callbacks,
@@ -930,9 +931,11 @@ class Values:
                     ]
                 )
             for empty, constant, _ in empty_variant_names(field.value):
+                # A default value holds no variant, which a `none` variant means.
+                none = " or null" if empty_variant_absent(field.value) else ""
                 encoded.extend(
                     [
-                        f"{indent}    case {self.member_type(plan, name, field)}.{pascal(empty)}:",
+                        f"{indent}    case {self.member_type(plan, name, field)}.{pascal(empty)}{none}:",
                         f"{indent}        native.{member(field.value.tag)} = {self.typed_constant(self.native_type(tag.value), constant)};",
                         f"{indent}        break;",
                     ]

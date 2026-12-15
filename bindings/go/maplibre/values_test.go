@@ -92,6 +92,19 @@ func TestInlineArrayInputsRoundTrip(t *testing.T) {
 	}
 }
 
+// A union's none variant, which Go presents as nil, crosses as its tag.
+func TestNilUnionSubmitsItsNoneVariant(t *testing.T) {
+	f := newFixture(t)
+	await(t, submitted(f.m.SetOptions(MapOptions{Momentum: &CameraMomentum{}})))
+	snapshot, err := f.m.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := snapshot.CameraSettings.Momentum.Pan.Data; got != nil {
+		t.Fatalf("pan momentum = %+v, want nil", got)
+	}
+}
+
 // Array and byte inputs are copied when the call submits them, so changing
 // them afterwards leaves what native received alone.
 func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
