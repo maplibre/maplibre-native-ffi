@@ -3357,11 +3357,13 @@ internal fun NativeArena.writeAxisDetent(value: AxisDetent): Long =
 
 @JvmSynthetic
 internal fun NativeArena.putAxisNotches(target: Long, value: AxisNotches) {
-  require(value.notches.size <= 8) { "too many elements for a fixed array" }
-  value.notches.forEachIndexed { index, item ->
-    putAxisNotch(target + w(8, 8, 4) + index * (w(24, 24, 20)), item)
+  value.notches.toList().let { items ->
+    require(items.size <= 8) { "too many elements for a fixed array" }
+    items.forEachIndexed { index, item ->
+      putAxisNotch(target + w(8, 8, 4) + index * (w(24, 24, 20)), item)
+    }
+    writeSize(target, items.size.toULong())
   }
-  writeSize(target, value.notches.size.toULong())
 }
 
 @JvmSynthetic

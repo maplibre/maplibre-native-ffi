@@ -932,13 +932,14 @@ class Values:
             address = self.at("target", record, field.name)
             size = self.element_size(value.element)
             item = self.place(value.element, f"{address} + index * ({size})", "item")
+            # One copy bounds the check, the writes, and the count, even if the
+            # caller's list changes meanwhile.
             return [
-                (
-                    f"require({expression}.size <= {value.extent}) "
-                    '{ "too many elements for a fixed array" }'
-                ),
-                f"{expression}.forEachIndexed {{ index, item -> {item} }}",
-                self.write_count(record, value, expression),
+                f"{expression}.toList().let {{ items ->",
+                f'  require(items.size <= {value.extent}) {{ "too many elements for a fixed array" }}',
+                f"  items.forEachIndexed {{ index, item -> {item} }}",
+                "  " + self.write_count(record, value, "items"),
+                "}",
             ]
         lines = [self.place(value, self.at("target", record, field.name), expression)]
         if value.kind == "array" or (
