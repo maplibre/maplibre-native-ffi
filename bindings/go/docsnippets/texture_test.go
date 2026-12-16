@@ -52,6 +52,7 @@ func renderToTexture(
 	ctx context.Context,
 	m *maplibre.MapHandle,
 	vulkan maplibre.VulkanContextDescriptor,
+	features uintptr,
 	queue *sync.Mutex,
 	images, views, newImages, newViews [2]uint64,
 ) error {
@@ -77,6 +78,9 @@ func renderToTexture(
 				"VK_KHR_swapchain",
 				"VK_KHR_external_semaphore_fd",
 			},
+			// The address of the VkPhysicalDeviceFeatures2 chain that you
+			// enabled on your VkDevice, such as its timelineSemaphore.
+			EnabledFeatures: features,
 		},
 	})
 	if err != nil {
@@ -150,5 +154,5 @@ func renderToTexture(
 // An example without an output comment compiles but never runs.
 func Example_texture() {
 	var none [2]uint64
-	_ = renderToTexture(context.Background(), nil, maplibre.VulkanContextDescriptor{}, &sync.Mutex{}, none, none, none, none)
+	_ = renderToTexture(context.Background(), nil, maplibre.VulkanContextDescriptor{}, 0, &sync.Mutex{}, none, none, none, none)
 }

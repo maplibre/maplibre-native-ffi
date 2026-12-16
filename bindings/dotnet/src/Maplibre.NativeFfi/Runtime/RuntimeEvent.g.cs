@@ -57,6 +57,8 @@ public readonly partial record struct RuntimeEvent(
 
         public sealed record CameraNotch(RuntimeEventCameraNotch Value) : PayloadValue;
 
+        public sealed record CameraMotion(RuntimeEventCameraMotion Value) : PayloadValue;
+
         public sealed record None : PayloadValue;
 
         public sealed record Unknown : PayloadValue

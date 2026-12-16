@@ -3649,6 +3649,35 @@ napi_value mln_ts_read_runtime_event_camera_change(
         env, result, "parts", mln_ts_number(env, (double)(source->parts))
       ))
     return NULL;
+  if (!mln_ts_set(
+        env, result, "gestureInProgress",
+        mln_ts_bool(env, source->gesture_in_progress)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "transitionInProgress",
+        mln_ts_bool(env, source->transition_in_progress)
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_runtime_event_camera_motion(
+  napi_env env, const mln_runtime_event_camera_motion* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "gestureInProgress",
+        mln_ts_bool(env, source->gesture_in_progress)
+      ))
+    return NULL;
+  if (!mln_ts_set(
+        env, result, "transitionInProgress",
+        mln_ts_bool(env, source->transition_in_progress)
+      ))
+    return NULL;
   return result;
 }
 
@@ -3918,6 +3947,20 @@ napi_value mln_ts_read_runtime_event_payload(
             mln_ts_read_runtime_event_camera_notch(
               env, &(source->payload.camera_notch),
               sizeof(source->payload.camera_notch)
+            )
+          ))
+        return NULL;
+      return result;
+    case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION:
+      if (!mln_ts_set(
+            env, result, "kind", mln_ts_text(env, "cameraMotion", 12)
+          ))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_runtime_event_camera_motion(
+              env, &(source->payload.camera_motion),
+              sizeof(source->payload.camera_motion)
             )
           ))
         return NULL;
@@ -11087,6 +11130,15 @@ bool mln_ts_write_vulkan_device_descriptor(
         return false;
       out->enabled_extensions = items;
       out->enabled_extension_count = (size_t)count;
+    }
+  }
+  if (!mln_ts_member(call, value, "enabledFeatures", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "enabledFeatures");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      uint64_t number = 0;
+      if (!mln_ts_read_u64(call, member, &number, child)) return false;
+      out->enabled_features = (const void*)(uintptr_t)number;
     }
   }
   return true;

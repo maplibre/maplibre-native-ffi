@@ -695,9 +695,10 @@ pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED: mln_runtime_event_flag = 
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED: mln_runtime_event_flag = 8388608;
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR: mln_runtime_event_flag = 16777216;
 pub const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH: mln_runtime_event_flag = 33554432;
-pub const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS: mln_runtime_event_flag = 66715646;
+pub const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED: mln_runtime_event_flag = 67108864;
+pub const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS: mln_runtime_event_flag = 133824510;
 pub const MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS: mln_runtime_event_flag = 393216;
-pub const MLN_RUNTIME_EVENT_FLAG_ALL: mln_runtime_event_flag = 67108862;
+pub const MLN_RUNTIME_EVENT_FLAG_ALL: mln_runtime_event_flag = 134217726;
 
 pub const mln_runtime_event_payload_type = u32;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_NONE: mln_runtime_event_payload_type = 0;
@@ -712,6 +713,7 @@ pub const MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR: mln_runtime_e
 pub const MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS: mln_runtime_event_payload_type = 9;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_SPRITE: mln_runtime_event_payload_type = 10;
 pub const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH: mln_runtime_event_payload_type = 11;
+pub const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION: mln_runtime_event_payload_type = 12;
 
 pub const mln_runtime_event_source_type = u32;
 pub const MLN_RUNTIME_EVENT_SOURCE_RUNTIME: mln_runtime_event_source_type = 0;
@@ -743,6 +745,7 @@ pub const MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED: mln_runtime_event_type = 22;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED: mln_runtime_event_type = 23;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR: mln_runtime_event_type = 24;
 pub const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH: mln_runtime_event_type = 25;
+pub const MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED: mln_runtime_event_type = 26;
 
 pub const mln_source_feature_query_option_field = u32;
 pub const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS: mln_source_feature_query_option_field = 1;
@@ -2424,6 +2427,13 @@ pub const mln_runtime_event_camera_change = extern struct {
     mode: mln_camera_change_mode = std.mem.zeroes(mln_camera_change_mode),
     source: mln_camera_change_source = std.mem.zeroes(mln_camera_change_source),
     parts: mln_camera_change_part_flags = std.mem.zeroes(mln_camera_change_part_flags),
+    gesture_in_progress: bool = std.mem.zeroes(bool),
+    transition_in_progress: bool = std.mem.zeroes(bool),
+};
+
+pub const mln_runtime_event_camera_motion = extern struct {
+    gesture_in_progress: bool = std.mem.zeroes(bool),
+    transition_in_progress: bool = std.mem.zeroes(bool),
 };
 
 pub const mln_runtime_event_camera_notch = extern struct {
@@ -2475,6 +2485,7 @@ pub const mln_runtime_event_payload = extern union {
     glyphs: mln_runtime_event_glyphs,
     sprite: mln_runtime_event_sprite,
     camera_notch: mln_runtime_event_camera_notch,
+    camera_motion: mln_runtime_event_camera_motion,
 };
 
 pub const mln_runtime_event_render_frame = extern struct {
@@ -2736,6 +2747,7 @@ pub const mln_vulkan_device_descriptor = extern struct {
     queue_lock: mln_queue_lock = std.mem.zeroes(mln_queue_lock),
     enabled_extensions: [*c]const mln_buffer_view = std.mem.zeroes([*c]const mln_buffer_view),
     enabled_extension_count: usize = std.mem.zeroes(usize),
+    enabled_features: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
 };
 
 pub const mln_vulkan_surface_target = extern struct {

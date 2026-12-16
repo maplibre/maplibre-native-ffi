@@ -14,8 +14,16 @@ namespace Maplibre.NativeFfi;
 /// The parts of the camera that a gesture or its momentum moves. Empty for
 /// <c>CameraChangeSource.Command</c>.
 /// </param>
+/// <param name="GestureInProgress">
+/// Whether a gesture, or the glide and snap after it, is in progress.
+/// </param>
+/// <param name="TransitionInProgress">
+/// Whether any camera command is still animating.
+/// </param>
 public readonly partial record struct RuntimeEventCameraChange(
     CameraChangeMode Mode,
     CameraChangeSource Source,
-    CameraChangePartFlag Parts
+    CameraChangePartFlag Parts,
+    bool GestureInProgress,
+    bool TransitionInProgress
 );

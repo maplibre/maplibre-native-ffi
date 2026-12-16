@@ -1065,6 +1065,16 @@ class RuntimeEventCameraNotchVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeEventCameraMotionVariant:
+    value: RuntimeEventCameraMotion
+    _tag = 12
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(RuntimeEventCameraMotion._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class PluginTileResponseGeojsonVariant:
     value: PluginTileJson
     _tag = 1
@@ -1328,7 +1338,8 @@ class FrameDemandFlag(IntFlag):
 
 
 class GestureAnchor(UnknownIntEnum):
-    """The point that a gesture's zoom or rotation holds in place.
+    """The point that a gesture's zoom or rotation holds in place. An
+    `GestureDelta` or `GestureFling` carries its own anchor instead.
 
     See `mln_gesture_anchor` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1943,9 +1954,10 @@ class RuntimeEventFlag(IntFlag):
     MAP_SPRITE_LOADED = 8388608
     MAP_SPRITE_ERROR = 16777216
     MAP_CAMERA_NOTCH = 33554432
-    ALL_MAP_EVENTS = 66715646
+    MAP_CAMERA_MOTION_CHANGED = 67108864
+    ALL_MAP_EVENTS = 133824510
     ALL_RUNTIME_EVENTS = 393216
-    ALL = 67108862
+    ALL = 134217726
 
 
 class RuntimeEventSourceType(UnknownIntEnum):
@@ -1996,6 +2008,7 @@ class RuntimeEventType(UnknownIntEnum):
     MAP_SPRITE_LOADED = 23
     MAP_SPRITE_ERROR = 24
     MAP_CAMERA_NOTCH = 25
+    MAP_CAMERA_MOTION_CHANGED = 26
 
 
 class Status(UnknownIntEnum):
@@ -4162,7 +4175,8 @@ class GestureDeltaEnd:
 
 @dataclass(frozen=True, slots=True)
 class GestureDeltaOptions:
-    """How discrete and continuous deltas ease and idle.
+    """How discrete and continuous deltas ease and idle. Each delta holds the
+    anchor it carries.
 
     See `mln_gesture_delta_options` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -7761,6 +7775,7 @@ class RuntimeEvent:
         | RuntimeEventGlyphsVariant
         | RuntimeEventSpriteVariant
         | RuntimeEventCameraNotchVariant
+        | RuntimeEventCameraMotionVariant
         | UnknownVariant
         | None
     )
@@ -7787,6 +7802,7 @@ class RuntimeEvent:
                     "glyphs": RuntimeEventGlyphsVariant,
                     "sprite": RuntimeEventSpriteVariant,
                     "camera_notch": RuntimeEventCameraNotchVariant,
+                    "camera_motion": RuntimeEventCameraMotionVariant,
                 },
                 {0: None},
             ),
@@ -7811,12 +7827,43 @@ class RuntimeEventCameraChange:
     `CameraChangeSource.COMMAND`.
     """
 
+    gesture_in_progress: bool
+    """Whether a gesture, or the glide and snap after it, is in progress."""
+
+    transition_in_progress: bool
+    """Whether any camera command is still animating."""
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
             mode=CameraChangeMode(raw["mode"]),
             source=CameraChangeSource(raw["source"]),
             parts=CameraChangePartFlag(raw["parts"]),
+            gesture_in_progress=raw["gesture_in_progress"],
+            transition_in_progress=raw["transition_in_progress"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeEventCameraMotion:
+    """The details of `RuntimeEventType.MAP_CAMERA_IS_CHANGING` and
+    `RuntimeEventType.MAP_CAMERA_MOTION_CHANGED`.
+
+    See `mln_runtime_event_camera_motion` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
+
+    gesture_in_progress: bool
+    """Whether a gesture, or the glide and snap after it, is in progress."""
+
+    transition_in_progress: bool
+    """Whether any camera command is still animating."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            gesture_in_progress=raw["gesture_in_progress"],
+            transition_in_progress=raw["transition_in_progress"],
         )
 
 
@@ -8940,6 +8987,18 @@ class VulkanDeviceDescriptor:
     here, and none of them when the list is empty.
     """
 
+    enabled_features: int = 0
+    """A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+    `context.device`, or null when you enabled none. Vulkan offers no way to
+    ask a device which features it has, so the device uses only the ones
+    reported here. The library reads `timelineSemaphore` from a
+    `VkPhysicalDeviceVulkan12Features` or
+    `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and
+    skips the chain's other structures. If you enabled features through
+    `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+    `VkPhysicalDeviceFeatures2`'s `features`.
+    """
+
     def __post_init__(self):
         object.__setattr__(
             self, "enabled_extensions", _sequence(self.enabled_extensions)
@@ -8951,6 +9010,7 @@ class VulkanDeviceDescriptor:
             context=VulkanContextDescriptor._from_native(raw["context"]),
             queue_lock=QueueLock(),
             enabled_extensions=tuple(item for item in raw["enabled_extensions"]),
+            enabled_features=raw["enabled_features"],
         )
 
 

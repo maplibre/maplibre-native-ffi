@@ -397,7 +397,8 @@ final class FrameDemandFlag extends _Flags<FrameDemandFlag> {
   });
 }
 
-/// The point that a gesture's zoom or rotation holds in place.
+/// The point that a gesture's zoom or rotation holds in place. An
+/// `GestureDelta` or `GestureFling` carries its own anchor instead.
 ///
 /// See `mln_gesture_anchor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1556,9 +1557,10 @@ final class RuntimeEventFlag extends _Flags<RuntimeEventFlag> {
   static const mapSpriteLoaded = RuntimeEventFlag.fromRawValue(8388608);
   static const mapSpriteError = RuntimeEventFlag.fromRawValue(16777216);
   static const mapCameraNotch = RuntimeEventFlag.fromRawValue(33554432);
-  static const allMapEvents = RuntimeEventFlag.fromRawValue(66715646);
+  static const mapCameraMotionChanged = RuntimeEventFlag.fromRawValue(67108864);
+  static const allMapEvents = RuntimeEventFlag.fromRawValue(133824510);
   static const allRuntimeEvents = RuntimeEventFlag.fromRawValue(393216);
-  static const all = RuntimeEventFlag.fromRawValue(67108862);
+  static const all = RuntimeEventFlag.fromRawValue(134217726);
   @override
   RuntimeEventFlag _of(int rawValue) => RuntimeEventFlag.fromRawValue(rawValue);
   @override
@@ -1589,9 +1591,10 @@ final class RuntimeEventFlag extends _Flags<RuntimeEventFlag> {
     8388608: 'mapSpriteLoaded',
     16777216: 'mapSpriteError',
     33554432: 'mapCameraNotch',
-    66715646: 'allMapEvents',
+    67108864: 'mapCameraMotionChanged',
+    133824510: 'allMapEvents',
     393216: 'allRuntimeEvents',
-    67108862: 'all',
+    134217726: 'all',
   });
 }
 
@@ -1674,6 +1677,9 @@ final class RuntimeEventType extends _Enum {
   /// most once every 50 ms. A gesture starting on a notch must leave it and
   /// come back before reporting it.
   static const mapCameraNotch = RuntimeEventType.fromRawValue(25);
+
+  /// Whether a gesture or animated camera transition is in progress changed.
+  static const mapCameraMotionChanged = RuntimeEventType.fromRawValue(26);
   @override
   String toString() => switch (rawValue) {
     1 => 'RuntimeEventType.mapCameraWillChange',
@@ -1701,6 +1707,7 @@ final class RuntimeEventType extends _Enum {
     23 => 'RuntimeEventType.mapSpriteLoaded',
     24 => 'RuntimeEventType.mapSpriteError',
     25 => 'RuntimeEventType.mapCameraNotch',
+    26 => 'RuntimeEventType.mapCameraMotionChanged',
     _ => 'RuntimeEventType($rawValue)',
   };
 }
@@ -3667,7 +3674,8 @@ final class GestureBoxZoomOptions extends _Value {
       _describe('GestureBoxZoomOptions', const ['enabled', 'durationMs']);
 }
 
-/// How discrete and continuous deltas ease and idle.
+/// How discrete and continuous deltas ease and idle. Each delta holds the
+/// anchor it carries.
 ///
 /// See `mln_gesture_delta_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5271,6 +5279,7 @@ final class VulkanDeviceDescriptor extends _Value {
     required this.context,
     this.queueLock,
     List<String> enabledExtensions = const [],
+    this.enabledFeatures = NativePointer.nullPointer,
   }) : enabledExtensions = List.unmodifiable(enabledExtensions);
   final VulkanContextDescriptor context;
 
@@ -5285,24 +5294,43 @@ final class VulkanDeviceDescriptor extends _Value {
   /// here, and none of them when the list is empty.
   final List<String> enabledExtensions;
 
+  /// A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+  /// `context.device`, or null when you enabled none. Vulkan offers no way to
+  /// ask a device which features it has, so the device uses only the ones
+  /// reported here. The library reads `timelineSemaphore` from a
+  /// `VkPhysicalDeviceVulkan12Features` or
+  /// `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and
+  /// skips the chain's other structures. If you enabled features through
+  /// `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+  /// `VkPhysicalDeviceFeatures2`'s `features`.
+  final NativePointer enabledFeatures;
+
   /// A copy of this value with the given members replaced.
   VulkanDeviceDescriptor copyWith({
     VulkanContextDescriptor? context,
     QueueLock? queueLock,
     List<String>? enabledExtensions,
+    NativePointer? enabledFeatures,
   }) => VulkanDeviceDescriptor(
     context: context ?? this.context,
     queueLock: queueLock ?? this.queueLock,
     enabledExtensions: enabledExtensions ?? this.enabledExtensions,
+    enabledFeatures: enabledFeatures ?? this.enabledFeatures,
   );
 
   @override
-  List<Object?> get _members => [context, queueLock, enabledExtensions];
+  List<Object?> get _members => [
+    context,
+    queueLock,
+    enabledExtensions,
+    enabledFeatures,
+  ];
   @override
   String toString() => _describe('VulkanDeviceDescriptor', const [
     'context',
     'queueLock',
     'enabledExtensions',
+    'enabledFeatures',
   ]);
 }
 
@@ -10982,6 +11010,8 @@ final class RuntimeEventCameraChange extends _Value {
     this.mode = const CameraChangeMode.fromRawValue(0),
     this.source = const CameraChangeSource.fromRawValue(0),
     this.parts = CameraChangePartFlag.none,
+    this.gestureInProgress = false,
+    this.transitionInProgress = false,
   });
   final CameraChangeMode mode;
   final CameraChangeSource source;
@@ -10990,11 +11020,28 @@ final class RuntimeEventCameraChange extends _Value {
   /// `CameraChangeSource.command`.
   final CameraChangePartFlag parts;
 
+  /// Whether a gesture, or the glide and snap after it, is in progress.
+  final bool gestureInProgress;
+
+  /// Whether any camera command is still animating.
+  final bool transitionInProgress;
+
   @override
-  List<Object?> get _members => [mode, source, parts];
+  List<Object?> get _members => [
+    mode,
+    source,
+    parts,
+    gestureInProgress,
+    transitionInProgress,
+  ];
   @override
-  String toString() =>
-      _describe('RuntimeEventCameraChange', const ['mode', 'source', 'parts']);
+  String toString() => _describe('RuntimeEventCameraChange', const [
+    'mode',
+    'source',
+    'parts',
+    'gestureInProgress',
+    'transitionInProgress',
+  ]);
 }
 
 /// The details of `RuntimeEventType.mapLoadingFailed`.
@@ -11298,6 +11345,32 @@ final class RuntimeEventCameraNotch extends _Value {
   ]);
 }
 
+/// The details of `RuntimeEventType.mapCameraIsChanging` and
+/// `RuntimeEventType.mapCameraMotionChanged`.
+///
+/// See `mln_runtime_event_camera_motion` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+final class RuntimeEventCameraMotion extends _Value {
+  const RuntimeEventCameraMotion({
+    this.gestureInProgress = false,
+    this.transitionInProgress = false,
+  });
+
+  /// Whether a gesture, or the glide and snap after it, is in progress.
+  final bool gestureInProgress;
+
+  /// Whether any camera command is still animating.
+  final bool transitionInProgress;
+
+  @override
+  List<Object?> get _members => [gestureInProgress, transitionInProgress];
+  @override
+  String toString() => _describe('RuntimeEventCameraMotion', const [
+    'gestureInProgress',
+    'transitionInProgress',
+  ]);
+}
+
 /// An event that a runtime or one of its maps raised.
 ///
 /// See `mln_runtime_event` in the
@@ -11384,6 +11457,11 @@ final class RuntimeEventPayloadSprite extends RuntimeEventPayload {
 final class RuntimeEventPayloadCameraNotch extends RuntimeEventPayload {
   const RuntimeEventPayloadCameraNotch(this.value) : super._();
   final RuntimeEventCameraNotch value;
+}
+
+final class RuntimeEventPayloadCameraMotion extends RuntimeEventPayload {
+  const RuntimeEventPayloadCameraMotion(this.value) : super._();
+  final RuntimeEventCameraMotion value;
 }
 
 final class RuntimeEventPayloadNone extends RuntimeEventPayload {

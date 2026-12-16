@@ -51,6 +51,7 @@ export function drawFrame(): void {
 
 export async function renderToTexture(
   vulkan: VulkanContextDescriptor,
+  features: bigint,
   lockQueue: bigint,
   unlockQueue: bigint,
   images: Pair,
@@ -82,6 +83,9 @@ export async function renderToTexture(
         "VK_KHR_swapchain",
         "VK_KHR_external_semaphore_fd",
       ],
+      // The address of the VkPhysicalDeviceFeatures2 chain that you enabled
+      // on your VkDevice, such as its timelineSemaphore.
+      enabledFeatures: features,
     },
   });
 

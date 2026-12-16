@@ -26,9 +26,19 @@ typedef struct mln_delivery_queue_options {
    */
   mln_wake wake;
   /**
-   * Runs in place of a registration's release function when you dispose of
-   * the queue before that function can run. Null leaves that user data
-   * unreleased.
+   * Frees `user_data` when queue disposal prevents an accepted registration's
+   * release or an accepted completion's callback from running. This includes
+   * completions without a release function. Null leaves that data unreleased.
+   *
+   * Threads:
+   * Use a native function safe on any thread. The host environment may
+   * already be gone. Do not call into its runtime.
+   *
+   * Lifetimes:
+   * Runs once after the last use, possibly after disposal returns. Keep
+   * the function callable until then. A registration can retain its data
+   * indefinitely. For example, a process-wide log handler keeps its data
+   * until you clear or replace it.
    */
   mln_user_data_release release_abandoned_user_data
     MLN_BINDING("nullable=true");

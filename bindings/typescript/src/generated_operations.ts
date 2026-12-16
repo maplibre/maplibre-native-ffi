@@ -212,6 +212,11 @@ export function setLogAsyncSeverityMask(mask: LogSeverityFlag): void {
  * The callback replaces the one set before. A null `handler` removes the
  * callback, and log messages go to the platform's log again.
  *
+ * Each message goes to the callback that was set when the library logged it,
+ * and to the platform's log as that callback's `platform_severities` say. A
+ * replaced callback can still run after this returns, for messages logged
+ * before.
+ *
  * The callback runs asynchronously on the JavaScript thread that registered it,
  * after native queues the call.
  *
@@ -307,16 +312,19 @@ export class AcquiredFrameHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -475,16 +483,19 @@ export class GestureRecognizerHandle extends Owner {
   declare [Symbol.dispose]: () => void;
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -605,16 +616,19 @@ export class GpuDeviceHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -687,7 +701,8 @@ export class GpuDeviceHandle extends Owner {
    *   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
    *   shaders.
    * - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
-   *   of its interface.
+   *   of its interface, or when a Vulkan `enabled_features` isn't a
+   *   `VkPhysicalDeviceFeatures2` or reports a feature that the GPU lacks.
    * - `Status.nativeError` when the library can't load a Vulkan device's
    *   functions or when the platform rejects an OpenGL context.
    */
@@ -1099,16 +1114,19 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3165,16 +3183,19 @@ export class RegistryHandle extends Owner {
   declare [Symbol.dispose]: () => void;
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3263,16 +3284,19 @@ export class RegistryBuilderHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3395,16 +3419,19 @@ export class ResourceRequestHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3497,16 +3524,19 @@ export class ResourceTransformRequestHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -3684,16 +3714,19 @@ export class RuntimeHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4117,16 +4150,19 @@ export class StyleExpressionHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -4226,16 +4262,19 @@ export class TileRequestHandle extends Owner {
   }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and
-   * finalizers. It accepts a handle in any state, and waits only for work
-   * already in flight to finish, such as a map's render call on another thread
-   * or a GPU device saving its pipeline cache. A runtime finishes its teardown
-   * in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes
-   * in the background. Disposing of `undefined`, or of a handle that was
-   * released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).

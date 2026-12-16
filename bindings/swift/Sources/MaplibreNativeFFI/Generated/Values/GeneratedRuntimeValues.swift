@@ -1202,6 +1202,11 @@ public struct RuntimeEvent: Equatable, Hashable, Sendable {
           RuntimeEventCameraNotch(raw: raw
             .payload
             .camera_notch)
+        ) case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION
+        .rawValue: return .cameraMotion(
+          RuntimeEventCameraMotion(raw: raw
+            .payload
+            .camera_motion)
         ) case MLN_RUNTIME_EVENT_PAYLOAD_NONE
         .rawValue: return .none default: return .unknown(
           raw.payload_type.rawValue,
@@ -1236,20 +1241,54 @@ public struct RuntimeEventCameraChange: Equatable, Hashable, Sendable {
   /// The parts of the camera that a gesture or its momentum moves. Empty for
   /// `CameraChangeSource.command`.
   public var parts: CameraChangePartFlag
+  /// Whether a gesture, or the glide and snap after it, is in progress.
+  public var gestureInProgress: Bool
+  /// Whether any camera command is still animating.
+  public var transitionInProgress: Bool
   public init(
     mode: CameraChangeMode = .init(rawValue: 0),
     source: CameraChangeSource = .init(rawValue: 0),
-    parts: CameraChangePartFlag = .init(rawValue: 0)
+    parts: CameraChangePartFlag = .init(rawValue: 0),
+    gestureInProgress: Bool = false,
+    transitionInProgress: Bool = false
   ) {
     self.mode = mode
     self.source = source
     self.parts = parts
+    self.gestureInProgress = gestureInProgress
+    self.transitionInProgress = transitionInProgress
   }
 
   init(raw: mln_runtime_event_camera_change) {
     mode = CameraChangeMode(rawValue: raw.mode.rawValue)
     source = CameraChangeSource(rawValue: raw.source.rawValue)
     parts = CameraChangePartFlag(rawValue: raw.parts)
+    gestureInProgress = raw.gesture_in_progress
+    transitionInProgress = raw.transition_in_progress
+  }
+}
+
+/// The details of `RuntimeEventType.mapCameraIsChanging` and
+/// `RuntimeEventType.mapCameraMotionChanged`.
+///
+/// See `mln_runtime_event_camera_motion` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct RuntimeEventCameraMotion: Equatable, Hashable, Sendable {
+  /// Whether a gesture, or the glide and snap after it, is in progress.
+  public var gestureInProgress: Bool
+  /// Whether any camera command is still animating.
+  public var transitionInProgress: Bool
+  public init(
+    gestureInProgress: Bool = false,
+    transitionInProgress: Bool = false
+  ) {
+    self.gestureInProgress = gestureInProgress
+    self.transitionInProgress = transitionInProgress
+  }
+
+  init(raw: mln_runtime_event_camera_motion) {
+    gestureInProgress = raw.gesture_in_progress
+    transitionInProgress = raw.transition_in_progress
   }
 }
 
@@ -1336,10 +1375,13 @@ public struct RuntimeEventFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
     .init(rawValue: 16_777_216)
   public static let mapCameraNotch: RuntimeEventFlag =
     .init(rawValue: 33_554_432)
-  public static let allMapEvents: RuntimeEventFlag = .init(rawValue: 66_715_646)
+  public static let mapCameraMotionChanged: RuntimeEventFlag =
+    .init(rawValue: 67_108_864)
+  public static let allMapEvents: RuntimeEventFlag =
+    .init(rawValue: 133_824_510)
   public static let allRuntimeEvents: RuntimeEventFlag =
     .init(rawValue: 393_216)
-  public static let all: RuntimeEventFlag = .init(rawValue: 67_108_862)
+  public static let all: RuntimeEventFlag = .init(rawValue: 134_217_726)
 }
 
 /// The details of a glyph event.
@@ -1495,6 +1537,7 @@ public enum RuntimeEventPayload: Equatable, Hashable, Sendable {
   case glyphs(RuntimeEventGlyphs)
   case sprite(RuntimeEventSprite)
   case cameraNotch(RuntimeEventCameraNotch)
+  case cameraMotion(RuntimeEventCameraMotion)
   case none
   case unknown(UInt32, Data)
 }
@@ -1711,6 +1754,9 @@ public struct RuntimeEventType: RawRepresentable, CustomStringConvertible,
   /// most once every 50 ms. A gesture starting on a notch must leave it and
   /// come back before reporting it.
   public static let mapCameraNotch: RuntimeEventType = .init(rawValue: 25)
+  /// Whether a gesture or animated camera transition is in progress changed.
+  public static let mapCameraMotionChanged: RuntimeEventType =
+    .init(rawValue: 26)
   public var description: String {
     switch rawValue {
     case 1: return "mapCameraWillChange"
@@ -1738,6 +1784,7 @@ public struct RuntimeEventType: RawRepresentable, CustomStringConvertible,
     case 23: return "mapSpriteLoaded"
     case 24: return "mapSpriteError"
     case 25: return "mapCameraNotch"
+    case 26: return "mapCameraMotionChanged"
     default: return "RuntimeEventType(\(rawValue))"
     }
   }

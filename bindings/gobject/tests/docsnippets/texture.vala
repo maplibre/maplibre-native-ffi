@@ -38,6 +38,7 @@ namespace Texture {
 	public async void render_to_texture (
 		Map map,
 		VulkanContextDescriptor vulkan,
+		void* features,
 		uint64[] images,
 		uint64[] views,
 		uint64[] new_images,
@@ -66,6 +67,10 @@ namespace Texture {
 						"VK_KHR_swapchain",
 						"VK_KHR_external_semaphore_fd",
 					},
+					// The VkPhysicalDeviceFeatures2 chain that you
+					// enabled on your VkDevice, such as its
+					// timelineSemaphore.
+					enabled_features = features,
 				}
 			)
 		);

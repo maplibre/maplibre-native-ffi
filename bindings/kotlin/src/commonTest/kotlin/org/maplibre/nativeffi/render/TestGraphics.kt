@@ -379,6 +379,7 @@ internal object TestGraphics {
         pointer(context.vulkanGetDeviceProcAddr),
       ),
       queueLock,
+      enabledFeatures = NativePointer.NULL_POINTER,
     )
 
   /** The Metal device of [context], for `GpuDeviceHandle.wrap`, with its own queue. */

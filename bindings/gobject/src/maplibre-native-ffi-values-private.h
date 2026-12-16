@@ -1369,6 +1369,14 @@ G_GNUC_INTERNAL void maplibre_native_ffi_runtime_event_camera_notch_read(
   MaplibreNativeFfiRuntimeEventCameraNotch* out,
   const mln_runtime_event_camera_notch* in
 );
+G_GNUC_INTERNAL MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_camera_motion_from_native(
+  const mln_runtime_event_camera_motion* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_runtime_event_camera_motion_read(
+  MaplibreNativeFfiRuntimeEventCameraMotion* out,
+  const mln_runtime_event_camera_motion* in
+);
 G_GNUC_INTERNAL MaplibreNativeFfiRuntimeEventPayload*
 maplibre_native_ffi_runtime_event_payload_from_native(
   gint64 tag, const mln_runtime_event_payload* in

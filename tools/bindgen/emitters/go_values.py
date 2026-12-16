@@ -482,7 +482,7 @@ class Values:
     def _c_type(self, ctype, fallback=None):
         if ctype.pointee:
             pointee = ctype.pointee
-            if pointee.canonical == "void":
+            if pointee.kind == "void":
                 return "unsafe.Pointer"
             return "*" + self._c_type(pointee)
         spelling = ctype.spelling.removeprefix("const ").removesuffix(" const").strip()

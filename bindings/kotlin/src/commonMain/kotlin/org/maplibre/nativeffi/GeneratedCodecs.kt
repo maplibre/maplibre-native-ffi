@@ -77,7 +77,7 @@ internal fun NativeCall.writeGpuDeviceOptions(value: GpuDeviceOptions): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putGpuDeviceDescriptor(target: Long, value: GpuDeviceDescriptor) {
-  writeU32(target, w(60, 112).toUInt())
+  writeU32(target, w(64, 120).toUInt())
   when (val variant = value) {
     is GpuDeviceDescriptor.Vulkan -> {
       writeU32(target + 4, 1u)
@@ -108,7 +108,7 @@ internal fun NativeCall.putGpuDeviceDescriptor(target: Long, value: GpuDeviceDes
 
 @JvmSynthetic
 internal fun NativeCall.writeGpuDeviceDescriptor(value: GpuDeviceDescriptor): Long =
-  allocate(w(60, 112), w(4, 8)).also { putGpuDeviceDescriptor(it, value) }
+  allocate(w(64, 120), w(4, 8)).also { putGpuDeviceDescriptor(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putLogHandler(target: Long, value: LogHandler) {
@@ -1751,11 +1751,12 @@ internal fun NativeCall.putVulkanDeviceDescriptor(target: Long, value: VulkanDev
     },
   )
   writeSize(target + w(48, 96), value.enabledExtensions.size.toULong())
+  writeAddress(target + w(52, 104), value.enabledFeatures.address)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeVulkanDeviceDescriptor(value: VulkanDeviceDescriptor): Long =
-  allocate(w(52, 104), w(4, 8)).also { putVulkanDeviceDescriptor(it, value) }
+  allocate(w(56, 112), w(4, 8)).also { putVulkanDeviceDescriptor(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putMetalDeviceDescriptor(target: Long, value: MetalDeviceDescriptor) {
@@ -3448,6 +3449,8 @@ internal fun readRuntimeEvent(source: Long): RuntimeEvent =
           10u -> RuntimeEventPayload.Sprite(readRuntimeEventSprite(source + w(40, 48, 36)))
           11u ->
             RuntimeEventPayload.CameraNotch(readRuntimeEventCameraNotch(source + w(40, 48, 36)))
+          12u ->
+            RuntimeEventPayload.CameraMotion(readRuntimeEventCameraMotion(source + w(40, 48, 36)))
           0u -> RuntimeEventPayload.None
           else ->
             RuntimeEventPayload.Unknown(
@@ -3682,6 +3685,8 @@ internal fun readRuntimeEventCameraChange(source: Long): RuntimeEventCameraChang
     mode = CameraChangeMode.of(readU32(source)),
     source = CameraChangeSource.of(readU32(source + 4)),
     parts = CameraChangePartFlag.of(readU32(source + 8)),
+    gestureInProgress = readBool(source + 12),
+    transitionInProgress = readBool(source + 13),
   )
 
 @JvmSynthetic
@@ -3756,6 +3761,13 @@ internal fun readRuntimeEventCameraNotch(source: Long): RuntimeEventCameraNotch 
     value = readF64(source + w(8, 8, 4)),
     kind = readU32(source + w(16, 16, 12)),
     source = CameraNotchSource.of(readU32(source + w(20, 20, 16))),
+  )
+
+@JvmSynthetic
+internal fun readRuntimeEventCameraMotion(source: Long): RuntimeEventCameraMotion =
+  RuntimeEventCameraMotion(
+    gestureInProgress = readBool(source),
+    transitionInProgress = readBool(source + 1),
   )
 
 @JvmSynthetic

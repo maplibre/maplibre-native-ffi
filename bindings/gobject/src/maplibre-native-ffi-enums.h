@@ -453,7 +453,9 @@ GType maplibre_native_ffi_frame_demand_flag_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_GESTURE_ANCHOR_CAMERA_CENTER: The camera's center, where
  *   the camera's focus places it in the visible area.
  *
- * The point that a gesture's zoom or rotation holds in place.
+ * The point that a gesture's zoom or rotation holds in place. An
+ * `MaplibreNativeFfiGestureDelta` or `MaplibreNativeFfiGestureFling` carries
+ * its own anchor instead.
  *
  * See `mln_gesture_anchor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1599,6 +1601,7 @@ GType maplibre_native_ffi_resource_usage_get_type(void) G_GNUC_CONST;
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH:
+ * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS:
  * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL:
@@ -1635,9 +1638,10 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED = 8388608,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 16777216,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 33554432,
-  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 66715646,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED = 67108864,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 133824510,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS = 393216,
-  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL = 67108862,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_FLAG_ALL = 134217726,
 } MaplibreNativeFfiRuntimeEventFlag;
 
 GType maplibre_native_ffi_runtime_event_flag_get_type(void) G_GNUC_CONST;
@@ -1705,6 +1709,8 @@ GType maplibre_native_ffi_runtime_event_source_type_get_type(void) G_GNUC_CONST;
  *   momentum reached or crossed a notch. An axis reports at most once every 50
  *   ms. A gesture starting on a notch must leave it and come back before
  *   reporting it.
+ * @MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED: Whether a
+ *   gesture or animated camera transition is in progress changed.
  *
  * The kind of an event.
  *
@@ -1743,6 +1749,7 @@ typedef enum {
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24,
   MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25,
+  MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26,
 } MaplibreNativeFfiRuntimeEventType;
 
 GType maplibre_native_ffi_runtime_event_type_get_type(void) G_GNUC_CONST;

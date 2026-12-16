@@ -112,7 +112,8 @@ public extension GpuDeviceHandle {
   ///   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
   ///   shaders.
   /// - `Status.invalidArgument` when a D3D12 `device` or `command_queue` isn't
-  ///   of its interface.
+  ///   of its interface, or when a Vulkan `enabled_features` isn't a
+  ///   `VkPhysicalDeviceFeatures2` or reports a feature that the GPU lacks.
   /// - `Status.nativeError` when the library can't load a Vulkan device's
   ///   functions or when the platform rejects an OpenGL context.
   static func wrap(descriptor bindingArg0: GpuDeviceDescriptor) throws

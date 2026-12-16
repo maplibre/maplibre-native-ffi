@@ -1928,6 +1928,14 @@ fn generated_copy_mln_runtime_event(
                     &(unsafe { value.payload.camera_notch }),
                 )?,
             )?,
+            sys::MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION => generated_variant(
+                py,
+                "camera_motion",
+                generated_copy_mln_runtime_event_camera_motion(
+                    py,
+                    &(unsafe { value.payload.camera_motion }),
+                )?,
+            )?,
             tag => generated_unknown_variant(py, tag)?,
         },
     )?;
@@ -1942,6 +1950,30 @@ fn generated_copy_mln_runtime_event_camera_change(
     dict.set_item("mode", generated_value(py, value.mode)?)?;
     dict.set_item("source", generated_value(py, value.source)?)?;
     dict.set_item("parts", generated_value(py, value.parts)?)?;
+    dict.set_item(
+        "gesture_in_progress",
+        generated_value(py, value.gesture_in_progress)?,
+    )?;
+    dict.set_item(
+        "transition_in_progress",
+        generated_value(py, value.transition_in_progress)?,
+    )?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_runtime_event_camera_motion(
+    py: Python<'_>,
+    value: &sys::mln_runtime_event_camera_motion,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item(
+        "gesture_in_progress",
+        generated_value(py, value.gesture_in_progress)?,
+    )?;
+    dict.set_item(
+        "transition_in_progress",
+        generated_value(py, value.transition_in_progress)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -5184,6 +5216,7 @@ fn generated_input_mln_vulkan_device_descriptor<'py>(
         raw.enabled_extension_count = generated_length(items.len())?;
         storage.keep_array(items)
     };
+    raw.enabled_features = value.getattr("enabled_features")?.extract::<usize>()? as _;
     Ok(raw)
 }
 

@@ -2142,6 +2142,17 @@ final class mln_runtime_event_camera_change extends Struct {
   external int source;
   @Uint32()
   external int parts;
+  @Bool()
+  external bool gesture_in_progress;
+  @Bool()
+  external bool transition_in_progress;
+}
+
+final class mln_runtime_event_camera_motion extends Struct {
+  @Bool()
+  external bool gesture_in_progress;
+  @Bool()
+  external bool transition_in_progress;
 }
 
 final class mln_runtime_event_camera_notch extends Struct {
@@ -2208,6 +2219,7 @@ final class mln_runtime_event_payload extends Union {
   external mln_runtime_event_glyphs glyphs;
   external mln_runtime_event_sprite sprite;
   external mln_runtime_event_camera_notch camera_notch;
+  external mln_runtime_event_camera_motion camera_motion;
 }
 
 final class mln_runtime_event_render_frame extends Struct {
@@ -2574,6 +2586,7 @@ final class mln_vulkan_device_descriptor extends Struct {
   external Pointer<mln_buffer_view> enabled_extensions;
   @Size()
   external int enabled_extension_count;
+  external Pointer<Void> enabled_features;
 }
 
 final class mln_vulkan_surface_target extends Struct {
@@ -3359,9 +3372,10 @@ const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED = 4194304;
 const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED = 8388608;
 const MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 16777216;
 const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 33554432;
-const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 66715646;
+const MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED = 67108864;
+const MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 133824510;
 const MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS = 393216;
-const MLN_RUNTIME_EVENT_FLAG_ALL = 67108862;
+const MLN_RUNTIME_EVENT_FLAG_ALL = 134217726;
 
 // mln_runtime_event_payload_type
 const MLN_RUNTIME_EVENT_PAYLOAD_NONE = 0;
@@ -3376,6 +3390,7 @@ const MLN_RUNTIME_EVENT_PAYLOAD_OFFLINE_REGION_RESPONSE_ERROR = 8;
 const MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9;
 const MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10;
 const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11;
+const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12;
 
 // mln_runtime_event_source_type
 const MLN_RUNTIME_EVENT_SOURCE_RUNTIME = 0;
@@ -3407,6 +3422,7 @@ const MLN_RUNTIME_EVENT_MAP_SPRITE_REQUESTED = 22;
 const MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23;
 const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24;
 const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25;
+const MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26;
 
 // mln_source_feature_query_option_field
 const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1;

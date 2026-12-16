@@ -49,6 +49,7 @@ def draw_frame() -> None:
 
 def render_to_texture(
     vulkan: mln.VulkanContextDescriptor,
+    features: int,
     lock_queue: int,
     unlock_queue: int,
     images: tuple[int, int],
@@ -79,6 +80,9 @@ def render_to_texture(
                     "VK_KHR_swapchain",
                     "VK_KHR_external_semaphore_fd",
                 ],
+                # The address of the VkPhysicalDeviceFeatures2 chain that
+                # you enabled on your VkDevice, such as its timelineSemaphore.
+                enabled_features=features,
             )
         )
     )

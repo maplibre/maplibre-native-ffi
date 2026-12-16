@@ -1715,7 +1715,8 @@ export interface FreeCameraOptions {
 }
 
 /**
- * The point that a gesture's zoom or rotation holds in place.
+ * The point that a gesture's zoom or rotation holds in place. An `GestureDelta`
+ * or `GestureFling` carries its own anchor instead.
  *
  * See `mln_gesture_anchor` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -1918,7 +1919,8 @@ export interface GestureDeltaEnd {
 }
 
 /**
- * How discrete and continuous deltas ease and idle.
+ * How discrete and continuous deltas ease and idle. Each delta holds the anchor
+ * it carries.
  *
  * See `mln_gesture_delta_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -5549,6 +5551,32 @@ export interface RuntimeEventCameraChange {
    * `CameraChangeSource.command`.
    */
   readonly parts: CameraChangePartFlag;
+  /**
+   * Whether a gesture, or the glide and snap after it, is in progress.
+   */
+  readonly gestureInProgress: boolean;
+  /**
+   * Whether any camera command is still animating.
+   */
+  readonly transitionInProgress: boolean;
+}
+
+/**
+ * The details of `RuntimeEventType.mapCameraIsChanging` and
+ * `RuntimeEventType.mapCameraMotionChanged`.
+ *
+ * See `mln_runtime_event_camera_motion` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export interface RuntimeEventCameraMotion {
+  /**
+   * Whether a gesture, or the glide and snap after it, is in progress.
+   */
+  readonly gestureInProgress: boolean;
+  /**
+   * Whether any camera command is still animating.
+   */
+  readonly transitionInProgress: boolean;
 }
 
 /**
@@ -5603,9 +5631,10 @@ export const RuntimeEventFlag = {
   mapSpriteLoaded: 8388608n,
   mapSpriteError: 16777216n,
   mapCameraNotch: 33554432n,
-  allMapEvents: 66715646n,
+  mapCameraMotionChanged: 67108864n,
+  allMapEvents: 133824510n,
   allRuntimeEvents: 393216n,
-  all: 67108862n,
+  all: 134217726n,
 } as const;
 /** A bitwise OR of RuntimeEventFlag flags. */
 export type RuntimeEventFlag = bigint;
@@ -5700,6 +5729,7 @@ export type RuntimeEventPayload =
   | { readonly kind: "glyphs"; readonly value: RuntimeEventGlyphs }
   | { readonly kind: "sprite"; readonly value: RuntimeEventSprite }
   | { readonly kind: "cameraNotch"; readonly value: RuntimeEventCameraNotch }
+  | { readonly kind: "cameraMotion"; readonly value: RuntimeEventCameraMotion }
   | { readonly kind: "none" }
   | {
       readonly kind: "unknown";
@@ -5857,6 +5887,10 @@ export const RuntimeEventType = {
    * back before reporting it.
    */
   mapCameraNotch: 25,
+  /**
+   * Whether a gesture or animated camera transition is in progress changed.
+   */
+  mapCameraMotionChanged: 26,
 } as const;
 /** One of the RuntimeEventType values, or a value this binding does not know. */
 export type RuntimeEventType =
@@ -6705,6 +6739,18 @@ export interface VulkanDeviceDescriptor {
    * here, and none of them when the list is empty.
    */
   enabledExtensions?: readonly string[];
+  /**
+   * A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+   * `context.device`, or null when you enabled none. Vulkan offers no way to
+   * ask a device which features it has, so the device uses only the ones
+   * reported here. The library reads `timelineSemaphore` from a
+   * `VkPhysicalDeviceVulkan12Features` or
+   * `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and skips
+   * the chain's other structures. If you enabled features through
+   * `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+   * `VkPhysicalDeviceFeatures2`'s `features`.
+   */
+  enabledFeatures?: bigint;
 }
 
 /**

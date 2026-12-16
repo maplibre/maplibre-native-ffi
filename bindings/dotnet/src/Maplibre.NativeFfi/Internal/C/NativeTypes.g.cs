@@ -1936,6 +1936,14 @@ internal unsafe struct mln_runtime_event_camera_change
     public mln_camera_change_mode mode;
     public mln_camera_change_source source;
     public uint parts;
+    public byte gesture_in_progress;
+    public byte transition_in_progress;
+}
+
+internal unsafe struct mln_runtime_event_camera_motion
+{
+    public byte gesture_in_progress;
+    public byte transition_in_progress;
 }
 
 internal unsafe struct mln_runtime_event_camera_notch
@@ -2016,6 +2024,9 @@ internal unsafe struct mln_runtime_event_payload
 
     [FieldOffset(0)]
     public mln_runtime_event_camera_notch camera_notch;
+
+    [FieldOffset(0)]
+    public mln_runtime_event_camera_motion camera_motion;
 }
 
 internal unsafe struct mln_runtime_event_render_frame
@@ -2315,6 +2326,7 @@ internal unsafe struct mln_vulkan_device_descriptor
     public mln_queue_lock queue_lock;
     public mln_buffer_view* enabled_extensions;
     public nuint enabled_extension_count;
+    public void* enabled_features;
 }
 
 internal unsafe struct mln_vulkan_surface_target
@@ -3299,9 +3311,10 @@ internal enum mln_runtime_event_flag : ulong
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED = 8388608,
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR = 16777216,
     MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 33554432,
-    MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 66715646,
+    MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED = 67108864,
+    MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS = 133824510,
     MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS = 393216,
-    MLN_RUNTIME_EVENT_FLAG_ALL = 67108862,
+    MLN_RUNTIME_EVENT_FLAG_ALL = 134217726,
 }
 
 internal enum mln_runtime_event_payload_type : uint
@@ -3318,6 +3331,7 @@ internal enum mln_runtime_event_payload_type : uint
     MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9,
     MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10,
     MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11,
+    MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12,
 }
 
 internal enum mln_runtime_event_source_type : uint
@@ -3353,6 +3367,7 @@ internal enum mln_runtime_event_type : uint
     MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED = 23,
     MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24,
     MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25,
+    MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26,
 }
 
 internal enum mln_source_feature_query_option_field : uint
