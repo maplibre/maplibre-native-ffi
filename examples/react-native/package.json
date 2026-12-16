@@ -9,20 +9,20 @@
   "dependencies": {
     "@maplibre/native-ffi-react-native": "workspace:*",
     "react": "19.3.1",
-    "react-native": "0.88.1"
+    "react-native": "0.89.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.17",
+    "@babel/core": "^7.29.19",
     "@babel/preset-env": "^7.25.3",
-    "@babel/runtime": "^7.29.17",
+    "@babel/runtime": "^7.29.19",
     "@react-native-community/cli": "20.2.0",
     "@react-native-community/cli-platform-android": "20.2.0",
     "@react-native-community/cli-platform-ios": "20.2.0",
-    "@react-native/babel-preset": "0.88.1",
-    "@react-native/codegen": "0.88.1",
-    "@react-native/gradle-plugin": "0.88.1",
-    "@react-native/metro-config": "0.88.1",
-    "@react-native/typescript-config": "0.88.1",
+    "@react-native/babel-preset": "0.89.0",
+    "@react-native/codegen": "0.89.0",
+    "@react-native/gradle-plugin": "0.89.0",
+    "@react-native/metro-config": "0.89.0",
+    "@react-native/typescript-config": "0.89.0",
     "@types/react": "^19.3.3",
     "hermes-compiler": "260318099.0.5"
   }
