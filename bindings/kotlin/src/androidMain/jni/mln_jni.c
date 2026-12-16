@@ -4,10 +4,12 @@
 #include <android/log.h>
 #include <android/native_window_jni.h>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <maplibre_native_c.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "mln_jni.h"
 
@@ -388,6 +390,378 @@ static jobject mln_jni_hardware_buffer(JNIEnv* env, jclass type, jlong buffer) {
   );
 }
 
+// SurfaceControl / ASurfaceTransaction JNI interop needs API level 34
+// (ASurfaceControl_fromJava, ASurfaceTransaction_fromJava) and API level 36
+// (ASurfaceTransaction_setBufferWithRelease), so every symbol is looked up at
+// run time from libandroid.so.
+typedef struct ASurfaceControl ASurfaceControl;
+typedef struct ASurfaceTransaction ASurfaceTransaction;
+typedef struct ASurfaceTransactionStats ASurfaceTransactionStats;
+
+typedef void (*mln_jni_on_surface_transaction_complete)(
+  void* context, ASurfaceTransactionStats* stats
+);
+typedef void (*mln_jni_on_surface_buffer_release)(
+  void* context, int release_fence_fd
+);
+
+typedef ASurfaceControl* (*mln_jni_surface_control_from_java_fn)(
+  JNIEnv*, jobject
+);
+typedef void (*mln_jni_surface_control_release_fn)(ASurfaceControl*);
+typedef ASurfaceTransaction* (*mln_jni_surface_transaction_from_java_fn)(
+  JNIEnv*, jobject
+);
+typedef void (*mln_jni_surface_transaction_set_buffer_fn)(
+  ASurfaceTransaction*, ASurfaceControl*, AHardwareBuffer*, int
+);
+typedef void (*mln_jni_surface_transaction_set_buffer_with_release_fn)(
+  ASurfaceTransaction*, ASurfaceControl*, AHardwareBuffer*, int, void*,
+  mln_jni_on_surface_buffer_release
+);
+typedef void (*mln_jni_surface_transaction_set_on_complete_fn)(
+  ASurfaceTransaction*, void*, mln_jni_on_surface_transaction_complete
+);
+typedef void (*mln_jni_surface_transaction_stats_get_controls_fn)(
+  ASurfaceTransactionStats*, ASurfaceControl***, size_t*
+);
+typedef void (*mln_jni_surface_transaction_stats_release_controls_fn)(
+  ASurfaceControl**
+);
+typedef int (*mln_jni_surface_transaction_stats_prev_release_fence_fn)(
+  ASurfaceTransactionStats*, ASurfaceControl*
+);
+
+enum {
+  MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER = 1 << 0,
+  MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER_WITH_RELEASE = 1 << 1,
+};
+
+typedef struct mln_jni_surface_control_api {
+  jint capabilities;
+  mln_jni_surface_control_from_java_fn surface_control_from_java;
+  mln_jni_surface_control_release_fn surface_control_release;
+  mln_jni_surface_transaction_from_java_fn transaction_from_java;
+  mln_jni_surface_transaction_set_buffer_fn transaction_set_buffer;
+  mln_jni_surface_transaction_set_buffer_with_release_fn
+    transaction_set_buffer_with_release;
+  mln_jni_surface_transaction_set_on_complete_fn transaction_set_on_complete;
+  mln_jni_surface_transaction_stats_get_controls_fn stats_get_surface_controls;
+  mln_jni_surface_transaction_stats_release_controls_fn
+    stats_release_surface_controls;
+  mln_jni_surface_transaction_stats_prev_release_fence_fn
+    stats_get_previous_release_fence_fd;
+} mln_jni_surface_control_api;
+
+static pthread_once_t mln_jni_surface_control_once = PTHREAD_ONCE_INIT;
+static mln_jni_surface_control_api mln_jni_surface_control;
+static mln_jni_upcall mln_jni_surface_release_upcall = {
+  .owner = MLN_JNI_PACKAGE "c/Jni",
+  .name = "onSurfaceControlRelease",
+  .signature = "(IZI)Z",
+};
+
+static void mln_jni_load_surface_control(void) {
+  if (android_get_device_api_level() < 34) return;
+  void* library = dlopen("libandroid.so", RTLD_NOW | RTLD_LOCAL);
+  if (library == NULL) return;
+  mln_jni_surface_control_api api = {0};
+  api.surface_control_from_java = (mln_jni_surface_control_from_java_fn)dlsym(
+    library, "ASurfaceControl_fromJava"
+  );
+  api.surface_control_release = (mln_jni_surface_control_release_fn)dlsym(
+    library, "ASurfaceControl_release"
+  );
+  api.transaction_from_java = (mln_jni_surface_transaction_from_java_fn)dlsym(
+    library, "ASurfaceTransaction_fromJava"
+  );
+  api.transaction_set_buffer = (mln_jni_surface_transaction_set_buffer_fn)dlsym(
+    library, "ASurfaceTransaction_setBuffer"
+  );
+  api.transaction_set_on_complete =
+    (mln_jni_surface_transaction_set_on_complete_fn)dlsym(
+      library, "ASurfaceTransaction_setOnComplete"
+    );
+  api.stats_get_surface_controls =
+    (mln_jni_surface_transaction_stats_get_controls_fn)dlsym(
+      library, "ASurfaceTransactionStats_getASurfaceControls"
+    );
+  api.stats_release_surface_controls =
+    (mln_jni_surface_transaction_stats_release_controls_fn)dlsym(
+      library, "ASurfaceTransactionStats_releaseASurfaceControls"
+    );
+  api.stats_get_previous_release_fence_fd =
+    (mln_jni_surface_transaction_stats_prev_release_fence_fn)dlsym(
+      library, "ASurfaceTransactionStats_getPreviousReleaseFenceFd"
+    );
+  if (
+    api.surface_control_from_java == NULL ||
+    api.surface_control_release == NULL || api.transaction_from_java == NULL ||
+    api.transaction_set_buffer == NULL ||
+    api.transaction_set_on_complete == NULL ||
+    api.stats_get_surface_controls == NULL ||
+    api.stats_release_surface_controls == NULL ||
+    api.stats_get_previous_release_fence_fd == NULL
+  ) {
+    return;
+  }
+  api.capabilities = MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER;
+  if (android_get_device_api_level() >= 36) {
+    api.transaction_set_buffer_with_release =
+      (mln_jni_surface_transaction_set_buffer_with_release_fn)dlsym(
+        library, "ASurfaceTransaction_setBufferWithRelease"
+      );
+    if (api.transaction_set_buffer_with_release != NULL) {
+      api.capabilities |= MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER_WITH_RELEASE;
+    }
+  }
+  mln_jni_surface_control = api;
+}
+
+typedef struct mln_jni_complete_entry {
+  uint32_t token;
+  ASurfaceControl* surface_control;
+  struct mln_jni_complete_entry* next;
+} mln_jni_complete_entry;
+
+static pthread_mutex_t mln_jni_complete_mutex = PTHREAD_MUTEX_INITIALIZER;
+static mln_jni_complete_entry* mln_jni_complete_entries = NULL;
+
+static ASurfaceControl* mln_jni_take_complete_surface_control(uint32_t token) {
+  pthread_mutex_lock(&mln_jni_complete_mutex);
+  mln_jni_complete_entry** cursor = &mln_jni_complete_entries;
+  while (*cursor != NULL) {
+    mln_jni_complete_entry* entry = *cursor;
+    if (entry->token == token) {
+      *cursor = entry->next;
+      pthread_mutex_unlock(&mln_jni_complete_mutex);
+      ASurfaceControl* surface_control = entry->surface_control;
+      free(entry);
+      return surface_control;
+    }
+    cursor = &entry->next;
+  }
+  pthread_mutex_unlock(&mln_jni_complete_mutex);
+  return NULL;
+}
+
+static void mln_jni_dispatch_surface_release(
+  jint token, jboolean delivered, int release_fence_fd
+) {
+  jvalue arguments[3];
+  arguments[0].i = token;
+  arguments[1].z = delivered;
+  arguments[2].i = (jint)release_fence_fd;
+  jboolean consumed = JNI_FALSE;
+  if (
+    !mln_jni_upcall_boolean(
+      &mln_jni_surface_release_upcall, arguments, &consumed
+    ) ||
+    !consumed
+  ) {
+    if (release_fence_fd >= 0) {
+      close(release_fence_fd);
+    }
+  }
+}
+
+static void mln_jni_on_buffer_release(void* raw_context, int release_fence_fd) {
+  jint token = (jint)(uint32_t)(uintptr_t)raw_context;
+  mln_jni_dispatch_surface_release(token, JNI_TRUE, release_fence_fd);
+}
+
+static void mln_jni_on_transaction_complete(
+  void* raw_context, ASurfaceTransactionStats* stats
+) {
+  uint32_t token = (uint32_t)(uintptr_t)raw_context;
+  ASurfaceControl* surface_control =
+    mln_jni_take_complete_surface_control(token);
+  if (surface_control == NULL) {
+    return;
+  }
+  bool surface_present = false;
+  int release_fence_fd = -1;
+  if (stats != NULL) {
+    ASurfaceControl** controls = NULL;
+    size_t count = 0;
+    mln_jni_surface_control.stats_get_surface_controls(
+      stats, &controls, &count
+    );
+    if (controls != NULL) {
+      for (size_t i = 0; i < count; i++) {
+        if (controls[i] == surface_control) {
+          surface_present = true;
+          break;
+        }
+      }
+      mln_jni_surface_control.stats_release_surface_controls(controls);
+    }
+    if (surface_present) {
+      release_fence_fd =
+        mln_jni_surface_control.stats_get_previous_release_fence_fd(
+          stats, surface_control
+        );
+    }
+  }
+  mln_jni_surface_control.surface_control_release(surface_control);
+  mln_jni_dispatch_surface_release(
+    (jint)token, surface_present ? JNI_TRUE : JNI_FALSE, release_fence_fd
+  );
+}
+
+static jint mln_jni_surface_control_capabilities(JNIEnv* env, jclass type) {
+  (void)env;
+  (void)type;
+  pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
+  return mln_jni_surface_control.capabilities;
+}
+
+static jint mln_jni_acquire_surface_handles(
+  JNIEnv* env, jobject transaction, jobject surface_control,
+  ASurfaceTransaction** out_tx, ASurfaceControl** out_sc
+) {
+  ASurfaceTransaction* native_tx =
+    mln_jni_surface_control.transaction_from_java(env, transaction);
+  if ((*env)->ExceptionCheck(env)) {
+    (*env)->ExceptionClear(env);
+    return (jint)MLN_STATUS_INVALID_ARGUMENT;
+  }
+  if (native_tx == NULL) {
+    return (jint)MLN_STATUS_INVALID_ARGUMENT;
+  }
+  ASurfaceControl* native_sc =
+    mln_jni_surface_control.surface_control_from_java(env, surface_control);
+  if ((*env)->ExceptionCheck(env)) {
+    (*env)->ExceptionClear(env);
+    if (native_sc != NULL) {
+      mln_jni_surface_control.surface_control_release(native_sc);
+    }
+    return (jint)MLN_STATUS_INVALID_ARGUMENT;
+  }
+  if (native_sc == NULL) {
+    return (jint)MLN_STATUS_INVALID_ARGUMENT;
+  }
+  *out_tx = native_tx;
+  *out_sc = native_sc;
+  return (jint)MLN_STATUS_OK;
+}
+
+static jint mln_jni_surface_transaction_set_buffer(
+  JNIEnv* env, jclass type, jobject transaction, jobject surface_control,
+  jlong buffer, jint acquire_fence_fd
+) {
+  (void)type;
+  pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
+  if (
+    (mln_jni_surface_control.capabilities &
+     MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER) == 0
+  ) {
+    return (jint)MLN_STATUS_UNSUPPORTED;
+  }
+  ASurfaceTransaction* native_tx = NULL;
+  ASurfaceControl* native_sc = NULL;
+  jint status = mln_jni_acquire_surface_handles(
+    env, transaction, surface_control, &native_tx, &native_sc
+  );
+  if (status != (jint)MLN_STATUS_OK) return status;
+  int dup_fd = -1;
+  if (acquire_fence_fd >= 0) {
+    dup_fd = fcntl(acquire_fence_fd, F_DUPFD_CLOEXEC, 0);
+    if (dup_fd < 0) {
+      mln_jni_surface_control.surface_control_release(native_sc);
+      return (jint)MLN_STATUS_NATIVE_ERROR;
+    }
+  }
+  mln_jni_surface_control.transaction_set_buffer(
+    native_tx, native_sc, MLN_JNI_POINTER(AHardwareBuffer*, buffer), dup_fd
+  );
+  mln_jni_surface_control.surface_control_release(native_sc);
+  return (jint)MLN_STATUS_OK;
+}
+
+static jint mln_jni_surface_transaction_set_buffer_with_release(
+  JNIEnv* env, jclass type, jobject transaction, jobject surface_control,
+  jlong buffer, jint acquire_fence_fd, jint token
+) {
+  (void)type;
+  pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
+  if (
+    (mln_jni_surface_control.capabilities &
+     MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER_WITH_RELEASE) == 0
+  ) {
+    return (jint)MLN_STATUS_UNSUPPORTED;
+  }
+  ASurfaceTransaction* native_tx = NULL;
+  ASurfaceControl* native_sc = NULL;
+  jint status = mln_jni_acquire_surface_handles(
+    env, transaction, surface_control, &native_tx, &native_sc
+  );
+  if (status != (jint)MLN_STATUS_OK) return status;
+  int dup_fd = -1;
+  if (acquire_fence_fd >= 0) {
+    dup_fd = fcntl(acquire_fence_fd, F_DUPFD_CLOEXEC, 0);
+    if (dup_fd < 0) {
+      mln_jni_surface_control.surface_control_release(native_sc);
+      return (jint)MLN_STATUS_NATIVE_ERROR;
+    }
+  }
+  mln_jni_surface_control.transaction_set_buffer_with_release(
+    native_tx, native_sc, MLN_JNI_POINTER(AHardwareBuffer*, buffer), dup_fd,
+    (void*)(uintptr_t)(uint32_t)token, mln_jni_on_buffer_release
+  );
+  mln_jni_surface_control.surface_control_release(native_sc);
+  return (jint)MLN_STATUS_OK;
+}
+
+static jint mln_jni_surface_transaction_set_on_complete(
+  JNIEnv* env, jclass type, jobject transaction, jobject surface_control,
+  jint token
+) {
+  (void)type;
+  pthread_once(&mln_jni_surface_control_once, mln_jni_load_surface_control);
+  if (
+    (mln_jni_surface_control.capabilities &
+     MLN_JNI_SURFACE_CONTROL_CAP_SET_BUFFER) == 0
+  ) {
+    return (jint)MLN_STATUS_UNSUPPORTED;
+  }
+  ASurfaceTransaction* native_tx = NULL;
+  ASurfaceControl* native_sc = NULL;
+  jint status = mln_jni_acquire_surface_handles(
+    env, transaction, surface_control, &native_tx, &native_sc
+  );
+  if (status != (jint)MLN_STATUS_OK) return status;
+  mln_jni_complete_entry* entry =
+    (mln_jni_complete_entry*)malloc(sizeof *entry);
+  if (entry == NULL) {
+    mln_jni_surface_control.surface_control_release(native_sc);
+    return (jint)MLN_STATUS_NATIVE_ERROR;
+  }
+  entry->token = (uint32_t)token;
+  entry->surface_control = native_sc;
+  pthread_mutex_lock(&mln_jni_complete_mutex);
+  entry->next = mln_jni_complete_entries;
+  mln_jni_complete_entries = entry;
+  pthread_mutex_unlock(&mln_jni_complete_mutex);
+  mln_jni_surface_control.transaction_set_on_complete(
+    native_tx, (void*)(uintptr_t)(uint32_t)token,
+    mln_jni_on_transaction_complete
+  );
+  return (jint)MLN_STATUS_OK;
+}
+
+static void mln_jni_surface_transaction_cancel_on_complete(
+  JNIEnv* env, jclass type, jint token
+) {
+  (void)env;
+  (void)type;
+  ASurfaceControl* surface_control =
+    mln_jni_take_complete_surface_control((uint32_t)token);
+  if (surface_control != NULL) {
+    mln_jni_surface_control.surface_control_release(surface_control);
+  }
+}
+
 // Releases the context of a native registration that native code did not
 // accept, through the host's own release function.
 static void mln_jni_call_user_data_release(
@@ -406,6 +780,18 @@ static const JNINativeMethod mln_jni_runtime_methods[] = {
    (void*)mln_jni_native_window_from_surface},
   {"nativeWindowRelease", "(J)V", (void*)mln_jni_native_window_release},
   {"hardwareBuffer", "(J)Ljava/lang/Object;", (void*)mln_jni_hardware_buffer},
+  {"surfaceControlCapabilities", "()I",
+   (void*)mln_jni_surface_control_capabilities},
+  {"surfaceTransactionSetBuffer", "(Ljava/lang/Object;Ljava/lang/Object;JI)I",
+   (void*)mln_jni_surface_transaction_set_buffer},
+  {"surfaceTransactionSetBufferWithRelease",
+   "(Ljava/lang/Object;Ljava/lang/Object;JII)I",
+   (void*)mln_jni_surface_transaction_set_buffer_with_release},
+  {"surfaceTransactionSetOnComplete",
+   "(Ljava/lang/Object;Ljava/lang/Object;I)I",
+   (void*)mln_jni_surface_transaction_set_on_complete},
+  {"surfaceTransactionCancelOnComplete", "(I)V",
+   (void*)mln_jni_surface_transaction_cancel_on_complete},
   {"callUserDataRelease", "(JJ)V", (void*)mln_jni_call_user_data_release},
 };
 
@@ -481,6 +867,30 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void* reserved) {
     if (upcall->method == NULL) {
       MLN_JNI_LOG(
         "cannot find %s.%s%s", upcall->owner, upcall->name, upcall->signature
+      );
+      return JNI_ERR;
+    }
+  }
+  {
+    jclass type = (*env)->FindClass(env, mln_jni_surface_release_upcall.owner);
+    if (type == NULL) {
+      MLN_JNI_LOG(
+        "cannot find the class %s", mln_jni_surface_release_upcall.owner
+      );
+      return JNI_ERR;
+    }
+    mln_jni_surface_release_upcall.type = (*env)->NewGlobalRef(env, type);
+    (*env)->DeleteLocalRef(env, type);
+    mln_jni_surface_release_upcall.method = (*env)->GetStaticMethodID(
+      env, mln_jni_surface_release_upcall.type,
+      mln_jni_surface_release_upcall.name,
+      mln_jni_surface_release_upcall.signature
+    );
+    if (mln_jni_surface_release_upcall.method == NULL) {
+      MLN_JNI_LOG(
+        "cannot find %s.%s%s", mln_jni_surface_release_upcall.owner,
+        mln_jni_surface_release_upcall.name,
+        mln_jni_surface_release_upcall.signature
       );
       return JNI_ERR;
     }
