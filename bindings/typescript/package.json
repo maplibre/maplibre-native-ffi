@@ -21,11 +21,11 @@
     "node": ">=24.11"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "node-api-headers": "^1.9.0",
     "typedoc": "^0.28.20",
     "typescript": "^7.0.2",
-    "amaro": "1.3.0",
+    "amaro": "2.0.1",
     "hermes-compiler": "260318099.0.5"
   }
 }

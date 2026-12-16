@@ -13,10 +13,10 @@
     "react-native": "*"
   },
   "devDependencies": {
-    "@react-native/typescript-config": "0.88.1",
+    "@react-native/typescript-config": "0.89.0",
     "@types/react": "^19.3.3",
     "react": "19.3.1",
-    "react-native": "0.88.1"
+    "react-native": "0.89.0"
   },
   "codegenConfig": {
     "name": "MaplibreNativeFfiReactNativeSpec",
