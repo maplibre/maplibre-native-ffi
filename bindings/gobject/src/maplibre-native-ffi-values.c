@@ -13689,6 +13689,7 @@ struct _MaplibreNativeFfiVulkanDeviceDescriptor {
   MaplibreNativeFfiVulkanContextDescriptor* context;
   MaplibreNativeFfiQueueLock* queue_lock;
   char** enabled_extensions;
+  gpointer enabled_features;
 };
 
 enum {
@@ -13696,6 +13697,7 @@ enum {
   VULKAN_DEVICE_DESCRIPTOR_PROP_CONTEXT,
   VULKAN_DEVICE_DESCRIPTOR_PROP_QUEUE_LOCK,
   VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS,
+  VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_FEATURES,
   VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES
 };
 
@@ -13734,6 +13736,9 @@ static void maplibre_native_ffi_vulkan_device_descriptor_get_property(
     case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
       g_value_set_boxed(value, self->enabled_extensions);
       break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_FEATURES:
+      g_value_set_pointer(value, self->enabled_features);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -13758,6 +13763,11 @@ static void maplibre_native_ffi_vulkan_device_descriptor_set_property(
     case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS:
       maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
         self, g_value_get_boxed(value)
+      );
+      break;
+    case VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_FEATURES:
+      maplibre_native_ffi_vulkan_device_descriptor_set_enabled_features(
+        self, g_value_get_pointer(value)
       );
       break;
     default:
@@ -13789,6 +13799,9 @@ static void maplibre_native_ffi_vulkan_device_descriptor_class_init(
     [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_EXTENSIONS] = g_param_spec_boxed(
       "enabled-extensions", NULL, NULL, G_TYPE_STRV, PROPERTY_FLAGS
     );
+  vulkan_device_descriptor_properties
+    [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_FEATURES] =
+      g_param_spec_pointer("enabled-features", NULL, NULL, PROPERTY_FLAGS);
   g_object_class_install_properties(
     object_class, VULKAN_DEVICE_DESCRIPTOR_N_PROPERTIES,
     vulkan_device_descriptor_properties
@@ -13885,6 +13898,28 @@ void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
     );
 }
 
+gpointer maplibre_native_ffi_vulkan_device_descriptor_get_enabled_features(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self), 0
+  );
+  return self->enabled_features;
+}
+
+void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_features(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_DEVICE_DESCRIPTOR(self));
+  gboolean changed = self->enabled_features != value;
+  self->enabled_features = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), vulkan_device_descriptor_properties
+                        [VULKAN_DEVICE_DESCRIPTOR_PROP_ENABLED_FEATURES]
+    );
+}
+
 MaplibreNativeFfiVulkanDeviceDescriptor*
 maplibre_native_ffi_vulkan_device_descriptor_copy(
   const MaplibreNativeFfiVulkanDeviceDescriptor* self
@@ -13902,6 +13937,7 @@ maplibre_native_ffi_vulkan_device_descriptor_copy(
                        : NULL;
   g_strfreev(copy->enabled_extensions);
   copy->enabled_extensions = g_strdupv(self->enabled_extensions);
+  copy->enabled_features = self->enabled_features;
   return copy;
 }
 
@@ -13929,6 +13965,7 @@ void maplibre_native_ffi_vulkan_device_descriptor_to_native(
     out->enabled_extensions = items;
     out->enabled_extension_count = count;
   }
+  out->enabled_features = (void*)(self->enabled_features);
 }
 
 struct _MaplibreNativeFfiMetalDeviceDescriptor {
@@ -29768,28 +29805,15 @@ void maplibre_native_ffi_runtime_event_camera_change_free(
   g_free(self);
 }
 
-G_STATIC_ASSERT(
-  sizeof(MaplibreNativeFfiRuntimeEventCameraChange) ==
-  sizeof(mln_runtime_event_camera_change)
-);
-SAME_MEMBER(
-  MaplibreNativeFfiRuntimeEventCameraChange, mln_runtime_event_camera_change,
-  mode
-);
-SAME_MEMBER(
-  MaplibreNativeFfiRuntimeEventCameraChange, mln_runtime_event_camera_change,
-  source
-);
-SAME_MEMBER(
-  MaplibreNativeFfiRuntimeEventCameraChange, mln_runtime_event_camera_change,
-  parts
-);
-
 void maplibre_native_ffi_runtime_event_camera_change_read(
   MaplibreNativeFfiRuntimeEventCameraChange* out,
   const mln_runtime_event_camera_change* in
 ) {
-  memcpy(out, in, sizeof *out);
+  out->mode = (MaplibreNativeFfiCameraChangeMode)(in->mode);
+  out->source = (MaplibreNativeFfiCameraChangeSource)(in->source);
+  out->parts = (MaplibreNativeFfiCameraChangePartFlag)(in->parts);
+  out->gesture_in_progress = (in->gesture_in_progress) ? TRUE : FALSE;
+  out->transition_in_progress = (in->transition_in_progress) ? TRUE : FALSE;
 }
 
 MaplibreNativeFfiRuntimeEventCameraChange*
@@ -30413,6 +30437,45 @@ maplibre_native_ffi_runtime_event_camera_notch_from_native(
   return self;
 }
 
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiRuntimeEventCameraMotion,
+  maplibre_native_ffi_runtime_event_camera_motion,
+  maplibre_native_ffi_runtime_event_camera_motion_copy,
+  maplibre_native_ffi_runtime_event_camera_motion_free
+)
+
+MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_camera_motion_copy(
+  const MaplibreNativeFfiRuntimeEventCameraMotion* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_runtime_event_camera_motion_free(
+  MaplibreNativeFfiRuntimeEventCameraMotion* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_runtime_event_camera_motion_read(
+  MaplibreNativeFfiRuntimeEventCameraMotion* out,
+  const mln_runtime_event_camera_motion* in
+) {
+  out->gesture_in_progress = (in->gesture_in_progress) ? TRUE : FALSE;
+  out->transition_in_progress = (in->transition_in_progress) ? TRUE : FALSE;
+}
+
+MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_camera_motion_from_native(
+  const mln_runtime_event_camera_motion* in
+) {
+  MaplibreNativeFfiRuntimeEventCameraMotion* self =
+    g_new0(MaplibreNativeFfiRuntimeEventCameraMotion, 1);
+  maplibre_native_ffi_runtime_event_camera_motion_read(self, in);
+  return self;
+}
+
 struct _MaplibreNativeFfiRuntimeEventPayload {
   gint64 tag;
   MaplibreNativeFfiRuntimeEventCameraChange camera_change;
@@ -30427,6 +30490,7 @@ struct _MaplibreNativeFfiRuntimeEventPayload {
   MaplibreNativeFfiRuntimeEventGlyphs* glyphs;
   MaplibreNativeFfiRuntimeEventSprite* sprite;
   MaplibreNativeFfiRuntimeEventCameraNotch camera_notch;
+  MaplibreNativeFfiRuntimeEventCameraMotion camera_motion;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -30682,6 +30746,24 @@ maplibre_native_ffi_runtime_event_payload_get_camera_notch(
   return (MaplibreNativeFfiRuntimeEventCameraNotch*)&self->camera_notch;
 }
 
+gboolean maplibre_native_ffi_runtime_event_payload_is_camera_motion(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION;
+}
+
+MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_payload_get_camera_motion(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(
+    self->tag == MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION, NULL
+  );
+  return (MaplibreNativeFfiRuntimeEventCameraMotion*)&self->camera_motion;
+}
+
 gboolean maplibre_native_ffi_runtime_event_payload_is_none(
   const MaplibreNativeFfiRuntimeEventPayload* self
 ) {
@@ -30753,6 +30835,11 @@ maplibre_native_ffi_runtime_event_payload_from_native(
     case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH:
       maplibre_native_ffi_runtime_event_camera_notch_read(
         &self->camera_notch, &data->camera_notch
+      );
+      break;
+    case MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION:
+      maplibre_native_ffi_runtime_event_camera_motion_read(
+        &self->camera_motion, &data->camera_motion
       );
       break;
     default:

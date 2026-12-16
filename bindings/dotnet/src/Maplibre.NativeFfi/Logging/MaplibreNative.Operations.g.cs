@@ -29,6 +29,10 @@ public static unsafe partial class MaplibreNative
     /// <para>The callback replaces the one set before. A null <c>handler</c>
     /// removes the callback, and log messages go to the platform's log
     /// again.</para>
+    /// <para>Each message goes to the callback that was set when the library
+    /// logged it, and to the platform's log as that callback's
+    /// <c>platform_severities</c> say. A replaced callback can still run after
+    /// this returns, for messages logged before.</para>
     /// <para>Runs on the thread that logged the message, or on a background
     /// thread for the severities that
     /// <c>MaplibreNative.SetLogAsyncSeverityMask()</c> selects. The callback

@@ -30,7 +30,10 @@
 extern "C" {
 #endif
 
-/** The point that a gesture's zoom or rotation holds in place. */
+/**
+ * The point that a gesture's zoom or rotation holds in place. An
+ * mln_gesture_delta or mln_gesture_fling carries its own anchor instead.
+ */
 typedef enum mln_gesture_anchor : uint32_t {
   /** The gesture's focal point: pointer position, pinch midpoint, or press. */
   MLN_GESTURE_ANCHOR_FOCAL_POINT = 0,
@@ -235,7 +238,10 @@ typedef enum MLN_BINDING(
 /** A set of mln_gesture_delta_option_field bits. */
 typedef uint32_t mln_gesture_delta_option_fields;
 
-/** How discrete and continuous deltas ease and idle. */
+/**
+ * How discrete and continuous deltas ease and idle. Each delta holds the
+ * anchor it carries.
+ */
 typedef struct mln_gesture_delta_options {
   mln_gesture_delta_option_fields fields;
   /**

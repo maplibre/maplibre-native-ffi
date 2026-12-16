@@ -86,4 +86,9 @@ public enum RuntimeEventType : uint
     /// come back before reporting it.
     /// </summary>
     MapCameraNotch = 25,
+
+    /// <summary>
+    /// Whether a gesture or animated camera transition is in progress changed.
+    /// </summary>
+    MapCameraMotionChanged = 26,
 }

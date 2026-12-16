@@ -99,6 +99,7 @@ static void draw_frame(mln_map map) {
 
 void mln_doc_texture(
   mln_map map, mln_vulkan_context_descriptor vulkan,
+  const void* features,
   const mln_vulkan_non_dispatchable_handle images[2],
   const mln_vulkan_non_dispatchable_handle views[2],
   const mln_vulkan_non_dispatchable_handle new_images[2],
@@ -107,6 +108,7 @@ void mln_doc_texture(
 
 void mln_doc_texture(
   mln_map map, mln_vulkan_context_descriptor vulkan,
+  const void* features,
   const mln_vulkan_non_dispatchable_handle images[2],
   const mln_vulkan_non_dispatchable_handle views[2],
   const mln_vulkan_non_dispatchable_handle new_images[2],
@@ -137,6 +139,9 @@ void mln_doc_texture(
       .enabled_extensions = extensions,
       .enabled_extension_count =
         sizeof(extensions) / sizeof(extensions[0]),
+      // The VkPhysicalDeviceFeatures2 chain that you enabled on your
+      // VkDevice, such as its timelineSemaphore.
+      .enabled_features = features,
     },
   };
   mln_gpu_device device = MLN_HANDLE_NULL;

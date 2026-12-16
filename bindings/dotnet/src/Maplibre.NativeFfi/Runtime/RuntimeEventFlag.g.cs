@@ -37,7 +37,8 @@ public enum RuntimeEventFlag : ulong
     MapSpriteLoaded = 8388608,
     MapSpriteError = 16777216,
     MapCameraNotch = 33554432,
-    AllMapEvents = 66715646,
+    MapCameraMotionChanged = 67108864,
+    AllMapEvents = 133824510,
     AllRuntimeEvents = 393216,
-    All = 67108862,
+    All = 134217726,
 }

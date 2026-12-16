@@ -828,7 +828,8 @@ public class FrameDemandFlag(@get:JvmName("getRawValue") public val rawValue: UI
 }
 
 /**
- * The point that a gesture's zoom or rotation holds in place.
+ * The point that a gesture's zoom or rotation holds in place. An `GestureDelta` or `GestureFling`
+ * carries its own anchor instead.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
  *
@@ -3416,6 +3417,7 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
         8388608uL to "MAP_SPRITE_LOADED",
         16777216uL to "MAP_SPRITE_ERROR",
         33554432uL to "MAP_CAMERA_NOTCH",
+        67108864uL to "MAP_CAMERA_MOTION_CHANGED",
       ),
     )
 
@@ -3536,16 +3538,21 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
     public val MAP_CAMERA_NOTCH: RuntimeEventFlag = RuntimeEventFlag(MAP_CAMERA_NOTCH_VALUE)
     /** The `rawValue` of [MAP_CAMERA_NOTCH]. */
     public const val MAP_CAMERA_NOTCH_VALUE: ULong = 33554432uL
+    @JvmField
+    public val MAP_CAMERA_MOTION_CHANGED: RuntimeEventFlag =
+      RuntimeEventFlag(MAP_CAMERA_MOTION_CHANGED_VALUE)
+    /** The `rawValue` of [MAP_CAMERA_MOTION_CHANGED]. */
+    public const val MAP_CAMERA_MOTION_CHANGED_VALUE: ULong = 67108864uL
     @JvmField public val ALL_MAP_EVENTS: RuntimeEventFlag = RuntimeEventFlag(ALL_MAP_EVENTS_VALUE)
     /** The `rawValue` of [ALL_MAP_EVENTS]. */
-    public const val ALL_MAP_EVENTS_VALUE: ULong = 66715646uL
+    public const val ALL_MAP_EVENTS_VALUE: ULong = 133824510uL
     @JvmField
     public val ALL_RUNTIME_EVENTS: RuntimeEventFlag = RuntimeEventFlag(ALL_RUNTIME_EVENTS_VALUE)
     /** The `rawValue` of [ALL_RUNTIME_EVENTS]. */
     public const val ALL_RUNTIME_EVENTS_VALUE: ULong = 393216uL
     @JvmField public val ALL: RuntimeEventFlag = RuntimeEventFlag(ALL_VALUE)
     /** The `rawValue` of [ALL]. */
-    public const val ALL_VALUE: ULong = 67108862uL
+    public const val ALL_VALUE: ULong = 134217726uL
 
     /**
      * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
@@ -3580,6 +3587,7 @@ public class RuntimeEventFlag(@get:JvmName("getRawValue") public val rawValue: U
         MAP_SPRITE_LOADED_VALUE -> MAP_SPRITE_LOADED
         MAP_SPRITE_ERROR_VALUE -> MAP_SPRITE_ERROR
         MAP_CAMERA_NOTCH_VALUE -> MAP_CAMERA_NOTCH
+        MAP_CAMERA_MOTION_CHANGED_VALUE -> MAP_CAMERA_MOTION_CHANGED
         ALL_MAP_EVENTS_VALUE -> ALL_MAP_EVENTS
         ALL_RUNTIME_EVENTS_VALUE -> ALL_RUNTIME_EVENTS
         ALL_VALUE -> ALL
@@ -3669,6 +3677,7 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
       23u -> "MAP_SPRITE_LOADED"
       24u -> "MAP_SPRITE_ERROR"
       25u -> "MAP_CAMERA_NOTCH"
+      26u -> "MAP_CAMERA_MOTION_CHANGED"
       else -> "RuntimeEventType($rawValue)"
     }
 
@@ -3805,6 +3814,12 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
     public val MAP_CAMERA_NOTCH: RuntimeEventType = RuntimeEventType(MAP_CAMERA_NOTCH_VALUE)
     /** The `rawValue` of [MAP_CAMERA_NOTCH]. */
     public const val MAP_CAMERA_NOTCH_VALUE: UInt = 25u
+    /** Whether a gesture or animated camera transition is in progress changed. */
+    @JvmField
+    public val MAP_CAMERA_MOTION_CHANGED: RuntimeEventType =
+      RuntimeEventType(MAP_CAMERA_MOTION_CHANGED_VALUE)
+    /** The `rawValue` of [MAP_CAMERA_MOTION_CHANGED]. */
+    public const val MAP_CAMERA_MOTION_CHANGED_VALUE: UInt = 26u
 
     /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
     @JvmStatic
@@ -3836,6 +3851,7 @@ public class RuntimeEventType(@get:JvmName("getRawValue") public val rawValue: U
         MAP_SPRITE_LOADED_VALUE -> MAP_SPRITE_LOADED
         MAP_SPRITE_ERROR_VALUE -> MAP_SPRITE_ERROR
         MAP_CAMERA_NOTCH_VALUE -> MAP_CAMERA_NOTCH
+        MAP_CAMERA_MOTION_CHANGED_VALUE -> MAP_CAMERA_MOTION_CHANGED
         else -> RuntimeEventType(rawValue)
       }
   }
@@ -5993,7 +6009,7 @@ public data class GestureBoxZoomOptions(
 }
 
 /**
- * How discrete and continuous deltas ease and idle.
+ * How discrete and continuous deltas ease and idle. Each delta holds the anchor it carries.
  *
  * See `mln_gesture_delta_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -6567,6 +6583,16 @@ public data class VulkanDeviceDescriptor(
    * they need are listed here, and none of them when the list is empty.
    */
   public val enabledExtensions: List<String> = emptyList(),
+  /**
+   * A `VkPhysicalDeviceFeatures2` that holds the features you enabled on `context.device`, or null
+   * when you enabled none. Vulkan offers no way to ask a device which features it has, so the
+   * device uses only the ones reported here. The library reads `timelineSemaphore` from a
+   * `VkPhysicalDeviceVulkan12Features` or `VkPhysicalDeviceTimelineSemaphoreFeatures` in its
+   * `pNext` chain, and skips the chain's other structures. If you enabled features through
+   * `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the `VkPhysicalDeviceFeatures2`'s
+   * `features`.
+   */
+  public val enabledFeatures: NativePointer,
 ) {
   @PublishedApi
   internal fun withQueueLock(queueLock: QueueLock): VulkanDeviceDescriptor =
@@ -6583,8 +6609,11 @@ public data class VulkanDeviceDescriptor(
      */
     @JvmStatic
     @PublishedApi
-    internal fun of(context: VulkanContextDescriptor): VulkanDeviceDescriptor =
-      VulkanDeviceDescriptor(context = context)
+    internal fun of(
+      context: VulkanContextDescriptor,
+      enabledFeatures: NativePointer,
+    ): VulkanDeviceDescriptor =
+      VulkanDeviceDescriptor(context = context, enabledFeatures = enabledFeatures)
   }
 }
 
@@ -11663,6 +11692,10 @@ public data class RuntimeEventCameraChange(
    * `CameraChangeSource.COMMAND`.
    */
   public val parts: CameraChangePartFlag,
+  /** Whether a gesture, or the glide and snap after it, is in progress. */
+  public val gestureInProgress: Boolean,
+  /** Whether any camera command is still animating. */
+  public val transitionInProgress: Boolean,
 )
 
 /**
@@ -11868,6 +11901,20 @@ public data class RuntimeEventCameraNotch(
 }
 
 /**
+ * The details of `RuntimeEventType.MAP_CAMERA_IS_CHANGING` and
+ * `RuntimeEventType.MAP_CAMERA_MOTION_CHANGED`.
+ *
+ * See `mln_runtime_event_camera_motion` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class RuntimeEventCameraMotion(
+  /** Whether a gesture, or the glide and snap after it, is in progress. */
+  public val gestureInProgress: Boolean,
+  /** Whether any camera command is still animating. */
+  public val transitionInProgress: Boolean,
+)
+
+/**
  * The details of an event, in the member that its `payload_type` names.
  *
  * See `mln_runtime_event_payload` in the
@@ -11898,6 +11945,8 @@ public sealed interface RuntimeEventPayload {
   public data class Sprite(public val value: RuntimeEventSprite) : RuntimeEventPayload
 
   public data class CameraNotch(public val value: RuntimeEventCameraNotch) : RuntimeEventPayload
+
+  public data class CameraMotion(public val value: RuntimeEventCameraMotion) : RuntimeEventPayload
 
   public data object None : RuntimeEventPayload
 

@@ -3417,6 +3417,10 @@ internal static unsafe class GeneratedValues
                     new RuntimeEvent.PayloadValue.CameraNotch(
                         CopyRuntimeEventCameraNotch(value.payload.camera_notch)
                     ),
+                mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION =>
+                    new RuntimeEvent.PayloadValue.CameraMotion(
+                        CopyRuntimeEventCameraMotion(value.payload.camera_motion)
+                    ),
                 mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_NONE =>
                     new RuntimeEvent.PayloadValue.None(),
                 _ => new RuntimeEvent.PayloadValue.Unknown(
@@ -3445,8 +3449,14 @@ internal static unsafe class GeneratedValues
         new(
             (global::Maplibre.NativeFfi.CameraChangeMode)value.mode,
             (global::Maplibre.NativeFfi.CameraChangeSource)value.source,
-            (global::Maplibre.NativeFfi.CameraChangePartFlag)value.parts
+            (global::Maplibre.NativeFfi.CameraChangePartFlag)value.parts,
+            value.gesture_in_progress != 0,
+            value.transition_in_progress != 0
         );
+
+    internal static RuntimeEventCameraMotion CopyRuntimeEventCameraMotion(
+        mln_runtime_event_camera_motion value
+    ) => new(value.gesture_in_progress != 0, value.transition_in_progress != 0);
 
     internal static RuntimeEventCameraNotch CopyRuntimeEventCameraNotch(
         mln_runtime_event_camera_notch value
@@ -4024,6 +4034,7 @@ internal static unsafe class GeneratedValues
         native.enabled_extension_count = checked(
             (nuint)value.EnabledExtensionsStorage.Items.Length
         );
+        native.enabled_features = (void*)value.EnabledFeatures.Address;
         return native;
     }
 

@@ -464,14 +464,26 @@ public struct VulkanDeviceDescriptor: Sendable {
   /// `GpuSyncKind.syncFd` only when the extensions that they need are listed
   /// here, and none of them when the list is empty.
   public var enabledExtensions: [String]
+  /// A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+  /// `context.device`, or null when you enabled none. Vulkan offers no way to
+  /// ask a device which features it has, so the device uses only the ones
+  /// reported here. The library reads `timelineSemaphore` from a
+  /// `VkPhysicalDeviceVulkan12Features` or
+  /// `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and
+  /// skips the chain's other structures. If you enabled features through
+  /// `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+  /// `VkPhysicalDeviceFeatures2`'s `features`.
+  public var enabledFeatures: NativePointer
   public init(
     context: VulkanContextDescriptor,
     queueLock: QueueLock = .init(),
-    enabledExtensions: [String] = []
+    enabledExtensions: [String] = [],
+    enabledFeatures: NativePointer = .null
   ) {
     self.context = context
     self.queueLock = queueLock
     self.enabledExtensions = enabledExtensions
+    self.enabledFeatures = enabledFeatures
   }
 
   func nativeValue(arena: NativeInputArena) throws
@@ -484,6 +496,7 @@ public struct VulkanDeviceDescriptor: Sendable {
       .array(enabledExtensions.map { arena.view($0) })
     raw.enabled_extension_count = try NativeInputArena
       .count(enabledExtensions.count)
+    raw.enabled_features = enabledFeatures.unsafeRawPointer
     return raw
   }
 }

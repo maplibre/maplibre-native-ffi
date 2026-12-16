@@ -3,7 +3,8 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// How discrete and continuous deltas ease and idle.
+/// How discrete and continuous deltas ease and idle. Each delta holds the
+/// anchor it carries.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_delta_options</c> in the <see

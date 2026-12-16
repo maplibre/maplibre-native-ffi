@@ -2,7 +2,8 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// The point that a gesture's zoom or rotation holds in place.
+/// The point that a gesture's zoom or rotation holds in place. An
+/// <c>GestureDelta</c> or <c>GestureFling</c> carries its own anchor instead.
 /// </summary>
 /// <remarks>
 /// See <c>mln_gesture_anchor</c> in the <see

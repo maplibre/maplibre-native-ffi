@@ -3,7 +3,8 @@
 internal import MaplibreNativeC
 import Foundation
 
-/// The point that a gesture's zoom or rotation holds in place.
+/// The point that a gesture's zoom or rotation holds in place. An
+/// `GestureDelta` or `GestureFling` carries its own anchor instead.
 ///
 /// See `mln_gesture_anchor` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).
@@ -392,7 +393,8 @@ public struct GestureDeltaEnd: Equatable, Hashable, Sendable {
   }
 }
 
-/// How discrete and continuous deltas ease and idle.
+/// How discrete and continuous deltas ease and idle. Each delta holds the
+/// anchor it carries.
 ///
 /// See `mln_gesture_delta_options` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html).

@@ -43,6 +43,7 @@
 
   @MainActor private func renderToTexture(
     vulkan: VulkanContextDescriptor,
+    features: NativePointer,
     images: [UInt64],
     views: [UInt64],
     newImages: [UInt64],
@@ -66,7 +67,11 @@
         enabledExtensions: [
           "VK_KHR_swapchain",
           "VK_KHR_external_semaphore_fd",
-        ]
+        ],
+        // The VkPhysicalDeviceFeatures2 chain that you enabled on
+        // your
+        // VkDevice, such as its timelineSemaphore.
+        enabledFeatures: features
       ))
     )
 
