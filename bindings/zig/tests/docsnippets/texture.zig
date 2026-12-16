@@ -48,6 +48,7 @@ fn drawFrame() !void {
 fn renderToTexture(
     allocator: std.mem.Allocator,
     vulkan: maplibre.VulkanContextDescriptor,
+    features: *const anyopaque,
     images: [2]u64,
     views: [2]u64,
     new_images: [2]u64,
@@ -69,6 +70,9 @@ fn renderToTexture(
             .queue_lock = .{ .lock = lockQueue, .unlock = unlockQueue },
             // The device extensions that you enabled on your VkDevice.
             .enabled_extensions = &.{ "VK_KHR_swapchain", "VK_KHR_external_semaphore_fd" },
+            // The VkPhysicalDeviceFeatures2 chain that you enabled on your
+            // VkDevice, such as its timelineSemaphore.
+            .enabled_features = features,
         },
     }, null);
     // The map keeps the device until the target detaches.

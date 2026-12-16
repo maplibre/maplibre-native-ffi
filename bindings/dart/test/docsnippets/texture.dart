@@ -37,6 +37,7 @@ void drawFrame() {
 
 Future<void> renderToTexture(
   VulkanContextDescriptor vulkan,
+  NativePointer features,
   NativePointer lockQueue,
   NativePointer unlockQueue,
   List<int> images,
@@ -68,6 +69,9 @@ Future<void> renderToTexture(
           'VK_KHR_swapchain',
           'VK_KHR_external_semaphore_fd',
         ],
+        // The VkPhysicalDeviceFeatures2 chain that you enabled on your
+        // VkDevice, such as its timelineSemaphore.
+        enabledFeatures: features,
       ),
     ),
   );

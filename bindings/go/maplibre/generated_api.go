@@ -448,7 +448,8 @@ func (value FrameDemandFlag) String() string {
 }
 
 // GestureAnchor corresponds to mln_gesture_anchor. The point that a gesture's
-// zoom or rotation holds in place.
+// zoom or rotation holds in place. An GestureDelta or GestureFling carries its
+// own anchor instead.
 //
 // See mln_gesture_anchor in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -1704,6 +1705,7 @@ const (
 	RuntimeEventFlagMapSpriteLoaded            RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED)
 	RuntimeEventFlagMapSpriteError             RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR)
 	RuntimeEventFlagMapCameraNotch             RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH)
+	RuntimeEventFlagMapCameraMotionChanged     RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED)
 	RuntimeEventFlagAllMapEvents               RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS)
 	RuntimeEventFlagAllRuntimeEvents           RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS)
 	RuntimeEventFlagAll                        RuntimeEventFlag = RuntimeEventFlag(C.MLN_RUNTIME_EVENT_FLAG_ALL)
@@ -1712,7 +1714,7 @@ const (
 func (value RuntimeEventFlag) Has(flags RuntimeEventFlag) bool { return value&flags == flags }
 
 func (value RuntimeEventFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{2, "RuntimeEventFlagMapCameraWillChange"}, {4, "RuntimeEventFlagMapCameraIsChanging"}, {8, "RuntimeEventFlagMapCameraDidChange"}, {16, "RuntimeEventFlagMapStyleLoaded"}, {32, "RuntimeEventFlagMapLoadingStarted"}, {64, "RuntimeEventFlagMapLoadingFinished"}, {128, "RuntimeEventFlagMapLoadingFailed"}, {256, "RuntimeEventFlagMapIdle"}, {512, "RuntimeEventFlagMapRenderError"}, {1024, "RuntimeEventFlagMapRenderFrameStarted"}, {2048, "RuntimeEventFlagMapRenderFrameFinished"}, {4096, "RuntimeEventFlagMapRenderMapStarted"}, {8192, "RuntimeEventFlagMapRenderMapFinished"}, {16384, "RuntimeEventFlagMapStyleImageMissing"}, {32768, "RuntimeEventFlagMapTileAction"}, {65536, "RuntimeEventFlagMapSourceChanged"}, {131072, "RuntimeEventFlagOfflineRegionStatusChanged"}, {262144, "RuntimeEventFlagOfflineRegionResponseError"}, {524288, "RuntimeEventFlagMapGlyphsRequested"}, {1048576, "RuntimeEventFlagMapGlyphsLoaded"}, {2097152, "RuntimeEventFlagMapGlyphsError"}, {4194304, "RuntimeEventFlagMapSpriteRequested"}, {8388608, "RuntimeEventFlagMapSpriteLoaded"}, {16777216, "RuntimeEventFlagMapSpriteError"}, {33554432, "RuntimeEventFlagMapCameraNotch"}})
+	return bindingFlagString(uint64(value), []bindingFlag{{2, "RuntimeEventFlagMapCameraWillChange"}, {4, "RuntimeEventFlagMapCameraIsChanging"}, {8, "RuntimeEventFlagMapCameraDidChange"}, {16, "RuntimeEventFlagMapStyleLoaded"}, {32, "RuntimeEventFlagMapLoadingStarted"}, {64, "RuntimeEventFlagMapLoadingFinished"}, {128, "RuntimeEventFlagMapLoadingFailed"}, {256, "RuntimeEventFlagMapIdle"}, {512, "RuntimeEventFlagMapRenderError"}, {1024, "RuntimeEventFlagMapRenderFrameStarted"}, {2048, "RuntimeEventFlagMapRenderFrameFinished"}, {4096, "RuntimeEventFlagMapRenderMapStarted"}, {8192, "RuntimeEventFlagMapRenderMapFinished"}, {16384, "RuntimeEventFlagMapStyleImageMissing"}, {32768, "RuntimeEventFlagMapTileAction"}, {65536, "RuntimeEventFlagMapSourceChanged"}, {131072, "RuntimeEventFlagOfflineRegionStatusChanged"}, {262144, "RuntimeEventFlagOfflineRegionResponseError"}, {524288, "RuntimeEventFlagMapGlyphsRequested"}, {1048576, "RuntimeEventFlagMapGlyphsLoaded"}, {2097152, "RuntimeEventFlagMapGlyphsError"}, {4194304, "RuntimeEventFlagMapSpriteRequested"}, {8388608, "RuntimeEventFlagMapSpriteLoaded"}, {16777216, "RuntimeEventFlagMapSpriteError"}, {33554432, "RuntimeEventFlagMapCameraNotch"}, {67108864, "RuntimeEventFlagMapCameraMotionChanged"}})
 }
 
 // RuntimeEventSourceType corresponds to mln_runtime_event_source_type. The kind
@@ -1791,6 +1793,8 @@ const (
 	// once every 50 ms. A gesture starting on a notch must leave it and come back
 	// before reporting it.
 	RuntimeEventTypeMapCameraNotch RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH)
+	// Whether a gesture or animated camera transition is in progress changed.
+	RuntimeEventTypeMapCameraMotionChanged RuntimeEventType = RuntimeEventType(C.MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED)
 )
 
 func (value RuntimeEventType) String() string {
@@ -1845,6 +1849,8 @@ func (value RuntimeEventType) String() string {
 		return "RuntimeEventTypeMapSpriteError"
 	case 25:
 		return "RuntimeEventTypeMapCameraNotch"
+	case 26:
+		return "RuntimeEventTypeMapCameraMotionChanged"
 	}
 	return fmt.Sprintf("RuntimeEventType(%d)", value)
 }
@@ -3195,6 +3201,13 @@ func (RuntimeEventPayloadCameraNotchVariant) bindingTag() uint32 {
 	return uint32(C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH)
 }
 func (RuntimeEventPayloadCameraNotchVariant) isRuntimeEventPayload() {}
+
+type RuntimeEventPayloadCameraMotionVariant struct{ Value RuntimeEventCameraMotion }
+
+func (RuntimeEventPayloadCameraMotionVariant) bindingTag() uint32 {
+	return uint32(C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION)
+}
+func (RuntimeEventPayloadCameraMotionVariant) isRuntimeEventPayload() {}
 
 // SourceTileSelection corresponds to mln_source_tile_selection. The tiles of a
 // plugin source, for MapHandle.InvalidateSourceTiles().
@@ -5197,7 +5210,7 @@ func nativeGestureDeltaEnd(input GestureDeltaEnd, arena *bindingArena) C.mln_ges
 }
 
 // GestureDeltaOptions corresponds to mln_gesture_delta_options. How discrete
-// and continuous deltas ease and idle.
+// and continuous deltas ease and idle. Each delta holds the anchor it carries.
 //
 // See mln_gesture_delta_options in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/gesture_8h.html
@@ -8522,6 +8535,8 @@ func copyRuntimeEvent(raw C.mln_runtime_event) RuntimeEvent {
 			return RuntimeEventPayloadSpriteVariant{Value: copyRuntimeEventSprite(bindingUnionLoad[C.mln_runtime_event_sprite](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH:
 			return RuntimeEventPayloadCameraNotchVariant{Value: copyRuntimeEventCameraNotch(bindingUnionLoad[C.mln_runtime_event_camera_notch](raw.payload[:]))}
+		case C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION:
+			return RuntimeEventPayloadCameraMotionVariant{Value: copyRuntimeEventCameraMotion(bindingUnionLoad[C.mln_runtime_event_camera_motion](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_NONE:
 			return nil
 		}
@@ -8542,6 +8557,10 @@ type RuntimeEventCameraChange struct {
 	// The parts of the camera that a gesture or its momentum moves. Empty for
 	// CameraChangeSourceCommand.
 	Parts CameraChangePartFlag
+	// Whether a gesture, or the glide and snap after it, is in progress.
+	GestureInProgress bool
+	// Whether any camera command is still animating.
+	TransitionInProgress bool
 }
 
 func copyRuntimeEventCameraChange(raw C.mln_runtime_event_camera_change) RuntimeEventCameraChange {
@@ -8549,6 +8568,28 @@ func copyRuntimeEventCameraChange(raw C.mln_runtime_event_camera_change) Runtime
 	result.Mode = CameraChangeMode(raw.mode)
 	result.Source = CameraChangeSource(raw.source)
 	result.Parts = CameraChangePartFlag(raw.parts)
+	result.GestureInProgress = bool(raw.gesture_in_progress)
+	result.TransitionInProgress = bool(raw.transition_in_progress)
+	return result
+}
+
+// RuntimeEventCameraMotion corresponds to mln_runtime_event_camera_motion. The
+// details of RuntimeEventTypeMapCameraIsChanging and
+// RuntimeEventTypeMapCameraMotionChanged.
+//
+// See mln_runtime_event_camera_motion in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type RuntimeEventCameraMotion struct {
+	// Whether a gesture, or the glide and snap after it, is in progress.
+	GestureInProgress bool
+	// Whether any camera command is still animating.
+	TransitionInProgress bool
+}
+
+func copyRuntimeEventCameraMotion(raw C.mln_runtime_event_camera_motion) RuntimeEventCameraMotion {
+	var result RuntimeEventCameraMotion
+	result.GestureInProgress = bool(raw.gesture_in_progress)
+	result.TransitionInProgress = bool(raw.transition_in_progress)
 	return result
 }
 
@@ -9608,6 +9649,15 @@ type VulkanDeviceDescriptor struct {
 	// GPUSyncKindSyncFd only when the extensions that they need are listed here,
 	// and none of them when the list is empty.
 	EnabledExtensions []string
+	// A VkPhysicalDeviceFeatures2 that holds the features you enabled on
+	// context.device, or null when you enabled none. Vulkan offers no way to ask a
+	// device which features it has, so the device uses only the ones reported here.
+	// The library reads timelineSemaphore from a VkPhysicalDeviceVulkan12Features
+	// or VkPhysicalDeviceTimelineSemaphoreFeatures in its pNext chain, and skips
+	// the chain's other structures. If you enabled features through
+	// VkDeviceCreateInfo.pEnabledFeatures, copy them into the
+	// VkPhysicalDeviceFeatures2's features.
+	EnabledFeatures uintptr
 }
 
 func nativeVulkanDeviceDescriptor(input VulkanDeviceDescriptor, arena *bindingArena) C.mln_vulkan_device_descriptor {
@@ -9622,6 +9672,7 @@ func nativeVulkanDeviceDescriptor(input VulkanDeviceDescriptor, arena *bindingAr
 			items[i] = C.mln_buffer_view{data: arena.bytes([]byte(item)), size: C.size_t(len(item))}
 		}
 	}
+	raw.enabled_features = unsafe.Pointer(C.binding_address(C.uintptr_t(input.EnabledFeatures)))
 	return raw
 }
 
@@ -11102,7 +11153,8 @@ func (receiver *GPUDeviceHandle) NativeContext() (GPUDeviceNativeContext, error)
 //     model 6.0, when its command_queue isn't a direct queue of device, or when
 //     the library can't load DXC (dxcompiler.dll) to compile D3D12 shaders.
 //   - StatusInvalidArgument when a D3D12 device or command_queue isn't of its
-//     interface.
+//     interface, or when a Vulkan enabled_features isn't a
+//     VkPhysicalDeviceFeatures2 or reports a feature that the GPU lacks.
 //   - StatusNativeError when the library can't load a Vulkan device's functions
 //     or when the platform rejects an OpenGL context.
 func WrapGPUDevice(descriptor GPUDeviceDescriptor) (*GPUDeviceHandle, error) {
@@ -11116,16 +11168,19 @@ func WrapGPUDevice(descriptor GPUDeviceDescriptor) (*GPUDeviceHandle, error) {
 	})
 }
 
-// Discard frees the object behind a handle of any kind.
+// Discard retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -11171,6 +11226,11 @@ func SetLogAsyncSeverityMask(mask LogSeverityFlag) error {
 //
 // The callback replaces the one set before. A null handler removes the
 // callback, and log messages go to the platform's log again.
+//
+// Each message goes to the callback that was set when the library logged it,
+// and to the platform's log as that callback's platform_severities say. A
+// replaced callback can still run after this returns, for messages logged
+// before.
 //
 // Runs on the thread that logged the message, or on a background thread for the
 // severities that SetLogAsyncSeverityMask() selects. The callback can't call
@@ -13232,16 +13292,19 @@ func (receiver *TileRequestHandle) Deliver(response PluginTileResponse) error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13254,16 +13317,19 @@ func (receiver *GestureRecognizerHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13276,16 +13342,19 @@ func (receiver *GPUDeviceHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13298,16 +13367,19 @@ func (receiver *MapHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13320,16 +13392,19 @@ func (receiver *RegistryHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13342,16 +13417,19 @@ func (receiver *RegistryBuilderHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13364,16 +13442,19 @@ func (receiver *ResourceRequestHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13386,16 +13467,19 @@ func (receiver *ResourceTransformRequestHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13408,16 +13492,19 @@ func (receiver *RuntimeHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
@@ -13430,16 +13517,19 @@ func (receiver *StyleExpressionHandle) Dispose() error {
 	})
 }
 
-// Dispose frees the object behind a handle of any kind.
+// Dispose retires a handle of any kind.
 //
-// Use it for handles that have no release function, and from destructors and
-// finalizers. It accepts a handle in any state, and waits only for work already
-// in flight to finish, such as a map's render call on another thread or a GPU
-// device saving its pipeline cache. A runtime finishes its teardown in the
-// background once its maps are released. A map detaches or abandons any
-// attached target, which ends the frames you hold from it, and finishes in the
-// background. Disposing of nil, or of a handle that was released or disposed of
-// already, does nothing.
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
 //
 // See mln_handle_dispose in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html

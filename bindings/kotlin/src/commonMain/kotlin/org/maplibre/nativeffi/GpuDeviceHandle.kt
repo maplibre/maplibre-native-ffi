@@ -64,14 +64,16 @@ private constructor(
     }
 
   /**
-   * Frees the object behind a handle of any kind.
+   * Retires a handle of any kind.
    *
-   * Use it for handles that have no release function, and from destructors and finalizers. It
-   * accepts a handle in any state, and waits only for work already in flight to finish, such as a
-   * map's render call on another thread or a GPU device saving its pipeline cache. A runtime
-   * finishes its teardown in the background once its maps are released. A map detaches or abandons
-   * any attached target, which ends the frames you hold from it, and finishes in the background.
-   * Disposing of `null`, or of a handle that was released or disposed of already, does nothing.
+   * For orderly teardown of a map or runtime, use its release function and wait for its completion.
+   * Use disposal from destructors and finalizers and for handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in flight, such as a map's
+   * render call on another thread or a GPU device saving its pipeline cache. A runtime finishes its
+   * teardown in the background once its maps are released. A map detaches or abandons any attached
+   * target, which ends the frames you hold from it, and finishes in the background. Disposing of
+   * `null`, or of a handle that was released or disposed of already, does nothing.
    *
    * See `mln_handle_dispose` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
@@ -153,7 +155,9 @@ private constructor(
      *   context provider, when a D3D12 device runs no shader model 6.0, when its `command_queue`
      *   isn't a direct queue of `device`, or when the library can't load DXC (`dxcompiler.dll`) to
      *   compile D3D12 shaders.
-     * - `Status.INVALID_ARGUMENT` when a D3D12 `device` or `command_queue` isn't of its interface.
+     * - `Status.INVALID_ARGUMENT` when a D3D12 `device` or `command_queue` isn't of its interface,
+     *   or when a Vulkan `enabled_features` isn't a `VkPhysicalDeviceFeatures2` or reports a
+     *   feature that the GPU lacks.
      * - `Status.NATIVE_ERROR` when the library can't load a Vulkan device's functions or when the
      *   platform rejects an OpenGL context.
      */

@@ -440,6 +440,9 @@ napi_value mln_ts_read_runtime_event(
 napi_value mln_ts_read_runtime_event_camera_change(
   napi_env env, const mln_runtime_event_camera_change* source, size_t size
 );
+napi_value mln_ts_read_runtime_event_camera_motion(
+  napi_env env, const mln_runtime_event_camera_motion* source, size_t size
+);
 napi_value mln_ts_read_runtime_event_camera_notch(
   napi_env env, const mln_runtime_event_camera_notch* source, size_t size
 );

@@ -67,6 +67,7 @@ RenderSnapshot struct
 RenderingStats struct
 ResourceRange struct
 RuntimeEventCameraChange struct
+RuntimeEventCameraMotion struct
 RuntimeEventCameraNotch struct
 RuntimeEventLoadingFailed struct
 RuntimeEventOfflineRegionResponseError struct

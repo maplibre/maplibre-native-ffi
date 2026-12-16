@@ -4,15 +4,18 @@ internal import MaplibreNativeC
 import Foundation
 
 public extension TileRequestHandle {
-  /// Frees the object behind a handle of any kind.
+  /// Retires a handle of any kind.
   ///
-  /// Use it for handles that have no release function, and from destructors and
-  /// finalizers. It accepts a handle in any state, and waits only for work
-  /// already in flight to finish, such as a map's render call on another thread
-  /// or a GPU device saving its pipeline cache. A runtime finishes its teardown
-  /// in the background once its maps are released. A map detaches or abandons
-  /// any attached target, which ends the frames you hold from it, and finishes
-  /// in the background. Disposing of `nil`, or of a handle that was released or
+  /// For orderly teardown of a map or runtime, use its release function and
+  /// wait for its completion. Use disposal from destructors and finalizers and
+  /// for handles that have no release function.
+  ///
+  /// Disposal accepts a handle in any state. It can wait for work already in
+  /// flight, such as a map's render call on another thread or a GPU device
+  /// saving its pipeline cache. A runtime finishes its teardown in the
+  /// background once its maps are released. A map detaches or abandons any
+  /// attached target, which ends the frames you hold from it, and finishes in
+  /// the background. Disposing of `nil`, or of a handle that was released or
   /// disposed of already, does nothing.
   ///
   /// See `mln_handle_dispose` in the

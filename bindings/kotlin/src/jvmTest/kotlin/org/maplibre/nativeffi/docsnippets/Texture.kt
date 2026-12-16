@@ -12,6 +12,7 @@ import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
 import org.maplibre.nativeffi.LogicalSize
 import org.maplibre.nativeffi.MapHandle
+import org.maplibre.nativeffi.NativePointer
 import org.maplibre.nativeffi.QueueLock
 import org.maplibre.nativeffi.RenderAttachOptions
 import org.maplibre.nativeffi.RenderDriverKind
@@ -56,6 +57,7 @@ private fun drawFrame() {
 // the graphics queue.
 private suspend fun renderToTexture(
   vulkan: VulkanContextDescriptor,
+  features: NativePointer,
   queueMutex: Lock,
   images: List<ULong>,
   views: List<ULong>,
@@ -89,6 +91,10 @@ private suspend fun renderToTexture(
               "VK_KHR_swapchain",
               "VK_KHR_external_semaphore_fd",
             ),
+          // The VkPhysicalDeviceFeatures2 chain that you enabled on
+          // your
+          // VkDevice, such as its timelineSemaphore.
+          enabledFeatures = features,
         ),
       ),
     )

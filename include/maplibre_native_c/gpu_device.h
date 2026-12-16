@@ -177,10 +177,13 @@ typedef struct mln_vulkan_context_descriptor {
  * `VK_KHR_external_memory_fd` for MLN_GPU_EXPORT_KIND_OPAQUE_FD, and that with
  * `VK_EXT_external_memory_dma_buf` and `VK_EXT_image_drm_format_modifier` for
  * MLN_GPU_EXPORT_KIND_DMA_BUF. List the ones you enabled in
- * `enabled_extensions`. When the GPU supports timeline semaphores, also enable
- * the `timelineSemaphore` feature, of Vulkan 1.2 or
- * `VK_KHR_timeline_semaphore`: the device offers
- * MLN_GPU_SYNC_VULKAN_TIMELINE_SEMAPHORE wherever the GPU supports it.
+ * `enabled_extensions`.
+ *
+ * Its sessions can use these device features where you enabled them:
+ * `samplerAnisotropy` to filter textures anisotropically, `wideLines` to draw
+ * lines wider than a pixel, and `timelineSemaphore`, of Vulkan 1.2 or
+ * `VK_KHR_timeline_semaphore`, for MLN_GPU_SYNC_VULKAN_TIMELINE_SEMAPHORE.
+ * Report the ones you enabled in `enabled_features`.
  */
 typedef struct mln_vulkan_device_descriptor {
   mln_vulkan_context_descriptor context;
@@ -199,6 +202,18 @@ typedef struct mln_vulkan_device_descriptor {
   const mln_buffer_view* enabled_extensions
     MLN_BINDING("length=enabled_extension_count");
   size_t enabled_extension_count;
+  /**
+   * A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+   * `context.device`, or null when you enabled none. Vulkan offers no way to
+   * ask a device which features it has, so the device uses only the ones
+   * reported here. The library reads `timelineSemaphore` from a
+   * `VkPhysicalDeviceVulkan12Features` or
+   * `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and
+   * skips the chain's other structures. If you enabled features through
+   * `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+   * `VkPhysicalDeviceFeatures2`'s `features`.
+   */
+  const void* enabled_features;
 } mln_vulkan_device_descriptor;
 
 /** Your Metal device and command queue, for mln_gpu_device_wrap(). */
@@ -394,7 +409,8 @@ MLN_API mln_status mln_gpu_device_create(
  *   when the library can't load DXC (`dxcompiler.dll`) to compile D3D12
  *   shaders.
  * - MLN_STATUS_INVALID_ARGUMENT when a D3D12 `device` or `command_queue` isn't
- *   of its interface.
+ *   of its interface, or when a Vulkan `enabled_features` isn't a
+ *   `VkPhysicalDeviceFeatures2` or reports a feature that the GPU lacks.
  * - MLN_STATUS_NATIVE_ERROR when the library can't load a Vulkan device's
  *   functions or when the platform rejects an OpenGL context.
  *

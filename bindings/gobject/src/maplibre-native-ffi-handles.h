@@ -158,16 +158,19 @@ gboolean maplibre_native_ffi_acquired_frame_release(
 /**
  * maplibre_native_ffi_acquired_frame_discard:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless it was released or
  * discarded. Later calls fail as on any released handle.
@@ -258,16 +261,19 @@ gboolean maplibre_native_ffi_gesture_recognizer_set_options(
 /**
  * maplibre_native_ffi_gesture_recognizer_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -425,7 +431,9 @@ maplibre_native_ffi_gpu_device_get_native_context(
  *   `device`, or when the library can't load DXC (`dxcompiler.dll`) to compile
  *   D3D12 shaders.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a D3D12 `device` or
- *   `command_queue` isn't of its interface.
+ *   `command_queue` isn't of its interface, or when a Vulkan `enabled_features`
+ *   isn't a `VkPhysicalDeviceFeatures2` or reports a feature that the GPU
+ *   lacks.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the library can't load a
  *   Vulkan device's functions or when the platform rejects an OpenGL context.
  *
@@ -438,16 +446,19 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
 /**
  * maplibre_native_ffi_gpu_device_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -514,16 +525,19 @@ maplibre_native_ffi_map_gesture_recognizer_create(
 /**
  * maplibre_native_ffi_map_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -3289,16 +3303,19 @@ guint64 maplibre_native_ffi_registry_get_id(MaplibreNativeFfiRegistry* self);
 /**
  * maplibre_native_ffi_registry_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -3345,16 +3362,19 @@ guint64 maplibre_native_ffi_registry_builder_get_id(
 /**
  * maplibre_native_ffi_registry_builder_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -3505,16 +3525,19 @@ guint64 maplibre_native_ffi_resource_request_get_id(
 /**
  * maplibre_native_ffi_resource_request_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -3617,16 +3640,19 @@ guint64 maplibre_native_ffi_resource_transform_request_get_id(
 /**
  * maplibre_native_ffi_resource_transform_request_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -3707,16 +3733,19 @@ guint64 maplibre_native_ffi_runtime_get_id(MaplibreNativeFfiRuntime* self);
 /**
  * maplibre_native_ffi_runtime_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -4342,16 +4371,19 @@ guint64 maplibre_native_ffi_style_expression_get_id(
 /**
  * maplibre_native_ffi_style_expression_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -4466,16 +4498,19 @@ guint64 maplibre_native_ffi_tile_request_get_id(
 /**
  * maplibre_native_ffi_tile_request_dispose:
  *
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work already
- * in flight to finish, such as a map's render call on another thread or a GPU
- * device saving its pipeline cache. A runtime finishes its teardown in the
- * background once its maps are released. A map detaches or abandons any
- * attached target, which ends the frames you hold from it, and finishes in the
- * background. Disposing of `NULL`, or of a handle that was released or disposed
- * of already, does nothing.
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
  *
  * The object calls this when it is disposed, unless its handle was released.
  * Later calls do nothing.
@@ -4589,6 +4624,11 @@ gboolean maplibre_native_ffi_set_log_async_severity_mask(
  *
  * The callback replaces the one set before. A null `handler` removes the
  * callback, and log messages go to the platform's log again.
+ *
+ * Each message goes to the callback that was set when the library logged it,
+ * and to the platform's log as that callback's `platform_severities` say. A
+ * replaced callback can still run after this returns, for messages logged
+ * before.
  *
  * Runs on the thread-default main context of the thread that started the call.
  *

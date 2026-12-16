@@ -274,6 +274,7 @@
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEvent.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventCallback.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventCameraChange.g.cs",
+    "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventCameraMotion.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventCameraNotch.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventFlag.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Runtime/RuntimeEventGlyphs.g.cs",

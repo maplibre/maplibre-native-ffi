@@ -22,6 +22,11 @@ public func setLogAsyncSeverityMask(_ bindingArg0: LogSeverityFlag) throws {
 /// The callback replaces the one set before. A null `handler` removes the
 /// callback, and log messages go to the platform's log again.
 ///
+/// Each message goes to the callback that was set when the library logged it,
+/// and to the platform's log as that callback's `platform_severities` say. A
+/// replaced callback can still run after this returns, for messages logged
+/// before.
+///
 /// Runs on the thread that logged the message, or on a background thread for
 /// the severities that `setLogAsyncSeverityMask()` selects. The callback can't
 /// call the library. A `LogEvent.crash` message, a panic in the library, which

@@ -38,7 +38,9 @@ the device with [](api:mln_gpu_device_create), and create your textures on the
 context from [](api:mln_gpu_device_get_native_context). To share the textures
 with another graphics API on the same GPU, name that GPU by its UUID or LUID in
 the options. If your renderer submits to the same queue as the map, give the
-device your queue lock, and hold it around your own submissions.
+device your queue lock, and hold it around your own submissions. When you wrap
+your own Vulkan device, list the extensions and features that you enabled on it,
+since the device uses only those.
 
 As with a window, use your graphics thread as the driver for OpenGL and WebGL
 textures, and the library thread otherwise. See

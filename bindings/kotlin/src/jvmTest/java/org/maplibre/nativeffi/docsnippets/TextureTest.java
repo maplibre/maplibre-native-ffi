@@ -15,6 +15,7 @@ import org.maplibre.nativeffi.GpuSync;
 import org.maplibre.nativeffi.GpuSyncKind;
 import org.maplibre.nativeffi.LogicalSize;
 import org.maplibre.nativeffi.MapHandle;
+import org.maplibre.nativeffi.NativePointer;
 import org.maplibre.nativeffi.QueueLock;
 import org.maplibre.nativeffi.RenderAttachOptions;
 import org.maplibre.nativeffi.RenderDriverKind;
@@ -64,6 +65,7 @@ public class TextureTest {
   // on the graphics queue.
   private void renderToTexture(
       VulkanContextDescriptor vulkan,
+      NativePointer features,
       Lock queueMutex,
       List<Long> images,
       List<Long> views,
@@ -80,7 +82,10 @@ public class TextureTest {
     GpuDeviceHandle device =
         GpuDeviceHandle.wrap(
             new GpuDeviceDescriptor.Vulkan(
-                VulkanDeviceDescriptor.of(vulkan)
+                // The VkPhysicalDeviceFeatures2 chain that you
+                // enabled on your VkDevice, such as its
+                // timelineSemaphore.
+                VulkanDeviceDescriptor.of(vulkan, features)
                     // Only if your renderer also submits to the
                     // graphics
                     // queue.
