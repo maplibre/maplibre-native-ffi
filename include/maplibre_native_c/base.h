@@ -213,8 +213,9 @@ typedef uint64_t mln_render_frame_batch
 /**
  * A queue that holds callback calls until the caller dispatches them.
  *
- * Once you dispose of it, the calls in it, and any that registrations would
- * add later, never run.
+ * Disposing of the queue discards pending calls and refuses new ones. A
+ * call already in progress can finish. Disposal doesn't wait for it or
+ * unregister callbacks that use the queue.
  */
 typedef uint64_t mln_delivery_queue
   MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
@@ -243,12 +244,15 @@ typedef uint64_t mln_tile_request
   MLN_BINDING("kind=handle;dispose=mln_handle_dispose");
 
 /**
- * Frees the object behind a handle of any kind.
+ * Retires a handle of any kind.
  *
- * Use it for handles that have no release function, and from destructors and
- * finalizers. It accepts a handle in any state, and waits only for work
- * already in flight to finish, such as a map's render call on another thread
- * or a GPU device saving its pipeline cache. A runtime finishes its teardown
+ * For orderly teardown of a map or runtime, use its release function and
+ * wait for its completion. Use disposal from destructors and finalizers
+ * and for handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device
+ * saving its pipeline cache. A runtime finishes its teardown
  * in the background once its maps are released. A map detaches or abandons
  * any attached target, which ends the frames you hold from it, and finishes
  * in the background. Disposing of MLN_HANDLE_NULL, or of a handle that was
@@ -281,9 +285,11 @@ typedef struct mln_buffer_view {
  * Frees the `user_data` of a callback registration.
  *
  * Lifetimes:
- * Native calls it once, after the last call to the registration's callback.
- * When the function that takes the registration fails, native never calls it,
- * and the caller still owns `user_data`.
+ * If the function rejects the registration, the caller keeps `user_data`.
+ * For an accepted registration, native calls `release_user_data` once after
+ * the last callback. For a queued registration, dispatch runs the release.
+ * If queue disposal prevents that release, native calls the queue's
+ * `release_abandoned_user_data` instead, if set.
  */
 typedef void (*mln_user_data_release)(void* user_data);
 

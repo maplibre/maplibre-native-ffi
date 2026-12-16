@@ -2341,6 +2341,9 @@ typedef struct {
  * @source: source
  * @parts: The parts of the camera that a gesture or its momentum moves. Empty
  *   for `MAPLIBRE_NATIVE_FFI_CAMERA_CHANGE_SOURCE_COMMAND`.
+ * @gesture_in_progress: Whether a gesture, or the glide and snap after it, is
+ *   in progress.
+ * @transition_in_progress: Whether any camera command is still animating.
  *
  * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_WILL_CHANGE` and
  * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_DID_CHANGE`.
@@ -2352,6 +2355,8 @@ typedef struct {
   MaplibreNativeFfiCameraChangeMode mode;
   MaplibreNativeFfiCameraChangeSource source;
   MaplibreNativeFfiCameraChangePartFlag parts;
+  gboolean gesture_in_progress;
+  gboolean transition_in_progress;
 } MaplibreNativeFfiRuntimeEventCameraChange;
 
 /**
@@ -2459,6 +2464,23 @@ typedef struct {
   guint32 kind;
   MaplibreNativeFfiCameraNotchSource source;
 } MaplibreNativeFfiRuntimeEventCameraNotch;
+
+/**
+ * MaplibreNativeFfiRuntimeEventCameraMotion:
+ * @gesture_in_progress: Whether a gesture, or the glide and snap after it, is
+ *   in progress.
+ * @transition_in_progress: Whether any camera command is still animating.
+ *
+ * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_IS_CHANGING` and
+ * `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED`.
+ *
+ * See `mln_runtime_event_camera_motion` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef struct {
+  gboolean gesture_in_progress;
+  gboolean transition_in_progress;
+} MaplibreNativeFfiRuntimeEventCameraMotion;
 
 /**
  * MaplibreNativeFfiStyleExpressionCamera:
@@ -9881,7 +9903,8 @@ void maplibre_native_ffi_gesture_box_zoom_options_set_duration_ms(
 /**
  * MaplibreNativeFfiGestureDeltaOptions:
  *
- * How discrete and continuous deltas ease and idle.
+ * How discrete and continuous deltas ease and idle. Each delta holds the anchor
+ * it carries.
  *
  * A member that a `has_` method reports on is unset until its property or
  * setter sets it.
@@ -12356,6 +12379,39 @@ maplibre_native_ffi_vulkan_device_descriptor_get_enabled_extensions(
  */
 void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_extensions(
   MaplibreNativeFfiVulkanDeviceDescriptor* self, const char* const* value
+);
+
+/**
+ * MaplibreNativeFfiVulkanDeviceDescriptor:enabled-features: (setter set_enabled_features) (getter get_enabled_features)
+ *
+ * A `VkPhysicalDeviceFeatures2` that holds the features you enabled on
+ * `context.device`, or null when you enabled none. Vulkan offers no way to ask
+ * a device which features it has, so the device uses only the ones reported
+ * here. The library reads `timelineSemaphore` from a
+ * `VkPhysicalDeviceVulkan12Features` or
+ * `VkPhysicalDeviceTimelineSemaphoreFeatures` in its `pNext` chain, and skips
+ * the chain's other structures. If you enabled features through
+ * `VkDeviceCreateInfo.pEnabledFeatures`, copy them into the
+ * `VkPhysicalDeviceFeatures2`'s `features`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_get_enabled_features: (get-property enabled-features)
+ *
+ * Gets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-features`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_vulkan_device_descriptor_get_enabled_features(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_device_descriptor_set_enabled_features: (set-property enabled-features)
+ *
+ * Sets `MaplibreNativeFfiVulkanDeviceDescriptor:enabled-features`.
+ */
+void maplibre_native_ffi_vulkan_device_descriptor_set_enabled_features(
+  MaplibreNativeFfiVulkanDeviceDescriptor* self, gpointer value
 );
 
 /**
@@ -23369,6 +23425,39 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_runtime_event_camera_notch_free
 )
 
+GType maplibre_native_ffi_runtime_event_camera_motion_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RUNTIME_EVENT_CAMERA_MOTION \
+  (maplibre_native_ffi_runtime_event_camera_motion_get_type())
+
+/**
+ * maplibre_native_ffi_runtime_event_camera_motion_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_camera_motion_copy(
+  const MaplibreNativeFfiRuntimeEventCameraMotion* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_camera_motion_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_runtime_event_camera_motion_free(
+  MaplibreNativeFfiRuntimeEventCameraMotion* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiRuntimeEventCameraMotion,
+  maplibre_native_ffi_runtime_event_camera_motion_free
+)
+
 /**
  * MaplibreNativeFfiRuntimeEventPayload:
  *
@@ -23654,6 +23743,29 @@ gboolean maplibre_native_ffi_runtime_event_payload_is_camera_notch(
  */
 MaplibreNativeFfiRuntimeEventCameraNotch*
 maplibre_native_ffi_runtime_event_payload_get_camera_notch(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_payload_is_camera_motion:
+ *
+ * Whether the value holds `maplibre_native_ffi_runtime_event_payload_get_camera_motion`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_runtime_event_payload_is_camera_motion(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_payload_get_camera_motion:
+ *
+ * The `camera_motion` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiRuntimeEventCameraMotion*
+maplibre_native_ffi_runtime_event_payload_get_camera_motion(
   const MaplibreNativeFfiRuntimeEventPayload* self
 );
 

@@ -98,6 +98,14 @@ typedef struct mln_log_handler {
  *
  * The callback replaces the one set before. A null `handler` removes the
  * callback, and log messages go to the platform's log again.
+ *
+ * Each message goes to the callback that was set when the library logged it,
+ * and to the platform's log as that callback's `platform_severities` say. A
+ * replaced callback can still run after this returns, for messages logged
+ * before.
+ *
+ * Lifetimes:
+ * The replaced callback's `release_user_data` runs after its last call.
  */
 MLN_API mln_status mln_log_set_callback(
   const mln_log_handler* handler MLN_BINDING("nullable=true"),

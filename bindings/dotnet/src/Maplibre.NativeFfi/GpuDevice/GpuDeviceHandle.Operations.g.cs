@@ -53,18 +53,19 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     public override string ToString() => state.ToString();
 
     /// <summary>
-    /// Frees the object behind a handle of any kind.
+    /// Retires a handle of any kind.
     /// </summary>
     /// <remarks>
-    /// <para>Use it for handles that have no release function, and from
-    /// destructors and finalizers. It accepts a handle in any state, and waits
-    /// only for work already in flight to finish, such as a map's render call
-    /// on another thread or a GPU device saving its pipeline cache. A runtime
-    /// finishes its teardown in the background once its maps are released. A
-    /// map detaches or abandons any attached target, which ends the frames you
-    /// hold from it, and finishes in the background. Disposing of <c>null</c>,
-    /// or of a handle that was released or disposed of already, does
-    /// nothing.</para>
+    /// <para>For orderly teardown of a map or runtime, use its release function
+    /// and wait for its completion. Use disposal from destructors and
+    /// finalizers and for handles that have no release function.</para>
+    /// <para>Disposal accepts a handle in any state. It can wait for work
+    /// already in flight, such as a map's render call on another thread or a
+    /// GPU device saving its pipeline cache. A runtime finishes its teardown in
+    /// the background once its maps are released. A map detaches or abandons
+    /// any attached target, which ends the frames you hold from it, and
+    /// finishes in the background. Disposing of <c>null</c>, or of a handle
+    /// that was released or disposed of already, does nothing.</para>
     /// <para>See <c>mln_handle_dispose</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -214,8 +215,9 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
     /// direct queue of <c>device</c>, or when the library can't load DXC
     /// (<c>dxcompiler.dll</c>) to compile D3D12 shaders.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when a D3D12
-    /// <c>device</c> or <c>command_queue</c> isn't of its
-    /// interface.</description></item>
+    /// <c>device</c> or <c>command_queue</c> isn't of its interface, or when a
+    /// Vulkan <c>enabled_features</c> isn't a <c>VkPhysicalDeviceFeatures2</c>
+    /// or reports a feature that the GPU lacks.</description></item>
     /// <item><description><c>Status.NativeError</c> when the library can't load
     /// a Vulkan device's functions or when the platform rejects an OpenGL
     /// context.</description></item>

@@ -15,12 +15,14 @@ public readonly partial record struct VulkanDeviceDescriptor
     public VulkanDeviceDescriptor(
         VulkanContextDescriptor Context,
         QueueLock QueueLock,
-        ImmutableArray<string> EnabledExtensions
+        ImmutableArray<string> EnabledExtensions,
+        NativePointer EnabledFeatures
     )
     {
         this.Context = Context;
         this.QueueLock = QueueLock;
         this.EnabledExtensions = EnabledExtensions;
+        this.EnabledFeatures = EnabledFeatures;
     }
 
     public required VulkanContextDescriptor Context { get; init; }
@@ -45,4 +47,17 @@ public readonly partial record struct VulkanDeviceDescriptor
         init => EnabledExtensionsStorage = ValueArray.From(value);
     }
     internal ValueArray<string> EnabledExtensionsStorage { get; init; }
+
+    /// <summary>
+    /// A <c>VkPhysicalDeviceFeatures2</c> that holds the features you enabled
+    /// on <c>context.device</c>, or null when you enabled none. Vulkan offers
+    /// no way to ask a device which features it has, so the device uses only
+    /// the ones reported here. The library reads <c>timelineSemaphore</c> from
+    /// a <c>VkPhysicalDeviceVulkan12Features</c> or
+    /// <c>VkPhysicalDeviceTimelineSemaphoreFeatures</c> in its <c>pNext</c>
+    /// chain, and skips the chain's other structures. If you enabled features
+    /// through <c>VkDeviceCreateInfo.pEnabledFeatures</c>, copy them into the
+    /// <c>VkPhysicalDeviceFeatures2</c>'s <c>features</c>.
+    /// </summary>
+    public NativePointer EnabledFeatures { get; init; }
 }

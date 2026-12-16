@@ -67,9 +67,10 @@ typedef void (*mln_completion_callback)(
  * lock that the callback takes across a library call.
  *
  * Lifetimes:
- * When the function returns MLN_STATUS_OK, the callback runs once, and it can
- * run before the function returns. When the function fails, the callback
- * never runs. A command also accepts a null `completion` when the caller
+ * When the function returns MLN_STATUS_OK, the callback runs once unless
+ * you dispose of its queue before delivery. It can run before the function
+ * returns. When the function fails, the callback never runs and you keep
+ * `user_data`. A command also accepts a null `completion` when the caller
  * doesn't need its result.
  */
 typedef struct mln_completion {

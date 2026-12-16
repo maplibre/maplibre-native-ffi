@@ -55,6 +55,7 @@ internal static class Texture
 
     internal static async Task Run(
         VulkanContextDescriptor vulkan,
+        NativePointer features,
         ulong[] images,
         ulong[] views,
         ulong[] newImages,
@@ -86,6 +87,11 @@ internal static class Texture
                         "VK_KHR_swapchain",
                         "VK_KHR_external_semaphore_fd",
                     ],
+                    // The VkPhysicalDeviceFeatures2
+                    // chain that you enabled on your
+                    // VkDevice, such as its
+                    // timelineSemaphore.
+                    EnabledFeatures = features,
                 }
             )
         );

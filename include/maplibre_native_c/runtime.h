@@ -167,6 +167,8 @@ typedef enum mln_runtime_event_type : uint32_t {
    * and come back before reporting it.
    */
   MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25,
+  /** Whether a gesture or animated camera transition is in progress changed. */
+  MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26,
 } mln_runtime_event_type;
 
 /** An event type, as a bit in a set. */
@@ -221,6 +223,8 @@ typedef enum MLN_BINDING("kind=bitmask") mln_runtime_event_flag : uint64_t {
     << MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR,
   MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH = 1ULL
     << MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH,
+  MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED = 1ULL
+    << MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED,
   MLN_RUNTIME_EVENT_FLAG_ALL_MAP_EVENTS =
       MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_WILL_CHANGE |
     MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_IS_CHANGING |
@@ -243,7 +247,8 @@ typedef enum MLN_BINDING("kind=bitmask") mln_runtime_event_flag : uint64_t {
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_REQUESTED |
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_LOADED |
     MLN_RUNTIME_EVENT_FLAG_MAP_SPRITE_ERROR |
-    MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH,
+    MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_NOTCH |
+    MLN_RUNTIME_EVENT_FLAG_MAP_CAMERA_MOTION_CHANGED,
   MLN_RUNTIME_EVENT_FLAG_ALL_RUNTIME_EVENTS =
       MLN_RUNTIME_EVENT_FLAG_OFFLINE_REGION_STATUS_CHANGED |
     MLN_RUNTIME_EVENT_FLAG_OFFLINE_REGION_RESPONSE_ERROR,
@@ -274,6 +279,7 @@ typedef enum mln_runtime_event_payload_type : uint32_t {
   MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9,
   MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10,
   MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11,
+  MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12,
 } mln_runtime_event_payload_type;
 
 /** Whether a camera change jumps or animates. */
@@ -509,7 +515,22 @@ typedef struct mln_runtime_event_camera_change {
    * MLN_CAMERA_CHANGE_SOURCE_COMMAND.
    */
   mln_camera_change_part_flags parts;
+  /** Whether a gesture, or the glide and snap after it, is in progress. */
+  bool gesture_in_progress;
+  /** Whether any camera command is still animating. */
+  bool transition_in_progress;
 } mln_runtime_event_camera_change;
+
+/**
+ * The details of MLN_RUNTIME_EVENT_MAP_CAMERA_IS_CHANGING and
+ * MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED.
+ */
+typedef struct mln_runtime_event_camera_motion {
+  /** Whether a gesture, or the glide and snap after it, is in progress. */
+  bool gesture_in_progress;
+  /** Whether any camera command is still animating. */
+  bool transition_in_progress;
+} mln_runtime_event_camera_motion;
 
 /** The camera axis that reached a notch. */
 typedef enum mln_camera_axis : uint32_t {
@@ -635,6 +656,8 @@ typedef union mln_runtime_event_payload {
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_SPRITE");
   mln_runtime_event_camera_notch camera_notch
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH");
+  mln_runtime_event_camera_motion camera_motion
+    MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION");
 } mln_runtime_event_payload;
 
 /** An event that a runtime or one of its maps raised. */
