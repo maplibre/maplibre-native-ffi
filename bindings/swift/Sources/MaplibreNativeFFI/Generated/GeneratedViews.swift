@@ -10,17 +10,12 @@ public final class GpuSyncView {
     snapshot = value; self.scope = scope
   }
 
-  public var kind: GpuSyncKind {
-    snapshot.kind
-  }
-
+  public var kind: GpuSyncKind { snapshot.kind }
   public var handle: UInt64 {
     get throws { try scope.check(); return snapshot.handle }
   }
 
-  public var value: UInt64 {
-    snapshot.value
-  }
+  public var value: UInt64 { snapshot.value }
 }
 
 public final class MetalTextureFrameView {
@@ -38,17 +33,12 @@ public final class MetalTextureFrameView {
     get throws { try scope.check(); return snapshot.device }
   }
 
-  public var pixelFormat: UInt64 {
-    snapshot.pixelFormat
-  }
-
+  public var pixelFormat: UInt64 { snapshot.pixelFormat }
   public var depthTexture: NativePointer {
     get throws { try scope.check(); return snapshot.depthTexture }
   }
 
-  public var depthPixelFormat: UInt64 {
-    snapshot.depthPixelFormat
-  }
+  public var depthPixelFormat: UInt64 { snapshot.depthPixelFormat }
 }
 
 public final class VulkanTextureFrameView {
@@ -70,14 +60,8 @@ public final class VulkanTextureFrameView {
     get throws { try scope.check(); return snapshot.device }
   }
 
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var layout: UInt32 {
-    snapshot.layout
-  }
-
+  public var format: UInt32 { snapshot.format }
+  public var layout: UInt32 { snapshot.layout }
   public var depthImage: UInt64 {
     get throws { try scope.check(); return snapshot.depthImage }
   }
@@ -86,13 +70,8 @@ public final class VulkanTextureFrameView {
     get throws { try scope.check(); return snapshot.depthImageView }
   }
 
-  public var depthFormat: UInt32 {
-    snapshot.depthFormat
-  }
-
-  public var depthLayout: UInt32 {
-    snapshot.depthLayout
-  }
+  public var depthFormat: UInt32 { snapshot.depthFormat }
+  public var depthLayout: UInt32 { snapshot.depthLayout }
 }
 
 public final class OpenGlTextureFrameView {
@@ -106,17 +85,12 @@ public final class OpenGlTextureFrameView {
     get throws { try scope.check(); return snapshot.texture }
   }
 
-  public var target: UInt32 {
-    snapshot.target
-  }
-
+  public var target: UInt32 { snapshot.target }
   public var depthTexture: UInt32 {
     get throws { try scope.check(); return snapshot.depthTexture }
   }
 
-  public var depthInternalFormat: UInt32 {
-    snapshot.depthInternalFormat
-  }
+  public var depthInternalFormat: UInt32 { snapshot.depthInternalFormat }
 }
 
 public final class WebGlTextureFrameView {
@@ -130,10 +104,7 @@ public final class WebGlTextureFrameView {
     get throws { try scope.check(); return snapshot.texture }
   }
 
-  public var target: UInt32 {
-    snapshot.target
-  }
-
+  public var target: UInt32 { snapshot.target }
   public var depthTexture: UInt32 {
     get throws { try scope.check(); return snapshot.depthTexture }
   }
@@ -154,25 +125,14 @@ public final class D3d12TextureFrameView {
     get throws { try scope.check(); return snapshot.device }
   }
 
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var state: UInt32 {
-    snapshot.state
-  }
-
+  public var format: UInt32 { snapshot.format }
+  public var state: UInt32 { snapshot.state }
   public var depthResource: NativePointer {
     get throws { try scope.check(); return snapshot.depthResource }
   }
 
-  public var depthFormat: UInt32 {
-    snapshot.depthFormat
-  }
-
-  public var depthState: UInt32 {
-    snapshot.depthState
-  }
+  public var depthFormat: UInt32 { snapshot.depthFormat }
+  public var depthState: UInt32 { snapshot.depthState }
 }
 
 public final class IoSurfaceFrameView {
@@ -194,14 +154,8 @@ public final class DmaBufFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var fourcc: UInt32 {
-    snapshot.fourcc
-  }
-
-  public var modifier: UInt64 {
-    snapshot.modifier
-  }
-
+  public var fourcc: UInt32 { snapshot.fourcc }
+  public var modifier: UInt64 { snapshot.modifier }
   public var planes: [DmaBufPlane] {
     get throws { try scope.check(); return snapshot.planes }
   }
@@ -226,10 +180,7 @@ public final class DxgiSharedTextureFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var format: UInt32 {
-    snapshot.format
-  }
-
+  public var format: UInt32 { snapshot.format }
   public var handle: NativePointer {
     get throws { try scope.check(); return snapshot.handle }
   }
@@ -242,37 +193,17 @@ public final class OpaqueFdFrameView {
     snapshot = value; self.scope = scope
   }
 
-  public var fd: Int32 {
-    get throws { try scope.check(); return snapshot.fd }
-  }
-
-  public var allocationSize: UInt64 {
-    snapshot.allocationSize
-  }
-
-  public var dedicated: Bool {
-    snapshot.dedicated
-  }
-
-  public var format: UInt32 {
-    snapshot.format
-  }
-
+  public var fd: Int32 { get throws { try scope.check(); return snapshot.fd } }
+  public var allocationSize: UInt64 { snapshot.allocationSize }
+  public var dedicated: Bool { snapshot.dedicated }
+  public var format: UInt32 { snapshot.format }
   public var depthFd: Int32 {
     get throws { try scope.check(); return snapshot.depthFd }
   }
 
-  public var depthAllocationSize: UInt64 {
-    snapshot.depthAllocationSize
-  }
-
-  public var depthDedicated: Bool {
-    snapshot.depthDedicated
-  }
-
-  public var depthFormat: UInt32 {
-    snapshot.depthFormat
-  }
+  public var depthAllocationSize: UInt64 { snapshot.depthAllocationSize }
+  public var depthDedicated: Bool { snapshot.depthDedicated }
+  public var depthFormat: UInt32 { snapshot.depthFormat }
 }
 
 public enum AcquiredFrameTextureView {
@@ -360,13 +291,8 @@ public final class VulkanGpuTextureView {
     get throws { try scope.check(); return snapshot.imageView }
   }
 
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var initialLayout: UInt32 {
-    snapshot.initialLayout
-  }
+  public var format: UInt32 { snapshot.format }
+  public var initialLayout: UInt32 { snapshot.initialLayout }
 }
 
 public final class D3d12GpuTextureView {
@@ -380,13 +306,8 @@ public final class D3d12GpuTextureView {
     get throws { try scope.check(); return snapshot.resource }
   }
 
-  public var format: UInt32 {
-    snapshot.format
-  }
-
-  public var initialState: UInt32 {
-    snapshot.initialState
-  }
+  public var format: UInt32 { snapshot.format }
+  public var initialState: UInt32 { snapshot.initialState }
 }
 
 public final class OpenGlGpuTextureView {
@@ -432,21 +353,10 @@ public final class OpaqueFdGpuTextureView {
     snapshot = value; self.scope = scope
   }
 
-  public var fd: Int32 {
-    get throws { try scope.check(); return snapshot.fd }
-  }
-
-  public var allocationSize: UInt64 {
-    snapshot.allocationSize
-  }
-
-  public var dedicated: Bool {
-    snapshot.dedicated
-  }
-
-  public var format: UInt32 {
-    snapshot.format
-  }
+  public var fd: Int32 { get throws { try scope.check(); return snapshot.fd } }
+  public var allocationSize: UInt64 { snapshot.allocationSize }
+  public var dedicated: Bool { snapshot.dedicated }
+  public var format: UInt32 { snapshot.format }
 }
 
 public enum GpuTextureInfoView {

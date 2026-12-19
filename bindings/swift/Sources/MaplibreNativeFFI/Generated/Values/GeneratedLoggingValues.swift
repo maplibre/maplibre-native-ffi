@@ -29,10 +29,7 @@ public struct LogEvent: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let general: LogEvent = .init(rawValue: 0)
   public static let setup: LogEvent = .init(rawValue: 1)
   public static let parseStyle: LogEvent = .init(rawValue: 3)
@@ -130,10 +127,7 @@ public struct LogSeverity: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let info: LogSeverity = .init(rawValue: 1)
   public static let warning: LogSeverity = .init(rawValue: 2)
   public static let error: LogSeverity = .init(rawValue: 3)
@@ -155,10 +149,7 @@ public struct LogSeverityFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let info: LogSeverityFlag = .init(rawValue: 2)
   public static let warning: LogSeverityFlag = .init(rawValue: 4)
   public static let error: LogSeverityFlag = .init(rawValue: 8)

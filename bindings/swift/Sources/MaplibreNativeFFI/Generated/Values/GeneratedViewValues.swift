@@ -125,10 +125,7 @@ public struct ViewLocationInfoField: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Whether the globe hides the location from the camera.
   public static let occluded: ViewLocationInfoField = .init(rawValue: 1)
   /// Height of the terrain that the map drew, in meters above sea level with

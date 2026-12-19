@@ -139,10 +139,7 @@ public struct DynamicImageTargetKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// A dynamic style image registered with `MapHandle.setDynamicStyleImage()`.
   public static let styleImage: DynamicImageTargetKind = .init(rawValue: 1)
   /// An empty image source (one with no `url` or static image), updated in
@@ -686,10 +683,7 @@ public struct StyleImageTextFit: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let stretchOrShrink: StyleImageTextFit = .init(rawValue: 0)
   public static let stretchOnly: StyleImageTextFit = .init(rawValue: 1)
   public static let proportional: StyleImageTextFit = .init(rawValue: 2)
@@ -768,10 +762,7 @@ public struct StyleLayerVisibility: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let visible: StyleLayerVisibility = .init(rawValue: 0)
   public static let none: StyleLayerVisibility = .init(rawValue: 1)
   public var description: String {

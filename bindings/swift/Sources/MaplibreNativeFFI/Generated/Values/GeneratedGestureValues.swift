@@ -12,10 +12,7 @@ public struct GestureAnchor: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The gesture's focal point: pointer position, pinch midpoint, or press.
   public static let focalPoint: GestureAnchor = .init(rawValue: 0)
   /// The camera's center, where the camera's focus places it in the visible
@@ -482,10 +479,7 @@ public struct GestureDragAction: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Pans the map, unless held modes override it.
   public static let pan: GestureDragAction = .init(rawValue: 0)
   /// Never starts a single-pointer drag; taps, long presses, and any gestures
@@ -991,10 +985,7 @@ public struct GestureMode: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Sideways turns the map and up and down tilts it.
   public static let rotate: GestureMode = .init(rawValue: 1)
   /// Draws a box that the map zooms to when the pointer lifts.
@@ -1011,10 +1002,7 @@ public struct GestureNextTick: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Not until the next input.
   public static let none: GestureNextTick = .init(rawValue: 0)
   /// Every display frame while a discrete delta eases.
@@ -1305,10 +1293,7 @@ public struct GesturePointerFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// May join a two-pointer pinch, twist, or tilt (independent of drag_action).
   public static let allowPinch: GesturePointerFlag = .init(rawValue: 1)
   /// May start a double-tap drag (quick zoom) when pressed right after a tap
@@ -1590,10 +1575,7 @@ public struct PointerKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let mouse: PointerKind = .init(rawValue: 0)
   /// Touches use `touch_slop` and may track multiple simultaneous pointers.
   public static let touch: PointerKind = .init(rawValue: 1)
