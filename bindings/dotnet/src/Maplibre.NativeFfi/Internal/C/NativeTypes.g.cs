@@ -11,6 +11,8 @@ internal readonly record struct MlnGestureRecognizer(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnGpuDevice(ulong Value) : IMlnHandle;
 
+internal readonly record struct MlnGpuTexture(ulong Value) : IMlnHandle;
+
 internal readonly record struct MlnMap(ulong Value) : IMlnHandle;
 
 internal readonly record struct MlnRegistry(ulong Value) : IMlnHandle;
@@ -80,6 +82,11 @@ internal unsafe struct mln_acquired_frame_texture_data
 }
 
 internal unsafe struct mln_android_hardware_buffer_frame
+{
+    public void* buffer;
+}
+
+internal unsafe struct mln_android_hardware_buffer_image_frame
 {
     public void* buffer;
 }
@@ -377,6 +384,14 @@ internal unsafe struct mln_cluster_leaf_page
     public uint offset;
 }
 
+internal unsafe struct mln_color
+{
+    public float r;
+    public float g;
+    public float b;
+    public float a;
+}
+
 internal unsafe struct mln_completion
 {
     public uint size;
@@ -436,6 +451,19 @@ internal unsafe struct mln_d3d12_device_descriptor
     public void* command_queue;
 }
 
+internal unsafe struct mln_d3d12_gpu_texture
+{
+    public void* resource;
+    public uint format;
+    public uint initial_state;
+}
+
+internal unsafe struct mln_d3d12_image_frame
+{
+    public void* resource;
+    public uint state;
+}
+
 internal unsafe struct mln_d3d12_texture_frame
 {
     public void* resource;
@@ -484,6 +512,16 @@ internal unsafe struct mln_dxgi_shared_texture_frame
 {
     public uint format;
     public void* handle;
+}
+
+internal unsafe struct mln_dynamic_image_region
+{
+    public mln_dynamic_image_target_kind kind;
+    public mln_buffer_view id;
+    public uint x;
+    public uint y;
+    public uint width;
+    public uint height;
 }
 
 internal unsafe struct mln_edge_insets
@@ -966,6 +1004,9 @@ internal unsafe struct mln_gpu_device_descriptor_data
 
     [FieldOffset(0)]
     public mln_web_gl_context_descriptor web_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gpu_device_descriptor web_gpu;
 }
 
 internal unsafe struct mln_gpu_device_native_context
@@ -999,12 +1040,143 @@ internal unsafe struct mln_gpu_device_options
     public mln_gpu_power_preference power_preference;
 }
 
+internal unsafe struct mln_gpu_image_frame
+{
+    public uint size;
+    public mln_gpu_image_frame_kind kind;
+    public mln_gpu_image_frame_data data;
+    public mln_gpu_sync ready_sync;
+    public mln_gpu_image_release on_release;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_gpu_image_frame_data
+{
+    [FieldOffset(0)]
+    public mln_gpu_texture_image_frame texture;
+
+    [FieldOffset(0)]
+    public mln_metal_image_frame metal;
+
+    [FieldOffset(0)]
+    public mln_vulkan_image_frame vulkan;
+
+    [FieldOffset(0)]
+    public mln_d3d12_image_frame d3d12;
+
+    [FieldOffset(0)]
+    public mln_open_gl_image_frame open_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gl_image_frame web_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gpu_image_frame web_gpu;
+
+    [FieldOffset(0)]
+    public mln_android_hardware_buffer_image_frame android_hardware_buffer;
+
+    [FieldOffset(0)]
+    public mln_io_surface_image_frame io_surface;
+}
+
+internal unsafe struct mln_gpu_image_release
+{
+    public delegate* unmanaged[Cdecl]<void*, void> callback;
+    public void* user_data;
+    public delegate* unmanaged[Cdecl]<void*, void> release_user_data;
+    public MlnDeliveryQueue queue;
+}
+
 internal unsafe struct mln_gpu_sync
 {
     public uint size;
     public mln_gpu_sync_kind kind;
     public ulong handle;
     public ulong value;
+}
+
+internal unsafe struct mln_gpu_texture_android_hardware_buffer_export
+{
+    public ulong usage;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_gpu_texture_data
+{
+    [FieldOffset(0)]
+    public mln_metal_gpu_texture metal;
+
+    [FieldOffset(0)]
+    public mln_vulkan_gpu_texture vulkan;
+
+    [FieldOffset(0)]
+    public mln_d3d12_gpu_texture d3d12;
+
+    [FieldOffset(0)]
+    public mln_open_gl_gpu_texture open_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gl_gpu_texture web_gl;
+
+    [FieldOffset(0)]
+    public mln_web_gpu_gpu_texture web_gpu;
+
+    [FieldOffset(0)]
+    public mln_io_surface_frame io_surface;
+
+    [FieldOffset(0)]
+    public mln_android_hardware_buffer_frame android_hardware_buffer;
+
+    [FieldOffset(0)]
+    public mln_dma_buf_frame dma_buf;
+
+    [FieldOffset(0)]
+    public mln_opaque_fd_gpu_texture opaque_fd;
+
+    [FieldOffset(0)]
+    public mln_dxgi_shared_texture_frame dxgi_shared_texture;
+}
+
+internal unsafe struct mln_gpu_texture_dma_buf_export
+{
+    public mln_dma_buf_format* formats;
+    public nuint format_count;
+}
+
+internal unsafe struct mln_gpu_texture_export
+{
+    public mln_gpu_texture_export_kind kind;
+    public mln_gpu_texture_export_data data;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_gpu_texture_export_data
+{
+    [FieldOffset(0)]
+    public mln_gpu_texture_android_hardware_buffer_export android_hardware_buffer;
+
+    [FieldOffset(0)]
+    public mln_gpu_texture_dma_buf_export dma_buf;
+}
+
+internal unsafe struct mln_gpu_texture_image_frame
+{
+    public MlnGpuTexture texture;
+}
+
+internal unsafe struct mln_gpu_texture_info
+{
+    public uint size;
+    public mln_gpu_texture_kind kind;
+    public mln_gpu_texture_data data;
+}
+
+internal unsafe struct mln_gpu_texture_options
+{
+    public uint size;
+    public mln_gpu_texture_option_field fields;
+    public mln_gpu_texture_export export_mode;
 }
 
 internal unsafe struct mln_http_header
@@ -1038,6 +1210,11 @@ internal unsafe struct mln_image_stretch
 }
 
 internal unsafe struct mln_io_surface_frame
+{
+    public void* surface;
+}
+
+internal unsafe struct mln_io_surface_image_frame
 {
     public void* surface;
 }
@@ -1152,6 +1329,7 @@ internal unsafe struct mln_map_options
     public mln_camera_detents detents;
     public mln_camera_notches notches;
     public mln_camera_momentum momentum;
+    public mln_color clear_color;
 }
 
 internal unsafe struct mln_map_snapshot
@@ -1170,6 +1348,7 @@ internal unsafe struct mln_map_snapshot
     public byte globe_rendering;
     public mln_map_transition_settings transitions;
     public mln_north_direction north_direction;
+    public mln_color clear_color;
 }
 
 internal unsafe struct mln_map_tile_settings
@@ -1226,6 +1405,16 @@ internal unsafe struct mln_metal_device_descriptor
 {
     public void* device;
     public void* command_queue;
+}
+
+internal unsafe struct mln_metal_gpu_texture
+{
+    public void* texture;
+}
+
+internal unsafe struct mln_metal_image_frame
+{
+    public void* texture;
 }
 
 internal unsafe struct mln_metal_layer_target
@@ -1380,6 +1569,14 @@ internal unsafe struct mln_opaque_fd_frame
     public uint depth_format;
 }
 
+internal unsafe struct mln_opaque_fd_gpu_texture
+{
+    public int fd;
+    public ulong allocation_size;
+    public byte dedicated;
+    public uint format;
+}
+
 internal unsafe struct mln_open_gl_borrowed_textures_target
 {
     public mln_logical_size logical_size;
@@ -1390,6 +1587,18 @@ internal unsafe struct mln_open_gl_borrowed_textures_target
     public uint target;
     public uint* depth_textures;
     public nuint depth_texture_count;
+}
+
+internal unsafe struct mln_open_gl_gpu_texture
+{
+    public uint texture;
+}
+
+internal unsafe struct mln_open_gl_image_frame
+{
+    public uint texture;
+    public uint width;
+    public uint height;
 }
 
 internal unsafe struct mln_open_gl_surface_target
@@ -1607,6 +1816,13 @@ internal unsafe struct mln_premultiplied_rgba8_image
     public uint stride;
     public byte* pixels;
     public nuint byte_length;
+}
+
+internal unsafe struct mln_projected_point
+{
+    public mln_screen_point point;
+    public double camera_distance;
+    public byte occluded;
 }
 
 internal unsafe struct mln_projection_definition
@@ -2187,6 +2403,7 @@ internal unsafe struct mln_style_image_info
     public float pixel_ratio;
     public byte sdf;
     public byte keep_unused;
+    public byte dynamic;
 }
 
 internal unsafe struct mln_style_image_options
@@ -2329,6 +2546,23 @@ internal unsafe struct mln_vulkan_device_descriptor
     public void* enabled_features;
 }
 
+internal unsafe struct mln_vulkan_gpu_texture
+{
+    public ulong image;
+    public ulong image_view;
+    public uint format;
+    public uint initial_layout;
+}
+
+internal unsafe struct mln_vulkan_image_frame
+{
+    public MlnGpuDevice device;
+    public ulong image;
+    public uint width;
+    public uint height;
+    public uint layout;
+}
+
 internal unsafe struct mln_vulkan_surface_target
 {
     public mln_logical_size logical_size;
@@ -2386,11 +2620,39 @@ internal unsafe struct mln_web_gl_context_descriptor
     public uint context;
 }
 
+internal unsafe struct mln_web_gl_gpu_texture
+{
+    public uint texture;
+}
+
+internal unsafe struct mln_web_gl_image_frame
+{
+    public uint texture;
+    public uint width;
+    public uint height;
+}
+
 internal unsafe struct mln_web_gl_texture_frame
 {
     public uint texture;
     public uint target;
     public uint depth_texture;
+}
+
+internal unsafe struct mln_web_gpu_device_descriptor
+{
+    public uint device;
+}
+
+internal unsafe struct mln_web_gpu_gpu_texture
+{
+    public uint texture;
+}
+
+internal unsafe struct mln_web_gpu_image_frame
+{
+    public MlnGpuDevice device;
+    public uint texture;
 }
 
 internal unsafe struct mln_wgl_context_descriptor
@@ -2584,6 +2846,12 @@ internal enum mln_depth_stencil_format_flag : uint
     MLN_DEPTH_STENCIL_FORMAT_FLAG_DEPTH32_FLOAT_STENCIL8 = 2,
 }
 
+internal enum mln_dynamic_image_target_kind : uint
+{
+    MLN_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE = 1,
+    MLN_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE = 2,
+}
+
 internal enum mln_feature_id_type : uint
 {
     MLN_FEATURE_ID_TYPE_STRING = 1,
@@ -2757,6 +3025,7 @@ internal enum mln_gpu_device_kind : uint
     MLN_GPU_DEVICE_KIND_WGL = 4,
     MLN_GPU_DEVICE_KIND_EGL = 5,
     MLN_GPU_DEVICE_KIND_WEB_GL = 6,
+    MLN_GPU_DEVICE_KIND_WEB_GPU = 7,
 }
 
 internal enum mln_gpu_device_option_field : uint
@@ -2789,6 +3058,19 @@ internal enum mln_gpu_export_kind_flag : uint
     MLN_GPU_EXPORT_KIND_FLAG_OPAQUE_FD = 16,
 }
 
+internal enum mln_gpu_image_frame_kind : uint
+{
+    MLN_GPU_IMAGE_FRAME_KIND_TEXTURE = 1,
+    MLN_GPU_IMAGE_FRAME_KIND_METAL = 2,
+    MLN_GPU_IMAGE_FRAME_KIND_VULKAN = 3,
+    MLN_GPU_IMAGE_FRAME_KIND_D3D12 = 4,
+    MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL = 5,
+    MLN_GPU_IMAGE_FRAME_KIND_WEB_GL = 6,
+    MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU = 7,
+    MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER = 8,
+    MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE = 9,
+}
+
 internal enum mln_gpu_power_preference : uint
 {
     MLN_GPU_POWER_PREFERENCE_LOW_POWER = 1,
@@ -2815,6 +3097,36 @@ internal enum mln_gpu_sync_kind_flag : uint
     MLN_GPU_SYNC_KIND_FLAG_SYNC_FD = 16,
     MLN_GPU_SYNC_KIND_FLAG_METAL_SHARED_EVENT = 32,
     MLN_GPU_SYNC_KIND_FLAG_D3D12_FENCE = 64,
+}
+
+internal enum mln_gpu_texture_export_kind : uint
+{
+    MLN_GPU_TEXTURE_EXPORT_KIND_NONE = 0,
+    MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE = 1,
+    MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER = 2,
+    MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF = 3,
+    MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD = 4,
+    MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE = 5,
+}
+
+internal enum mln_gpu_texture_kind : uint
+{
+    MLN_GPU_TEXTURE_KIND_METAL = 1,
+    MLN_GPU_TEXTURE_KIND_VULKAN = 2,
+    MLN_GPU_TEXTURE_KIND_D3D12 = 3,
+    MLN_GPU_TEXTURE_KIND_OPEN_GL = 4,
+    MLN_GPU_TEXTURE_KIND_WEB_GL = 5,
+    MLN_GPU_TEXTURE_KIND_WEB_GPU = 6,
+    MLN_GPU_TEXTURE_KIND_IO_SURFACE = 7,
+    MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER = 8,
+    MLN_GPU_TEXTURE_KIND_DMA_BUF = 9,
+    MLN_GPU_TEXTURE_KIND_OPAQUE_FD = 10,
+    MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE = 11,
+}
+
+internal enum mln_gpu_texture_option_field : uint
+{
+    MLN_GPU_TEXTURE_OPTION_EXPORT = 1,
 }
 
 internal enum mln_image_source_option_field : uint
@@ -2916,6 +3228,7 @@ internal enum mln_map_option_field : uint
     MLN_MAP_OPTION_DETENTS = 8388608,
     MLN_MAP_OPTION_NOTCHES = 16777216,
     MLN_MAP_OPTION_MOMENTUM = 33554432,
+    MLN_MAP_OPTION_CLEAR_COLOR = 67108864,
 }
 
 internal enum mln_momentum_model : uint

@@ -22,11 +22,12 @@ import org.maplibre.nativeffi.LatLngBounds
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.PointerKind
+import org.maplibre.nativeffi.ProjectedPoint
 import org.maplibre.nativeffi.ScreenPoint
 
 private fun useCamera(camera: Camera) {}
 
-private fun usePoint(point: ScreenPoint) {}
+private fun usePoint(point: ProjectedPoint) {}
 
 private fun flyEnded(completed: Boolean) {}
 

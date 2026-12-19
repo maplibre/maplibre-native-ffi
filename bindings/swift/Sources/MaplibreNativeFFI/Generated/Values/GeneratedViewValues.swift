@@ -3,6 +3,43 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// Where a coordinate lands on a view's screen, as
+/// `MapHandle.pixelsForLatLngs()` reports it.
+///
+/// The coordinate draws at `point` when `camera_distance` is positive and
+/// `occluded` is false. `point` can lie outside the map's bounds.
+///
+/// See `mln_projected_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+public struct ProjectedPoint: Equatable, Hashable, Sendable {
+  /// Where the coordinate draws. Behind the camera, where nothing draws, it is
+  /// the coordinate's mirror image through the camera: seen from another screen
+  /// point, the coordinate lies in the direction away from `point`. It can be
+  /// infinite or NaN where `camera_distance` is zero.
+  public var point: ScreenPoint
+  /// How far in front of the camera the coordinate lies along the camera's line
+  /// of sight, over the camera's distance to its center: 1 at the center, more
+  /// beyond it, and zero or less behind the camera.
+  public var cameraDistance: Double
+  /// Whether the globe hides the coordinate from the camera.
+  public var occluded: Bool
+  public init(
+    point: ScreenPoint = .init(),
+    cameraDistance: Double = 0,
+    occluded: Bool = false
+  ) {
+    self.point = point
+    self.cameraDistance = cameraDistance
+    self.occluded = occluded
+  }
+
+  init(raw: mln_projected_point) {
+    point = ScreenPoint(raw: raw.point)
+    cameraDistance = raw.camera_distance
+    occluded = raw.occluded
+  }
+}
+
 /// A bearing result, as `MapHandle.getBearingForHeading()` reports it.
 ///
 /// See `mln_view_bearing_result` in the

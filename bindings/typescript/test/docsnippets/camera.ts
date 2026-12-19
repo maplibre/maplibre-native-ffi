@@ -10,6 +10,7 @@ import {
   type GestureResult,
   type MapHandle,
   PointerKind,
+  type ProjectedPoint,
   type ScreenPoint,
 } from "../../src/index.ts";
 
@@ -70,7 +71,9 @@ function tick(
 }
 // #endregion gesture
 
-export async function camera(map: MapHandle): Promise<ScreenPoint> {
+export async function camera(
+  map: MapHandle,
+): Promise<ProjectedPoint> {
   // #region read
   const snapshot = map.getSnapshot();
   useCamera(snapshot.view.camera);

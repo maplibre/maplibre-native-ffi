@@ -101,8 +101,9 @@ extern "C" {
 
 // NOLINTBEGIN(modernize-use-using,modernize-use-trailing-return-type)
 
-/** Current Plugin ABI version passed in `mln_plugin_host.abi_version`. */
-#define MLN_PLUGIN_ABI_VERSION 1u
+/** Plugin ABI epoch passed in `mln_plugin_host.abi_version`. It stays at zero
+ * until we guarantee ABI compatibility across releases. */
+#define MLN_PLUGIN_ABI_VERSION 0u
 
 /** Default exported entry symbol for dynamically loaded native plugins. */
 #define MLN_PLUGIN_DEFAULT_SYMBOL "mln_plugin_entry"
@@ -247,6 +248,9 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_CLOCK_NOW_NS = 0x0010u,
 
   /* 0x0100: Shader programs & ground-height caches */
+  /** For Vulkan, the JSON program descriptor supplies `spirv` as a
+   * base64-encoded pack from the offline compiler. `glsl_es` supplies OpenGL
+   * ES. */
   MLN_PLUGIN_HOST_OP_PROGRAM_CREATE = 0x0101u,
   MLN_PLUGIN_HOST_OP_PROGRAM_RELEASE = 0x0102u,
   MLN_PLUGIN_HOST_OP_PROGRAM_BUFFER_ID = 0x0103u,
@@ -309,6 +313,7 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_PREPARE_CX_SHARED_TARGET_INFO = 0x0515u,
   MLN_PLUGIN_HOST_OP_PREPARE_CX_REQUEST_REPAINT = 0x0516u,
   MLN_PLUGIN_HOST_OP_PAINT_RESOURCE = 0x0517u,
+  MLN_PLUGIN_HOST_OP_PREPARE_CX_STYLE_IMAGE_TEXTURE = 0x0518u,
 
   /* 0x0600: TileBuildCx & TileGeometryBuilder */
   MLN_PLUGIN_HOST_OP_TILE_BUILD_CX_INFO = 0x0601u,

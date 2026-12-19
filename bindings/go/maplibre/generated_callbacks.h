@@ -14,6 +14,7 @@ void binding_mln_camera_transition_handler_callback(
   void* user_data, const mln_camera_transition_end* end
 );
 void binding_mln_wake_callback(void* user_data);
+void binding_mln_gpu_image_release_callback(void* user_data);
 void binding_mln_plugin_source_handler_fetch_tile(
   void* user_data, const mln_plugin_tile_fetch_info* info,
   mln_tile_request request

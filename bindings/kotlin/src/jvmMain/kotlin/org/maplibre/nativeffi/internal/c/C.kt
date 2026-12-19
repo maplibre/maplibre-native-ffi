@@ -65,6 +65,22 @@ internal actual object C {
     Ffm.downcall("mln_gpu_device_get_native_context", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_gpu_device_wrap =
     Ffm.downcall("mln_gpu_device_wrap", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_gpu_texture_create =
+    Ffm.downcall(
+      "mln_gpu_texture_create",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_INT,
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_gpu_texture_get_info =
+    Ffm.downcall("mln_gpu_texture_get_info", JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG, JAVA_LONG)
+  private val mln_gpu_texture_view_begin =
+    Ffm.downcall("mln_gpu_texture_view_begin", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_gpu_texture_view_end = Ffm.downcall("mln_gpu_texture_view_end", null, JAVA_LONG)
   private val mln_handle_dispose =
     Ffm.downcall("mln_handle_dispose", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_library_get_capabilities =
@@ -425,6 +441,18 @@ internal actual object C {
     Ffm.downcall("mln_map_resize", JAVA_INT, JAVA_LONG, mln_logical_extent, JAVA_LONG, JAVA_LONG)
   private val mln_map_service_driver_work =
     Ffm.downcall("mln_map_service_driver_work", JAVA_INT, JAVA_LONG, JAVA_LONG)
+  private val mln_map_set_dynamic_style_image =
+    Ffm.downcall(
+      "mln_map_set_dynamic_style_image",
+      JAVA_INT,
+      JAVA_LONG,
+      mln_buffer_view,
+      JAVA_INT,
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
   private val mln_map_set_feature_state =
     Ffm.downcall(
       "mln_map_set_feature_state",
@@ -516,9 +544,30 @@ internal actual object C {
     Ffm.downcall("mln_map_set_target", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_update_camera =
     Ffm.downcall("mln_map_update_camera", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_map_update_dynamic_images =
+    Ffm.downcall(
+      "mln_map_update_dynamic_images",
+      JAVA_INT,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
   private val mln_map_update_image_source =
     Ffm.downcall(
       "mln_map_update_image_source",
+      JAVA_INT,
+      JAVA_LONG,
+      mln_buffer_view,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
+  private val mln_map_update_style_image =
+    Ffm.downcall(
+      "mln_map_update_style_image",
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
@@ -825,6 +874,31 @@ internal actual object C {
 
   actual fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int =
     mln_gpu_device_wrap.invokeExact(descriptor, outDevice, outDiagnostic) as Int
+
+  actual fun mln_gpu_texture_create(
+    device: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    outTexture: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_gpu_texture_create.invokeExact(device, width, height, options, outTexture, outDiagnostic)
+      as Int
+
+  actual fun mln_gpu_texture_get_info(
+    texture: Long,
+    kind: Int,
+    outInfo: Long,
+    outDiagnostic: Long,
+  ): Int = mln_gpu_texture_get_info.invokeExact(texture, kind, outInfo, outDiagnostic) as Int
+
+  actual fun mln_gpu_texture_view_begin(texture: Long, outScope: Long, outDiagnostic: Long): Int =
+    mln_gpu_texture_view_begin.invokeExact(texture, outScope, outDiagnostic) as Int
+
+  actual fun mln_gpu_texture_view_end(scope: Long) {
+    mln_gpu_texture_view_end.invoke(scope)
+  }
 
   actual fun mln_handle_dispose(handle: Long, outDiagnostic: Long): Int =
     mln_handle_dispose.invokeExact(handle, outDiagnostic) as Int
@@ -1334,6 +1408,25 @@ internal actual object C {
   actual fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int =
     mln_map_service_driver_work.invokeExact(map, outDiagnostic) as Int
 
+  actual fun mln_map_set_dynamic_style_image(
+    map: Long,
+    imageId: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_set_dynamic_style_image.invokeExact(
+      map,
+      Ffm.value(imageId, mln_buffer_view),
+      width,
+      height,
+      options,
+      completion,
+      outDiagnostic,
+    ) as Int
+
   actual fun mln_map_set_feature_state(
     map: Long,
     selector: Long,
@@ -1478,6 +1571,23 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int = mln_map_update_camera.invokeExact(map, update, completion, outDiagnostic) as Int
 
+  actual fun mln_map_update_dynamic_images(
+    map: Long,
+    frame: Long,
+    regions: Long,
+    regionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_update_dynamic_images.invokeExact(
+      map,
+      frame,
+      regions,
+      regionCount,
+      completion,
+      outDiagnostic,
+    ) as Int
+
   actual fun mln_map_update_image_source(
     map: Long,
     sourceId: Long,
@@ -1489,6 +1599,21 @@ internal actual object C {
       map,
       Ffm.value(sourceId, mln_buffer_view),
       options,
+      completion,
+      outDiagnostic,
+    ) as Int
+
+  actual fun mln_map_update_style_image(
+    map: Long,
+    imageId: Long,
+    image: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_update_style_image.invokeExact(
+      map,
+      Ffm.value(imageId, mln_buffer_view),
+      image,
       completion,
       outDiagnostic,
     ) as Int

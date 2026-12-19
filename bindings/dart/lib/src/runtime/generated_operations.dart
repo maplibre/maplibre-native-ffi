@@ -1291,6 +1291,16 @@ Pointer<raw.mln_web_gl_context_descriptor> _writeWebGlContextDescriptor(
   return result;
 }
 
+Pointer<raw.mln_web_gpu_device_descriptor> _writeWebGpuDeviceDescriptor(
+  WebGpuDeviceDescriptor value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gpu_device_descriptor>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gpu_device_descriptor>();
+  result.ref.device = _nativeInteger(value.device, 0, 4294967295);
+  return result;
+}
+
 Pointer<raw.mln_gpu_device_descriptor> _writeGpuDeviceDescriptor(
   GpuDeviceDescriptor value,
   Allocator arena,
@@ -1331,9 +1341,172 @@ Pointer<raw.mln_gpu_device_descriptor> _writeGpuDeviceDescriptor(
         value.value,
         arena,
       ).ref;
+    case GpuDeviceDescriptorWebGpu():
+      result.ref.kind = 7;
+      result.ref.data.web_gpu = _writeWebGpuDeviceDescriptor(
+        value.value,
+        arena,
+      ).ref;
   }
   return result;
 }
+
+Pointer<raw.mln_gpu_texture_android_hardware_buffer_export>
+_writeGpuTextureAndroidHardwareBufferExport(
+  GpuTextureAndroidHardwareBufferExport value,
+  Allocator arena, {
+  Pointer<raw.mln_gpu_texture_android_hardware_buffer_export>? into,
+}) {
+  final result =
+      into ?? arena<raw.mln_gpu_texture_android_hardware_buffer_export>();
+  result.ref.usage = value.usage;
+  return result;
+}
+
+Pointer<raw.mln_dma_buf_format> _writeDmaBufFormat(
+  DmaBufFormat value,
+  Allocator arena, {
+  Pointer<raw.mln_dma_buf_format>? into,
+}) {
+  final result = into ?? arena<raw.mln_dma_buf_format>();
+  result.ref.fourcc = _nativeInteger(value.fourcc, 0, 4294967295);
+  result.ref.modifier = value.modifier;
+  return result;
+}
+
+Pointer<raw.mln_gpu_texture_dma_buf_export> _writeGpuTextureDmaBufExport(
+  GpuTextureDmaBufExport value,
+  Allocator arena, {
+  Pointer<raw.mln_gpu_texture_dma_buf_export>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_texture_dma_buf_export>();
+  result.ref.formats = arena<raw.mln_dma_buf_format>(
+    value.formats.isEmpty ? 1 : value.formats.length,
+  );
+  result.ref.format_count = value.formats.length;
+  for (var index = 0; index < value.formats.length; index++) {
+    _writeDmaBufFormat(
+      value.formats[index],
+      arena,
+      into: result.ref.formats + index,
+    );
+  }
+  return result;
+}
+
+Pointer<raw.mln_gpu_texture_export> _writeGpuTextureExport(
+  GpuTextureExport value,
+  Allocator arena, {
+  Pointer<raw.mln_gpu_texture_export>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_texture_export>();
+
+  switch (value) {
+    case GpuTextureExportAndroidHardwareBuffer():
+      result.ref.kind = 2;
+      result.ref.data.android_hardware_buffer =
+          _writeGpuTextureAndroidHardwareBufferExport(value.value, arena).ref;
+    case GpuTextureExportDmaBuf():
+      result.ref.kind = 3;
+      result.ref.data.dma_buf = _writeGpuTextureDmaBufExport(
+        value.value,
+        arena,
+      ).ref;
+    case GpuTextureExportNone():
+      result.ref.kind = 0;
+    case GpuTextureExportIoSurface():
+      result.ref.kind = 1;
+    case GpuTextureExportOpaqueFd():
+      result.ref.kind = 4;
+    case GpuTextureExportDxgiSharedHandle():
+      result.ref.kind = 5;
+  }
+  return result;
+}
+
+Pointer<raw.mln_gpu_texture_options> _writeGpuTextureOptions(
+  GpuTextureOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_gpu_texture_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_texture_options>();
+  result.ref.size = sizeOf<raw.mln_gpu_texture_options>();
+  if (value.exportMode != null) {
+    result.ref.fields |= raw.MLN_GPU_TEXTURE_OPTION_EXPORT;
+    result.ref.export_mode = _writeGpuTextureExport(
+      value.exportMode!,
+      arena,
+    ).ref;
+  }
+  return result;
+}
+
+MetalGpuTexture _readMetalGpuTexture(raw.mln_metal_gpu_texture source) =>
+    MetalGpuTexture(texture: NativePointer(source.texture.address));
+
+VulkanGpuTexture _readVulkanGpuTexture(raw.mln_vulkan_gpu_texture source) =>
+    VulkanGpuTexture(
+      image: source.image,
+      imageView: source.image_view,
+      format: source.format,
+      initialLayout: source.initial_layout,
+    );
+
+D3d12GpuTexture _readD3d12GpuTexture(raw.mln_d3d12_gpu_texture source) =>
+    D3d12GpuTexture(
+      resource: NativePointer(source.resource.address),
+      format: source.format,
+      initialState: source.initial_state,
+    );
+
+OpenGlGpuTexture _readOpenGlGpuTexture(raw.mln_open_gl_gpu_texture source) =>
+    OpenGlGpuTexture(texture: source.texture);
+
+WebGlGpuTexture _readWebGlGpuTexture(raw.mln_web_gl_gpu_texture source) =>
+    WebGlGpuTexture(texture: source.texture);
+
+WebGpuGpuTexture _readWebGpuGpuTexture(raw.mln_web_gpu_gpu_texture source) =>
+    WebGpuGpuTexture(texture: source.texture);
+
+OpaqueFdGpuTexture _readOpaqueFdGpuTexture(
+  raw.mln_opaque_fd_gpu_texture source,
+) => OpaqueFdGpuTexture(
+  fd: source.fd,
+  allocationSize: source.allocation_size,
+  dedicated: source.dedicated,
+  format: source.format,
+);
+
+GpuTextureInfo _readGpuTextureInfo(
+  raw.mln_gpu_texture_info source, {
+  Uint8List Function()? rawRecord,
+}) => switch (source.kind) {
+  1 => GpuTextureInfo.metal(_readMetalGpuTexture(source.data.metal)),
+  2 => GpuTextureInfo.vulkan(_readVulkanGpuTexture(source.data.vulkan)),
+  3 => GpuTextureInfo.d3d12(_readD3d12GpuTexture(source.data.d3d12)),
+  4 => GpuTextureInfo.openGl(_readOpenGlGpuTexture(source.data.open_gl)),
+  5 => GpuTextureInfo.webGl(_readWebGlGpuTexture(source.data.web_gl)),
+  6 => GpuTextureInfo.webGpu(_readWebGpuGpuTexture(source.data.web_gpu)),
+  7 => GpuTextureInfo.ioSurface(_readIoSurfaceFrame(source.data.io_surface)),
+  8 => GpuTextureInfo.androidHardwareBuffer(
+    _readAndroidHardwareBufferFrame(source.data.android_hardware_buffer),
+  ),
+  9 => GpuTextureInfo.dmaBuf(_readDmaBufFrame(source.data.dma_buf)),
+  10 => GpuTextureInfo.opaqueFd(_readOpaqueFdGpuTexture(source.data.opaque_fd)),
+  11 => GpuTextureInfo.dxgiSharedTexture(
+    _readDxgiSharedTextureFrame(source.data.dxgi_shared_texture),
+  ),
+  final tag => GpuTextureInfoUnknown(
+    tag,
+    rawRecord?.call() ??
+        withNativeArena((arena) {
+          final copy = arena<raw.mln_gpu_texture_info>()..ref = source;
+          return Uint8List.fromList(
+            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_gpu_texture_info>()),
+          );
+        }),
+  ),
+};
 
 LibraryCapabilities _readLibraryCapabilities(
   raw.mln_library_capabilities source,
@@ -1794,17 +1967,6 @@ _writeOpenGlBorrowedTexturesTarget(
       4294967295,
     );
   }
-  return result;
-}
-
-Pointer<raw.mln_dma_buf_format> _writeDmaBufFormat(
-  DmaBufFormat value,
-  Allocator arena, {
-  Pointer<raw.mln_dma_buf_format>? into,
-}) {
-  final result = into ?? arena<raw.mln_dma_buf_format>();
-  result.ref.fourcc = _nativeInteger(value.fourcc, 0, 4294967295);
-  result.ref.modifier = value.modifier;
   return result;
 }
 
@@ -2852,6 +3014,22 @@ MapTransitionSettings _readMapTransitionSettings(
   enablePlacementTransitions: source.enable_placement_transitions,
 );
 
+Pointer<raw.mln_color> _writeColor(
+  Color value,
+  Allocator arena, {
+  Pointer<raw.mln_color>? into,
+}) {
+  final result = into ?? arena<raw.mln_color>();
+  result.ref.r = value.r;
+  result.ref.g = value.g;
+  result.ref.b = value.b;
+  result.ref.a = value.a;
+  return result;
+}
+
+Color _readColor(raw.mln_color source) =>
+    Color(r: source.r, g: source.g, b: source.b, a: source.a);
+
 MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   generation: source.generation,
   fullyLoaded: source.fully_loaded,
@@ -2866,6 +3044,7 @@ MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   globeRendering: source.globe_rendering,
   transitions: _readMapTransitionSettings(source.transitions),
   northDirection: _readNorthDirection(source.north_direction),
+  clearColor: _readColor(source.clear_color),
 );
 
 Pointer<raw.mln_image_stretch> _writeImageStretch(
@@ -2932,6 +3111,7 @@ StyleImageInfo _readStyleImageInfo(
   pixelRatio: source.pixel_ratio,
   sdf: source.sdf,
   keepUnused: source.keep_unused,
+  dynamic: source.dynamic,
 );
 
 Pointer<raw.mln_canonical_tile_id> _writeCanonicalTileId(
@@ -2992,6 +3172,13 @@ StyleLayerInfo _readStyleLayerInfo(raw.mln_style_layer_info source) =>
       minZoom: source.min_zoom,
       maxZoom: source.max_zoom,
       visibility: StyleLayerVisibility.fromRawValue(source.visibility),
+    );
+
+ProjectedPoint _readProjectedPoint(raw.mln_projected_point source) =>
+    ProjectedPoint(
+      point: _readScreenPoint(source.point),
+      cameraDistance: source.camera_distance,
+      occluded: source.occluded,
     );
 
 Pointer<raw.mln_screen_line_string> _writeScreenLineString(
@@ -3116,6 +3303,68 @@ TextureReadbackResult _readTextureReadbackResult(
   data: _copyBufferView(source.data),
   info: _readTextureImageInfo(source.info),
 );
+
+Pointer<raw.mln_style_image_options> _writeStyleImageOptions(
+  StyleImageOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_style_image_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_style_image_options>();
+  result.ref.size = sizeOf<raw.mln_style_image_options>();
+  if (value.stretchX != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_STRETCH_X;
+    result.ref.stretch_x = arena<raw.mln_image_stretch>(
+      value.stretchX!.isEmpty ? 1 : value.stretchX!.length,
+    );
+    result.ref.stretch_x_count = value.stretchX!.length;
+    for (var index = 0; index < value.stretchX!.length; index++) {
+      _writeImageStretch(
+        value.stretchX![index],
+        arena,
+        into: result.ref.stretch_x + index,
+      );
+    }
+  }
+  if (value.stretchY != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_STRETCH_Y;
+    result.ref.stretch_y = arena<raw.mln_image_stretch>(
+      value.stretchY!.isEmpty ? 1 : value.stretchY!.length,
+    );
+    result.ref.stretch_y_count = value.stretchY!.length;
+    for (var index = 0; index < value.stretchY!.length; index++) {
+      _writeImageStretch(
+        value.stretchY![index],
+        arena,
+        into: result.ref.stretch_y + index,
+      );
+    }
+  }
+  if (value.content != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_CONTENT;
+    result.ref.content = _writeImageContent(value.content!, arena).ref;
+  }
+  if (value.textFitWidth != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_TEXT_FIT_WIDTH;
+    result.ref.text_fit_width = value.textFitWidth!.rawValue;
+  }
+  if (value.textFitHeight != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_TEXT_FIT_HEIGHT;
+    result.ref.text_fit_height = value.textFitHeight!.rawValue;
+  }
+  if (value.pixelRatio != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_PIXEL_RATIO;
+    result.ref.pixel_ratio = value.pixelRatio!;
+  }
+  if (value.sdf != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_SDF;
+    result.ref.sdf = value.sdf!;
+  }
+  if (value.keepUnused != null) {
+    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_KEEP_UNUSED;
+    result.ref.keep_unused = value.keepUnused!;
+  }
+  return result;
+}
 
 Pointer<raw.mln_frame_pacing_options> _writeFramePacingOptions(
   FramePacingOptions value,
@@ -3309,6 +3558,10 @@ Pointer<raw.mln_map_options> _writeMapOptions(
     result.ref.fields |= raw.MLN_MAP_OPTION_MOMENTUM;
     result.ref.momentum = _writeCameraMomentum(value.momentum!, arena).ref;
   }
+  if (value.clearColor != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_CLEAR_COLOR;
+    result.ref.clear_color = _writeColor(value.clearColor!, arena).ref;
+  }
   return result;
 }
 
@@ -3325,68 +3578,6 @@ Pointer<raw.mln_premultiplied_rgba8_image> _writePremultipliedRgba8Image(
   final bytespixels = nativeBufferView(value.pixels, arena);
   result.ref.pixels = bytespixels.data.cast();
   result.ref.byte_length = bytespixels.size;
-  return result;
-}
-
-Pointer<raw.mln_style_image_options> _writeStyleImageOptions(
-  StyleImageOptions value,
-  Allocator arena, {
-  Pointer<raw.mln_style_image_options>? into,
-}) {
-  final result = into ?? arena<raw.mln_style_image_options>();
-  result.ref.size = sizeOf<raw.mln_style_image_options>();
-  if (value.stretchX != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_STRETCH_X;
-    result.ref.stretch_x = arena<raw.mln_image_stretch>(
-      value.stretchX!.isEmpty ? 1 : value.stretchX!.length,
-    );
-    result.ref.stretch_x_count = value.stretchX!.length;
-    for (var index = 0; index < value.stretchX!.length; index++) {
-      _writeImageStretch(
-        value.stretchX![index],
-        arena,
-        into: result.ref.stretch_x + index,
-      );
-    }
-  }
-  if (value.stretchY != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_STRETCH_Y;
-    result.ref.stretch_y = arena<raw.mln_image_stretch>(
-      value.stretchY!.isEmpty ? 1 : value.stretchY!.length,
-    );
-    result.ref.stretch_y_count = value.stretchY!.length;
-    for (var index = 0; index < value.stretchY!.length; index++) {
-      _writeImageStretch(
-        value.stretchY![index],
-        arena,
-        into: result.ref.stretch_y + index,
-      );
-    }
-  }
-  if (value.content != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_CONTENT;
-    result.ref.content = _writeImageContent(value.content!, arena).ref;
-  }
-  if (value.textFitWidth != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_TEXT_FIT_WIDTH;
-    result.ref.text_fit_width = value.textFitWidth!.rawValue;
-  }
-  if (value.textFitHeight != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_TEXT_FIT_HEIGHT;
-    result.ref.text_fit_height = value.textFitHeight!.rawValue;
-  }
-  if (value.pixelRatio != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_PIXEL_RATIO;
-    result.ref.pixel_ratio = value.pixelRatio!;
-  }
-  if (value.sdf != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_SDF;
-    result.ref.sdf = value.sdf!;
-  }
-  if (value.keepUnused != null) {
-    result.ref.fields |= raw.MLN_STYLE_IMAGE_OPTION_KEEP_UNUSED;
-    result.ref.keep_unused = value.keepUnused!;
-  }
   return result;
 }
 
@@ -3423,6 +3614,228 @@ Pointer<raw.mln_camera_update> _writeCameraUpdate(
     arena,
     registrations,
   ).ref;
+  return result;
+}
+
+Pointer<raw.mln_gpu_texture_image_frame> _writeGpuTextureImageFrame(
+  GpuTextureImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_gpu_texture_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_texture_image_frame>();
+  result.ref.texture = value.texture._handle.raw;
+  return result;
+}
+
+Pointer<raw.mln_metal_image_frame> _writeMetalImageFrame(
+  MetalImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_metal_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_metal_image_frame>();
+  result.ref.texture = Pointer<Void>.fromAddress(value.texture.address).cast();
+  return result;
+}
+
+Pointer<raw.mln_vulkan_image_frame> _writeVulkanImageFrame(
+  VulkanImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_vulkan_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_vulkan_image_frame>();
+  result.ref.device = value.device._handle.raw;
+  result.ref.image = value.image;
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
+  result.ref.layout = _nativeInteger(value.layout, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_d3d12_image_frame> _writeD3d12ImageFrame(
+  D3d12ImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_d3d12_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_d3d12_image_frame>();
+  result.ref.resource = Pointer<Void>.fromAddress(
+    value.resource.address,
+  ).cast();
+  result.ref.state = _nativeInteger(value.state, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_open_gl_image_frame> _writeOpenGlImageFrame(
+  OpenGlImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_open_gl_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_open_gl_image_frame>();
+  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_web_gl_image_frame> _writeWebGlImageFrame(
+  WebGlImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gl_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gl_image_frame>();
+  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_web_gpu_image_frame> _writeWebGpuImageFrame(
+  WebGpuImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_web_gpu_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_web_gpu_image_frame>();
+  result.ref.device = value.device._handle.raw;
+  result.ref.texture = _nativeInteger(value.texture, 0, 4294967295);
+  return result;
+}
+
+Pointer<raw.mln_android_hardware_buffer_image_frame>
+_writeAndroidHardwareBufferImageFrame(
+  AndroidHardwareBufferImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_android_hardware_buffer_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_android_hardware_buffer_image_frame>();
+  result.ref.buffer = Pointer<Void>.fromAddress(value.buffer.address).cast();
+  return result;
+}
+
+Pointer<raw.mln_io_surface_image_frame> _writeIoSurfaceImageFrame(
+  IoSurfaceImageFrame value,
+  Allocator arena, {
+  Pointer<raw.mln_io_surface_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_io_surface_image_frame>();
+  result.ref.surface = Pointer<Void>.fromAddress(value.surface.address).cast();
+  return result;
+}
+
+final raw.mln_gpu_image_release_callback _deliverGpuImageReleaseCallback =
+    isolateCallable(
+      NativeCallable<raw.mln_gpu_image_release_callbackFunction>.isolateLocal((
+        Pointer<Void> userData,
+      ) {
+        runDispatched<GpuImageReleaseCallback>(
+          userData,
+          #mln_gpu_image_release_callback,
+          (callback) {
+            if (callback != null) {
+              callback();
+            }
+          },
+        );
+      }),
+    );
+
+_NativeRegistration<raw.mln_gpu_image_release> _prepareGpuImageRelease(
+  GpuImageRelease value,
+  _CallbackRoots roots,
+) {
+  final native = _takeNativeRegistration(value);
+  if (native == null) return _prepareQueuedGpuImageRelease(value, roots);
+  final arena = Arena();
+  final result = arena<raw.mln_gpu_image_release>();
+  result.ref.callback = Pointer.fromAddress(native.callbacks[0].address);
+  result.ref.user_data = Pointer.fromAddress(native.userData.address);
+  result.ref.release_user_data = Pointer.fromAddress(
+    native.releaseUserData.address,
+  );
+  return _NativeRegistration(result, native.release, arena.releaseAll);
+}
+
+_NativeRegistration<raw.mln_gpu_image_release> _prepareQueuedGpuImageRelease(
+  GpuImageRelease value,
+  _CallbackRoots roots,
+) {
+  final arena = Arena();
+  DeliveryRegistration? registration;
+  try {
+    final result = arena<raw.mln_gpu_image_release>();
+    if (value.callback == null) {
+      return _NativeRegistration(result, () {}, arena.releaseAll);
+    }
+    final registered = registration = roots.registerQueued({
+      #mln_gpu_image_release_callback: value.callback!,
+    });
+    result.ref.callback = _deliverGpuImageReleaseCallback;
+    result.ref.queue = isolateDeliveryQueue.handle;
+    result.ref.user_data = registered.userData;
+    result.ref.release_user_data = dispatchedRelease;
+    return _NativeRegistration(result, registered.reject, arena.releaseAll);
+  } catch (_) {
+    registration?.reject();
+    arena.releaseAll();
+    rethrow;
+  }
+}
+
+Pointer<raw.mln_gpu_image_frame> _writeGpuImageFrame(
+  GpuImageFrame value,
+  Allocator arena,
+  _NativeRegistrations registrations, {
+  Pointer<raw.mln_gpu_image_frame>? into,
+}) {
+  final result = into ?? arena<raw.mln_gpu_image_frame>();
+  result.ref.size = sizeOf<raw.mln_gpu_image_frame>();
+  result.ref.ready_sync = _writeGpuSync(value.readySync, arena).ref;
+  result.ref.on_release = registrations
+      .add(_prepareGpuImageRelease(value.onRelease, registrations.roots))
+      .ref;
+  switch (value.data) {
+    case GpuImageFrameDataTexture(:final value):
+      result.ref.kind = 1;
+      result.ref.data.texture = _writeGpuTextureImageFrame(value, arena).ref;
+    case GpuImageFrameDataMetal(:final value):
+      result.ref.kind = 2;
+      result.ref.data.metal = _writeMetalImageFrame(value, arena).ref;
+    case GpuImageFrameDataVulkan(:final value):
+      result.ref.kind = 3;
+      result.ref.data.vulkan = _writeVulkanImageFrame(value, arena).ref;
+    case GpuImageFrameDataD3d12(:final value):
+      result.ref.kind = 4;
+      result.ref.data.d3d12 = _writeD3d12ImageFrame(value, arena).ref;
+    case GpuImageFrameDataOpenGl(:final value):
+      result.ref.kind = 5;
+      result.ref.data.open_gl = _writeOpenGlImageFrame(value, arena).ref;
+    case GpuImageFrameDataWebGl(:final value):
+      result.ref.kind = 6;
+      result.ref.data.web_gl = _writeWebGlImageFrame(value, arena).ref;
+    case GpuImageFrameDataWebGpu(:final value):
+      result.ref.kind = 7;
+      result.ref.data.web_gpu = _writeWebGpuImageFrame(value, arena).ref;
+    case GpuImageFrameDataAndroidHardwareBuffer(:final value):
+      result.ref.kind = 8;
+      result.ref.data.android_hardware_buffer =
+          _writeAndroidHardwareBufferImageFrame(value, arena).ref;
+    case GpuImageFrameDataIoSurface(:final value):
+      result.ref.kind = 9;
+      result.ref.data.io_surface = _writeIoSurfaceImageFrame(value, arena).ref;
+  }
+  return result;
+}
+
+Pointer<raw.mln_dynamic_image_region> _writeDynamicImageRegion(
+  DynamicImageRegion value,
+  Allocator arena, {
+  Pointer<raw.mln_dynamic_image_region>? into,
+}) {
+  final result = into ?? arena<raw.mln_dynamic_image_region>();
+  result.ref.kind = value.kind.rawValue;
+  result.ref.id = nativeStringView(value.id, arena).value;
+  result.ref.x = _nativeInteger(value.x, 0, 4294967295);
+  result.ref.y = _nativeInteger(value.y, 0, 4294967295);
+  result.ref.width = _nativeInteger(value.width, 0, 4294967295);
+  result.ref.height = _nativeInteger(value.height, 0, 4294967295);
   return result;
 }
 
@@ -5311,6 +5724,139 @@ final class GpuDeviceHandle implements Finalizable {
         );
       });
 
+  /// Allocates a writable premultiplied RGBA8 2D GPU texture on `device` (with
+  /// row zero at the top) for publishing dynamic style images and image sources
+  /// via `MapHandle.updateDynamicImages()`.
+  ///
+  /// When publishing an `GpuTextureHandle` via `GpuImageFrameDataTexture`,
+  /// leave the texture in `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and
+  /// `D3D12_RESOURCE_STATE_COMMON` on D3D12.
+  ///
+  /// See `mln_gpu_texture_create` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `device` is invalid, `width` or `height`
+  ///   is zero or exceeds device limits, or `options` is invalid.
+  /// - `Status.unsupported` when `device` does not support the requested
+  ///   `export_mode`.
+  /// - `Status.nativeError` when the graphics driver refuses the allocation.
+  GpuTextureHandle gpuTextureCreate(
+    int width,
+    int height, {
+    GpuTextureOptions? options,
+  }) => withNativeArena((arena) {
+    final outTexture = arena<Uint64>();
+    _check(
+      raw.mln_gpu_texture_create(
+        _handle.raw,
+        _nativeInteger(width, 0, 4294967295),
+        _nativeInteger(height, 0, 4294967295),
+        options == null ? nullptr : _writeGpuTextureOptions(options, arena),
+        outTexture,
+        nativeDiagnostic,
+      ),
+    );
+    return _adoptOwned(
+      outTexture.value,
+      () => GpuTextureHandle._(_NativeGpuTexture(outTexture.value)),
+      (handle) {
+        _check(raw.mln_handle_dispose(handle, nativeDiagnostic));
+      },
+    );
+  });
+
+  /// Retires a handle of any kind.
+  ///
+  /// For orderly teardown of a map or runtime, use its release function and
+  /// wait for its completion. Use disposal from destructors and finalizers and
+  /// for handles that have no release function.
+  ///
+  /// Disposal accepts a handle in any state. It can wait for work already in
+  /// flight, such as a map's render call on another thread or a GPU device
+  /// saving its pipeline cache. A runtime finishes its teardown in the
+  /// background once its maps are released. A map detaches or abandons any
+  /// attached target, which ends the frames you hold from it, and finishes in
+  /// the background. Disposing of `null`, or of a handle that was released or
+  /// disposed of already, does nothing.
+  ///
+  /// See `mln_handle_dispose` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `handle` isn't one that the library
+  ///   created.
+  void dispose() => _state.close(
+    (handle) => raw.mln_handle_dispose(handle.raw, nativeDiagnostic),
+  );
+}
+
+/// Issued native handle id.
+extension type const _NativeGpuTexture(int raw) implements NativeHandle {}
+
+/// Owner of one native handle.
+///
+/// A writable premultiplied RGBA8 2D GPU texture allocated on an
+/// `GpuDeviceHandle` for dynamic style images and image source frames.
+///
+/// Dispose of it once you stop writing to it; any published frame keeps the
+/// underlying GPU allocation alive until every renderer finishes copying from
+/// it. A view that is open on the texture keeps its native objects in place
+/// until it ends.
+///
+/// See `mln_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+final class GpuTextureHandle implements Finalizable {
+  GpuTextureHandle._(_NativeGpuTexture handle)
+    : _state = NativeHandleState(handle, 'GpuTextureHandle');
+  final NativeHandleState<_NativeGpuTexture> _state;
+  _NativeGpuTexture get _handle => _state.handle;
+
+  /// The native handle id.
+  int get id => _state.handleId;
+
+  /// Whether the binding has accepted a release, dispose, or discard of
+  /// this handle.
+  bool get isClosed => _state.isClosed;
+
+  @override
+  String toString() =>
+      'GpuTextureHandle(id=0x${id.toRadixString(16)}, closed=$isClosed)';
+
+  /// Reads a native or exported texture backing of `texture`, of the kind
+  /// `kind`.
+  ///
+  /// See `mln_gpu_texture_get_info` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` when `texture` has no backing of `kind`.
+  T withInfo<T>(
+    GpuTextureKind kind,
+    T Function(ScopedGpuTextureInfo view) use,
+  ) => _NativeViewScope(
+    _state,
+    raw.mln_gpu_texture_view_begin,
+    raw.mln_gpu_texture_view_end,
+  ).use((scope) => use(ScopedGpuTextureInfo._(scope, _getInfo(kind))));
+
+  GpuTextureInfo _getInfo(GpuTextureKind kind) => withNativeArena((arena) {
+    final outInfo = arena<raw.mln_gpu_texture_info>();
+    outInfo.ref.size = sizeOf<raw.mln_gpu_texture_info>();
+    _check(
+      raw.mln_gpu_texture_get_info(
+        _handle.raw,
+        kind.rawValue,
+        outInfo,
+        nativeDiagnostic,
+      ),
+    );
+    return _readGpuTextureInfo(outInfo.ref);
+  });
+
   /// Retires a handle of any kind.
   ///
   /// For orderly teardown of a map or runtime, use its release function and
@@ -5497,6 +6043,22 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
+  void setDynamicStyleImage(
+    String imageId,
+    int width,
+    int height, {
+    StyleImageOptions? options,
+  }) => _discard(
+    (arena, completion) => raw.mln_map_set_dynamic_style_image(
+      _handle.raw,
+      nativeStringView(imageId, arena).value,
+      _nativeInteger(width, 0, 4294967295),
+      _nativeInteger(height, 0, 4294967295),
+      options == null ? nullptr : _writeStyleImageOptions(options, arena),
+      completion,
+      nativeDiagnostic,
+    ),
+  );
   void setFeatureState(FeatureStateSelector selector, Object? state) =>
       _discard(
         (arena, completion) => raw.mln_map_set_feature_state(
@@ -5610,12 +6172,48 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       ),
     );
   });
+  void updateDynamicImages(
+    GpuImageFrame frame,
+    List<DynamicImageRegion> regions,
+  ) => _discard((arena, completion) {
+    final nativeregions = arena<raw.mln_dynamic_image_region>(
+      regions.isEmpty ? 1 : regions.length,
+    );
+    for (var index = 0; index < regions.length; index++) {
+      _writeDynamicImageRegion(
+        regions[index],
+        arena,
+        into: nativeregions + index,
+      );
+    }
+    final registrations = _NativeRegistrations(_callbackRoots);
+    return registrations.run(
+      () => raw.mln_map_update_dynamic_images(
+        _handle.raw,
+        _writeGpuImageFrame(frame, arena, registrations),
+        nativeregions,
+        regions.length,
+        completion,
+        nativeDiagnostic,
+      ),
+    );
+  });
   void updateImageSource(String sourceId, ImageSourceOptions options) =>
       _discard(
         (arena, completion) => raw.mln_map_update_image_source(
           _handle.raw,
           nativeStringView(sourceId, arena).value,
           _writeImageSourceOptions(options, arena),
+          completion,
+          nativeDiagnostic,
+        ),
+      );
+  void updateStyleImage(String imageId, PremultipliedRgba8Image image) =>
+      _discard(
+        (arena, completion) => raw.mln_map_update_style_image(
+          _handle.raw,
+          nativeStringView(imageId, arena).value,
+          _writePremultipliedRgba8Image(image, arena),
           completion,
           nativeDiagnostic,
         ),
@@ -6795,7 +7393,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
-  /// Finds the screen points of coordinates in `view`, or in the map's current
+  /// Finds where coordinates land on screen in `view`, or in the map's current
   /// view when `view` is null.
   ///
   /// When `view` is null, converts in the map's view as of its latest snapshot
@@ -6805,10 +7403,9 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// convert on the ground that the map drew when the view shares its
   /// coordinate system.
   ///
-  /// Each point is in the copy of the world nearest the camera's center. On a
-  /// globe, a coordinate on the far side also gets a point;
-  /// `MapHandle.getLocationInfo()` with `ViewLocationInfoField.occluded` says
-  /// whether the globe hides it.
+  /// Each point is in the copy of the world nearest the camera's center. A
+  /// coordinate behind the camera or on the far side of a globe also gets a
+  /// point, which `ProjectedPoint` tells apart from one that draws.
   ///
   /// See `mln_map_pixels_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -6818,7 +7415,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.invalidState` until `RuntimeHandle.createMap()` completes with
   ///   `Status.ok`.
   /// - `Status.invalidArgument` when `view` or a coordinate is invalid.
-  List<ScreenPoint> pixelsForLatLngs(
+  List<ProjectedPoint> pixelsForLatLngs(
     List<LatLng> coordinates, {
     MapView? view,
   }) => withNativeArena((arena) {
@@ -6828,7 +7425,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     for (var index = 0; index < coordinates.length; index++) {
       _writeLatLng(coordinates[index], arena, into: nativecoordinates + index);
     }
-    final outPoints = arena<raw.mln_screen_point>(
+    final outPoints = arena<raw.mln_projected_point>(
       coordinates.isEmpty ? 1 : coordinates.length,
     );
     _check(
@@ -6841,10 +7438,10 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         nativeDiagnostic,
       ),
     );
-    return List<ScreenPoint>.unmodifiable(
+    return List<ProjectedPoint>.unmodifiable(
       List.generate(
         coordinates.length,
-        (index) => _readScreenPoint(outPoints[index]),
+        (index) => _readProjectedPoint(outPoints[index]),
       ),
     );
   });
@@ -7152,6 +7749,40 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     (arena, completion) => raw.mln_map_resize(
       _handle.raw,
       _writeLogicalExtent(extent, arena).ref,
+      completion,
+      nativeDiagnostic,
+    ),
+  );
+
+  /// Adds a dynamic image to the map's style, or replaces the image named
+  /// `imageId`.
+  ///
+  /// A dynamic image starts transparent at `width` by `height` physical pixels.
+  /// Publish its frames with `MapHandle.updateStyleImage()` or
+  /// `MapHandle.updateDynamicImages()`. Replacing an existing image discards
+  /// its previous frame.
+  ///
+  /// See `mln_map_set_dynamic_style_image` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `width` or `height` is zero, or when
+  ///   `options` is invalid.
+  /// - `Status.invalidState` while the style isn't loaded, as
+  ///   `MapHandle.setStyle()` describes.
+  Future<CommandCompletion> setDynamicStyleImage(
+    String imageId,
+    int width,
+    int height, {
+    StyleImageOptions? options,
+  }) => _command(
+    (arena, completion) => raw.mln_map_set_dynamic_style_image(
+      _handle.raw,
+      nativeStringView(imageId, arena).value,
+      _nativeInteger(width, 0, 4294967295),
+      _nativeInteger(height, 0, 4294967295),
+      options == null ? nullptr : _writeStyleImageOptions(options, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -7577,6 +8208,63 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         );
       });
 
+  /// Publishes frames of dynamic style images and/or empty image sources from
+  /// one GPU texture and requests a redraw.
+  ///
+  /// Each entry in `regions` names either a dynamic style image or an empty
+  /// image source (one with no `url` or static image) and its rectangle inside
+  /// `frame`. Every target updates atomically: a frame the map draws shows all
+  /// of the new frames or none of them, without editing the style or reloading
+  /// sources. Each style image rectangle must match its registered size; image
+  /// sources accept any positive size in bounds.
+  ///
+  /// GPU texture frames belong to the rendering device that draws them. When a
+  /// render target detaches, is abandoned, or loses its device, the library
+  /// drops its references to published GPU textures and invokes `on_release`.
+  /// After a device change, affected dynamic images and image sources draw
+  /// nothing until the host publishes again for the new device.
+  ///
+  /// See `mln_map_update_dynamic_images` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` when this build or platform lacks `frame`'s texture
+  ///   or `ready_sync` kind.
+  /// - `Status.notFound` when the style has no image or source with one of the
+  ///   names.
+  /// - `Status.invalidState` when a style image or image source is static, or
+  ///   while the style isn't loaded, as `MapHandle.setStyle()` describes.
+  /// - `Status.invalidArgument` when a style image rectangle's size differs
+  ///   from its registered size, two of `regions` name the same target, or a
+  ///   source isn't an image source.
+  Future<CommandCompletion> updateDynamicImages(
+    GpuImageFrame frame,
+    List<DynamicImageRegion> regions,
+  ) => _command((arena, completion) {
+    final nativeregions = arena<raw.mln_dynamic_image_region>(
+      regions.isEmpty ? 1 : regions.length,
+    );
+    for (var index = 0; index < regions.length; index++) {
+      _writeDynamicImageRegion(
+        regions[index],
+        arena,
+        into: nativeregions + index,
+      );
+    }
+    final registrations = _NativeRegistrations(_callbackRoots);
+    return registrations.run(
+      () => raw.mln_map_update_dynamic_images(
+        _handle.raw,
+        _writeGpuImageFrame(frame, arena, registrations),
+        nativeregions,
+        regions.length,
+        completion,
+        nativeDiagnostic,
+      ),
+    );
+  });
+
   /// Changes what `options` sets of an image source: its corners, and its
   /// image, from a URL or from pixels. The source keeps what `options` doesn't
   /// set.
@@ -7601,6 +8289,36 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
       _handle.raw,
       nativeStringView(sourceId, arena).value,
       _writeImageSourceOptions(options, arena),
+      completion,
+      nativeDiagnostic,
+    ),
+  );
+
+  /// Publishes new CPU pixels for a dynamic style image and requests a redraw.
+  ///
+  /// Updating pixels does not edit the style or re-layout tiles. When frames
+  /// arrive faster than the map draws, the renderer skips superseded frames and
+  /// keeps the newest until replaced or removed.
+  ///
+  /// See `mln_map_update_style_image` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `image` is invalid.
+  /// - `Status.notFound` when the style has no image named `imageId`.
+  /// - `Status.invalidState` when the image is static, or while the style isn't
+  ///   loaded, as `MapHandle.setStyle()` describes.
+  /// - `Status.invalidArgument` when `image`'s dimensions differ from the
+  ///   registered image's.
+  Future<CommandCompletion> updateStyleImage(
+    String imageId,
+    PremultipliedRgba8Image image,
+  ) => _command(
+    (arena, completion) => raw.mln_map_update_style_image(
+      _handle.raw,
+      nativeStringView(imageId, arena).value,
+      _writePremultipliedRgba8Image(image, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -9120,6 +9838,176 @@ final class ScopedAcquiredFrameTextureUnknown
     extends ScopedAcquiredFrameTexture {
   const ScopedAcquiredFrameTextureUnknown._(this.tag, this.rawRecord)
     : super._base();
+  final int tag;
+  final Uint8List rawRecord;
+}
+
+/// A `MetalGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedMetalGpuTexture {
+  ScopedMetalGpuTexture._(this._scope, this._value);
+  final MetalGpuTexture _value;
+  final _NativeViewScope _scope;
+  ScopedNativePointer get texture => ScopedNativePointer(
+    _value.texture.address,
+    checkValid: _scope.checkActive,
+    debugName: 'MetalGpuTexture.texture',
+  );
+}
+
+/// A `D3d12GpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedD3d12GpuTexture {
+  ScopedD3d12GpuTexture._(this._scope, this._value);
+  final D3d12GpuTexture _value;
+  final _NativeViewScope _scope;
+  ScopedNativePointer get resource => ScopedNativePointer(
+    _value.resource.address,
+    checkValid: _scope.checkActive,
+    debugName: 'D3d12GpuTexture.resource',
+  );
+  int get format => _value.format;
+  int get initialState => _value.initialState;
+}
+
+/// A `WebGlGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedWebGlGpuTexture {
+  ScopedWebGlGpuTexture._(this._scope, this._value);
+  final WebGlGpuTexture _value;
+  final _NativeViewScope _scope;
+  int get texture => _scope.active(_value).texture;
+}
+
+/// A `WebGpuGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedWebGpuGpuTexture {
+  ScopedWebGpuGpuTexture._(this._scope, this._value);
+  final WebGpuGpuTexture _value;
+  final _NativeViewScope _scope;
+  int get texture => _scope.active(_value).texture;
+}
+
+/// A `OpaqueFdGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedOpaqueFdGpuTexture {
+  ScopedOpaqueFdGpuTexture._(this._scope, this._value);
+  final OpaqueFdGpuTexture _value;
+  final _NativeViewScope _scope;
+  int get fd => _scope.active(_value).fd;
+  int get allocationSize => _value.allocationSize;
+  bool get dedicated => _value.dedicated;
+  int get format => _value.format;
+}
+
+/// A `GpuTextureInfo` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+sealed class ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfo._base();
+  factory ScopedGpuTextureInfo._(
+    _NativeViewScope scope,
+    GpuTextureInfo value,
+  ) => switch (value) {
+    GpuTextureInfoMetal(:final value) => ScopedGpuTextureInfoMetal._(
+      ScopedMetalGpuTexture._(scope, value),
+    ),
+    GpuTextureInfoVulkan(:final value) => ScopedGpuTextureInfoVulkan._(value),
+    GpuTextureInfoD3d12(:final value) => ScopedGpuTextureInfoD3d12._(
+      ScopedD3d12GpuTexture._(scope, value),
+    ),
+    GpuTextureInfoOpenGl(:final value) => ScopedGpuTextureInfoOpenGl._(value),
+    GpuTextureInfoWebGl(:final value) => ScopedGpuTextureInfoWebGl._(
+      ScopedWebGlGpuTexture._(scope, value),
+    ),
+    GpuTextureInfoWebGpu(:final value) => ScopedGpuTextureInfoWebGpu._(
+      ScopedWebGpuGpuTexture._(scope, value),
+    ),
+    GpuTextureInfoIoSurface(:final value) => ScopedGpuTextureInfoIoSurface._(
+      ScopedIoSurfaceFrame._(scope, value),
+    ),
+    GpuTextureInfoAndroidHardwareBuffer(:final value) =>
+      ScopedGpuTextureInfoAndroidHardwareBuffer._(
+        ScopedAndroidHardwareBufferFrame._(scope, value),
+      ),
+    GpuTextureInfoDmaBuf(:final value) => ScopedGpuTextureInfoDmaBuf._(
+      ScopedDmaBufFrame._(scope, value),
+    ),
+    GpuTextureInfoOpaqueFd(:final value) => ScopedGpuTextureInfoOpaqueFd._(
+      ScopedOpaqueFdGpuTexture._(scope, value),
+    ),
+    GpuTextureInfoDxgiSharedTexture(:final value) =>
+      ScopedGpuTextureInfoDxgiSharedTexture._(
+        ScopedDxgiSharedTextureFrame._(scope, value),
+      ),
+    GpuTextureInfoUnknown(:final tag, :final rawRecord) =>
+      ScopedGpuTextureInfoUnknown._(tag, rawRecord),
+  };
+}
+
+final class ScopedGpuTextureInfoMetal extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoMetal._(this.value) : super._base();
+  final ScopedMetalGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoVulkan extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoVulkan._(this.value) : super._base();
+  final VulkanGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoD3d12 extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoD3d12._(this.value) : super._base();
+  final ScopedD3d12GpuTexture value;
+}
+
+final class ScopedGpuTextureInfoOpenGl extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoOpenGl._(this.value) : super._base();
+  final OpenGlGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoWebGl extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoWebGl._(this.value) : super._base();
+  final ScopedWebGlGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoWebGpu extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoWebGpu._(this.value) : super._base();
+  final ScopedWebGpuGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoIoSurface extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoIoSurface._(this.value) : super._base();
+  final ScopedIoSurfaceFrame value;
+}
+
+final class ScopedGpuTextureInfoAndroidHardwareBuffer
+    extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoAndroidHardwareBuffer._(this.value) : super._base();
+  final ScopedAndroidHardwareBufferFrame value;
+}
+
+final class ScopedGpuTextureInfoDmaBuf extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoDmaBuf._(this.value) : super._base();
+  final ScopedDmaBufFrame value;
+}
+
+final class ScopedGpuTextureInfoOpaqueFd extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoOpaqueFd._(this.value) : super._base();
+  final ScopedOpaqueFdGpuTexture value;
+}
+
+final class ScopedGpuTextureInfoDxgiSharedTexture extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoDxgiSharedTexture._(this.value) : super._base();
+  final ScopedDxgiSharedTextureFrame value;
+}
+
+final class ScopedGpuTextureInfoUnknown extends ScopedGpuTextureInfo {
+  const ScopedGpuTextureInfoUnknown._(this.tag, this.rawRecord) : super._base();
   final int tag;
   final Uint8List rawRecord;
 }

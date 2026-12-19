@@ -25,4 +25,6 @@ public abstract record GpuDeviceDescriptor
     public sealed record Egl(EglContextDescriptor Value) : GpuDeviceDescriptor;
 
     public sealed record WebGl(WebGlContextDescriptor Value) : GpuDeviceDescriptor;
+
+    public sealed record WebGpu(WebGpuDeviceDescriptor Value) : GpuDeviceDescriptor;
 }

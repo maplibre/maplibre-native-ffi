@@ -21,9 +21,17 @@ def dynamic(value):
 def input_only(value):
     """Whether an input holds what a binding lends native for the call: a
     callback registration or a handle. Native never returns one."""
-    return bool(value.registration) or any(
-        field.value.kind == "handle" for field in value.fields if field.public
-    )
+    if value.kind == "handle" or value.registration:
+        return True
+    if value.kind in {"array", "reference"} and value.element is not None:
+        return input_only(value.element)
+    if value.kind in {"record", "union"}:
+        return any(
+            input_only(field.value)
+            for field in value.fields
+            if value.kind == "union" or field.public
+        )
+    return False
 
 
 def slice_of(values, value):

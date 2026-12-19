@@ -114,6 +114,9 @@ pub const MLN_D3D12_COMPOSITION_KIND_SWAP_CHAIN_PANEL: mln_d3d12_composition_kin
 pub type mln_depth_stencil_format_flag = u32;
 pub const MLN_DEPTH_STENCIL_FORMAT_FLAG_DEPTH24_STENCIL8: mln_depth_stencil_format_flag = 1;
 pub const MLN_DEPTH_STENCIL_FORMAT_FLAG_DEPTH32_FLOAT_STENCIL8: mln_depth_stencil_format_flag = 2;
+pub type mln_dynamic_image_target_kind = u32;
+pub const MLN_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE: mln_dynamic_image_target_kind = 1;
+pub const MLN_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE: mln_dynamic_image_target_kind = 2;
 pub type mln_feature_id_type = u32;
 pub const MLN_FEATURE_ID_TYPE_STRING: mln_feature_id_type = 1;
 pub const MLN_FEATURE_ID_TYPE_UINT: mln_feature_id_type = 2;
@@ -223,6 +226,7 @@ pub const MLN_GPU_DEVICE_KIND_D3D12: mln_gpu_device_kind = 3;
 pub const MLN_GPU_DEVICE_KIND_WGL: mln_gpu_device_kind = 4;
 pub const MLN_GPU_DEVICE_KIND_EGL: mln_gpu_device_kind = 5;
 pub const MLN_GPU_DEVICE_KIND_WEB_GL: mln_gpu_device_kind = 6;
+pub const MLN_GPU_DEVICE_KIND_WEB_GPU: mln_gpu_device_kind = 7;
 pub type mln_gpu_device_option_field = u32;
 pub const MLN_GPU_DEVICE_OPTION_BACKEND: mln_gpu_device_option_field = 1;
 pub const MLN_GPU_DEVICE_OPTION_ADAPTER_INDEX: mln_gpu_device_option_field = 2;
@@ -244,6 +248,16 @@ pub const MLN_GPU_EXPORT_KIND_FLAG_DMA_BUF: mln_gpu_export_kind_flag = 2;
 pub const MLN_GPU_EXPORT_KIND_FLAG_ANDROID_HARDWARE_BUFFER: mln_gpu_export_kind_flag = 4;
 pub const MLN_GPU_EXPORT_KIND_FLAG_DXGI_SHARED_HANDLE: mln_gpu_export_kind_flag = 8;
 pub const MLN_GPU_EXPORT_KIND_FLAG_OPAQUE_FD: mln_gpu_export_kind_flag = 16;
+pub type mln_gpu_image_frame_kind = u32;
+pub const MLN_GPU_IMAGE_FRAME_KIND_TEXTURE: mln_gpu_image_frame_kind = 1;
+pub const MLN_GPU_IMAGE_FRAME_KIND_METAL: mln_gpu_image_frame_kind = 2;
+pub const MLN_GPU_IMAGE_FRAME_KIND_VULKAN: mln_gpu_image_frame_kind = 3;
+pub const MLN_GPU_IMAGE_FRAME_KIND_D3D12: mln_gpu_image_frame_kind = 4;
+pub const MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL: mln_gpu_image_frame_kind = 5;
+pub const MLN_GPU_IMAGE_FRAME_KIND_WEB_GL: mln_gpu_image_frame_kind = 6;
+pub const MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU: mln_gpu_image_frame_kind = 7;
+pub const MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER: mln_gpu_image_frame_kind = 8;
+pub const MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE: mln_gpu_image_frame_kind = 9;
 pub type mln_gpu_power_preference = u32;
 pub const MLN_GPU_POWER_PREFERENCE_LOW_POWER: mln_gpu_power_preference = 1;
 pub const MLN_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE: mln_gpu_power_preference = 2;
@@ -263,6 +277,27 @@ pub const MLN_GPU_SYNC_KIND_FLAG_VULKAN_TIMELINE_SEMAPHORE: mln_gpu_sync_kind_fl
 pub const MLN_GPU_SYNC_KIND_FLAG_SYNC_FD: mln_gpu_sync_kind_flag = 16;
 pub const MLN_GPU_SYNC_KIND_FLAG_METAL_SHARED_EVENT: mln_gpu_sync_kind_flag = 32;
 pub const MLN_GPU_SYNC_KIND_FLAG_D3D12_FENCE: mln_gpu_sync_kind_flag = 64;
+pub type mln_gpu_texture_export_kind = u32;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_NONE: mln_gpu_texture_export_kind = 0;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE: mln_gpu_texture_export_kind = 1;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER: mln_gpu_texture_export_kind = 2;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF: mln_gpu_texture_export_kind = 3;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD: mln_gpu_texture_export_kind = 4;
+pub const MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE: mln_gpu_texture_export_kind = 5;
+pub type mln_gpu_texture_kind = u32;
+pub const MLN_GPU_TEXTURE_KIND_METAL: mln_gpu_texture_kind = 1;
+pub const MLN_GPU_TEXTURE_KIND_VULKAN: mln_gpu_texture_kind = 2;
+pub const MLN_GPU_TEXTURE_KIND_D3D12: mln_gpu_texture_kind = 3;
+pub const MLN_GPU_TEXTURE_KIND_OPEN_GL: mln_gpu_texture_kind = 4;
+pub const MLN_GPU_TEXTURE_KIND_WEB_GL: mln_gpu_texture_kind = 5;
+pub const MLN_GPU_TEXTURE_KIND_WEB_GPU: mln_gpu_texture_kind = 6;
+pub const MLN_GPU_TEXTURE_KIND_IO_SURFACE: mln_gpu_texture_kind = 7;
+pub const MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER: mln_gpu_texture_kind = 8;
+pub const MLN_GPU_TEXTURE_KIND_DMA_BUF: mln_gpu_texture_kind = 9;
+pub const MLN_GPU_TEXTURE_KIND_OPAQUE_FD: mln_gpu_texture_kind = 10;
+pub const MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE: mln_gpu_texture_kind = 11;
+pub type mln_gpu_texture_option_field = u32;
+pub const MLN_GPU_TEXTURE_OPTION_EXPORT: mln_gpu_texture_option_field = 1;
 pub type mln_image_source_option_field = u32;
 pub const MLN_IMAGE_SOURCE_OPTION_COORDINATES: mln_image_source_option_field = 1;
 pub const MLN_IMAGE_SOURCE_OPTION_URL: mln_image_source_option_field = 2;
@@ -337,6 +372,7 @@ pub const MLN_MAP_OPTION_ELASTICITY: mln_map_option_field = 4194304;
 pub const MLN_MAP_OPTION_DETENTS: mln_map_option_field = 8388608;
 pub const MLN_MAP_OPTION_NOTCHES: mln_map_option_field = 16777216;
 pub const MLN_MAP_OPTION_MOMENTUM: mln_map_option_field = 33554432;
+pub const MLN_MAP_OPTION_CLEAR_COLOR: mln_map_option_field = 67108864;
 pub type mln_momentum_model = u32;
 pub const MLN_MOMENTUM_MODEL_NONE: mln_momentum_model = 0;
 pub const MLN_MOMENTUM_MODEL_FRICTION: mln_momentum_model = 1;
@@ -769,6 +805,11 @@ pub struct mln_android_hardware_buffer_frame {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_android_hardware_buffer_image_frame {
+    pub buffer: *mut std::ffi::c_void,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_android_window_target {
     pub logical_size: mln_logical_size,
     pub window: *mut std::ffi::c_void,
@@ -1042,6 +1083,14 @@ pub struct mln_cluster_leaf_page {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_color {
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+    pub a: f32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_completion {
     pub size: u32,
     pub callback: mln_completion_callback,
@@ -1101,6 +1150,19 @@ pub struct mln_d3d12_device_descriptor {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_d3d12_gpu_texture {
+    pub resource: *mut std::ffi::c_void,
+    pub format: u32,
+    pub initial_state: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_d3d12_image_frame {
+    pub resource: *mut std::ffi::c_void,
+    pub state: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_d3d12_texture_frame {
     pub resource: *mut std::ffi::c_void,
     pub device: *mut std::ffi::c_void,
@@ -1149,6 +1211,16 @@ pub struct mln_dma_buf_plane {
 pub struct mln_dxgi_shared_texture_frame {
     pub format: u32,
     pub handle: *mut std::ffi::c_void,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_dynamic_image_region {
+    pub kind: mln_dynamic_image_target_kind,
+    pub id: mln_buffer_view,
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1575,6 +1647,7 @@ pub union mln_gpu_device_descriptor_data {
     pub wgl: mln_wgl_context_descriptor,
     pub egl: mln_egl_context_descriptor,
     pub web_gl: mln_web_gl_context_descriptor,
+    pub web_gpu: mln_web_gpu_device_descriptor,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1604,12 +1677,99 @@ pub struct mln_gpu_device_options {
     pub power_preference: mln_gpu_power_preference,
 }
 #[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_gpu_image_frame {
+    pub size: u32,
+    pub kind: mln_gpu_image_frame_kind,
+    pub data: mln_gpu_image_frame_data,
+    pub ready_sync: mln_gpu_sync,
+    pub on_release: mln_gpu_image_release,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union mln_gpu_image_frame_data {
+    pub texture: mln_gpu_texture_image_frame,
+    pub metal: mln_metal_image_frame,
+    pub vulkan: mln_vulkan_image_frame,
+    pub d3d12: mln_d3d12_image_frame,
+    pub open_gl: mln_open_gl_image_frame,
+    pub web_gl: mln_web_gl_image_frame,
+    pub web_gpu: mln_web_gpu_image_frame,
+    pub android_hardware_buffer: mln_android_hardware_buffer_image_frame,
+    pub io_surface: mln_io_surface_image_frame,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gpu_image_release {
+    pub callback: mln_gpu_image_release_callback,
+    pub user_data: *mut std::ffi::c_void,
+    pub release_user_data: mln_user_data_release,
+    pub queue: mln_delivery_queue,
+}
+#[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct mln_gpu_sync {
     pub size: u32,
     pub kind: mln_gpu_sync_kind,
     pub handle: u64,
     pub value: u64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gpu_texture_android_hardware_buffer_export {
+    pub usage: u64,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union mln_gpu_texture_data {
+    pub metal: mln_metal_gpu_texture,
+    pub vulkan: mln_vulkan_gpu_texture,
+    pub d3d12: mln_d3d12_gpu_texture,
+    pub open_gl: mln_open_gl_gpu_texture,
+    pub web_gl: mln_web_gl_gpu_texture,
+    pub web_gpu: mln_web_gpu_gpu_texture,
+    pub io_surface: mln_io_surface_frame,
+    pub android_hardware_buffer: mln_android_hardware_buffer_frame,
+    pub dma_buf: mln_dma_buf_frame,
+    pub opaque_fd: mln_opaque_fd_gpu_texture,
+    pub dxgi_shared_texture: mln_dxgi_shared_texture_frame,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gpu_texture_dma_buf_export {
+    pub formats: *const mln_dma_buf_format,
+    pub format_count: usize,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_gpu_texture_export {
+    pub kind: mln_gpu_texture_export_kind,
+    pub data: mln_gpu_texture_export_data,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub union mln_gpu_texture_export_data {
+    pub android_hardware_buffer: mln_gpu_texture_android_hardware_buffer_export,
+    pub dma_buf: mln_gpu_texture_dma_buf_export,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_gpu_texture_image_frame {
+    pub texture: mln_gpu_texture,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_gpu_texture_info {
+    pub size: u32,
+    pub kind: mln_gpu_texture_kind,
+    pub data: mln_gpu_texture_data,
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct mln_gpu_texture_options {
+    pub size: u32,
+    pub fields: mln_gpu_texture_option_fields,
+    pub export_mode: mln_gpu_texture_export,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1644,6 +1804,11 @@ pub struct mln_image_stretch {
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct mln_io_surface_frame {
+    pub surface: *mut std::ffi::c_void,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_io_surface_image_frame {
     pub surface: *mut std::ffi::c_void,
 }
 #[repr(C)]
@@ -1747,6 +1912,7 @@ pub struct mln_map_options {
     pub detents: mln_camera_detents,
     pub notches: mln_camera_notches,
     pub momentum: mln_camera_momentum,
+    pub clear_color: mln_color,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1765,6 +1931,7 @@ pub struct mln_map_snapshot {
     pub globe_rendering: bool,
     pub transitions: mln_map_transition_settings,
     pub north_direction: mln_north_direction,
+    pub clear_color: mln_color,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1821,6 +1988,16 @@ pub struct mln_metal_borrowed_textures_target {
 pub struct mln_metal_device_descriptor {
     pub device: *mut std::ffi::c_void,
     pub command_queue: *mut std::ffi::c_void,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_metal_gpu_texture {
+    pub texture: *mut std::ffi::c_void,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_metal_image_frame {
+    pub texture: *mut std::ffi::c_void,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1964,6 +2141,14 @@ pub struct mln_opaque_fd_frame {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_opaque_fd_gpu_texture {
+    pub fd: i32,
+    pub allocation_size: u64,
+    pub dedicated: bool,
+    pub format: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_open_gl_borrowed_textures_target {
     pub logical_size: mln_logical_size,
     pub physical_width: u32,
@@ -1973,6 +2158,18 @@ pub struct mln_open_gl_borrowed_textures_target {
     pub target: u32,
     pub depth_textures: *const u32,
     pub depth_texture_count: usize,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_open_gl_gpu_texture {
+    pub texture: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_open_gl_image_frame {
+    pub texture: u32,
+    pub width: u32,
+    pub height: u32,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2160,6 +2357,13 @@ pub struct mln_premultiplied_rgba8_image {
     pub stride: u32,
     pub pixels: *const u8,
     pub byte_length: usize,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_projected_point {
+    pub point: mln_screen_point,
+    pub camera_distance: f64,
+    pub occluded: bool,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2651,6 +2855,7 @@ pub struct mln_style_image_info {
     pub pixel_ratio: f32,
     pub sdf: bool,
     pub keep_unused: bool,
+    pub dynamic: bool,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2794,6 +2999,23 @@ pub struct mln_vulkan_device_descriptor {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_vulkan_gpu_texture {
+    pub image: mln_vulkan_non_dispatchable_handle,
+    pub image_view: mln_vulkan_non_dispatchable_handle,
+    pub format: u32,
+    pub initial_layout: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_vulkan_image_frame {
+    pub device: mln_gpu_device,
+    pub image: mln_vulkan_non_dispatchable_handle,
+    pub width: u32,
+    pub height: u32,
+    pub layout: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_vulkan_surface_target {
     pub logical_size: mln_logical_size,
     pub surface: mln_vulkan_non_dispatchable_handle,
@@ -2851,10 +3073,38 @@ pub struct mln_web_gl_context_descriptor {
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
+pub struct mln_web_gl_gpu_texture {
+    pub texture: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gl_image_frame {
+    pub texture: mln_web_object,
+    pub width: u32,
+    pub height: u32,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
 pub struct mln_web_gl_texture_frame {
     pub texture: mln_web_object,
     pub target: u32,
     pub depth_texture: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gpu_device_descriptor {
+    pub device: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gpu_gpu_texture {
+    pub texture: mln_web_object,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_web_gpu_image_frame {
+    pub device: mln_gpu_device,
+    pub texture: mln_web_object,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2922,7 +3172,13 @@ pub type mln_gesture_tap_zoom_option_fields = u32;
 pub struct mln_gpu_device(pub u64);
 pub type mln_gpu_device_option_fields = u32;
 pub type mln_gpu_export_kind_flags = u32;
+pub type mln_gpu_image_release_callback =
+    Option<unsafe extern "C" fn(user_data: *mut std::ffi::c_void)>;
 pub type mln_gpu_sync_kind_flags = u32;
+#[repr(transparent)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct mln_gpu_texture(pub u64);
+pub type mln_gpu_texture_option_fields = u32;
 pub type mln_image_source_option_fields = u32;
 pub type mln_log_callback = Option<
     unsafe extern "C" fn(
@@ -3030,6 +3286,7 @@ native_handles!(
     mln_delivery_queue,
     mln_gesture_recognizer,
     mln_gpu_device,
+    mln_gpu_texture,
     mln_map,
     mln_registry,
     mln_registry_builder,
@@ -3141,6 +3398,26 @@ unsafe extern "C" {
         out_device: *mut mln_gpu_device,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
+    pub fn mln_gpu_texture_create(
+        device: mln_gpu_device,
+        width: u32,
+        height: u32,
+        options: *const mln_gpu_texture_options,
+        out_texture: *mut mln_gpu_texture,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_gpu_texture_get_info(
+        texture: mln_gpu_texture,
+        kind: mln_gpu_texture_kind,
+        out_info: *mut mln_gpu_texture_info,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_gpu_texture_view_begin(
+        texture: mln_gpu_texture,
+        out_scope: *mut *mut std::ffi::c_void,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_gpu_texture_view_end(scope: *mut std::ffi::c_void);
     pub fn mln_handle_dispose(handle: u64, out_diagnostic: *mut mln_diagnostic) -> mln_status;
     pub fn mln_library_get_capabilities(
         out_capabilities: *mut mln_library_capabilities,
@@ -3414,7 +3691,7 @@ unsafe extern "C" {
         view: *const mln_map_view,
         coordinates: *const mln_lat_lng,
         coordinate_count: usize,
-        out_points: *mut mln_screen_point,
+        out_points: *mut mln_projected_point,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
     pub fn mln_map_query_rendered_features(
@@ -3498,6 +3775,15 @@ unsafe extern "C" {
     ) -> mln_status;
     pub fn mln_map_service_driver_work(
         map: mln_map,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_map_set_dynamic_style_image(
+        map: mln_map,
+        image_id: mln_buffer_view,
+        width: u32,
+        height: u32,
+        options: *const mln_style_image_options,
+        completion: *const mln_completion,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
     pub fn mln_map_set_feature_state(
@@ -3586,10 +3872,25 @@ unsafe extern "C" {
         completion: *const mln_completion,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
+    pub fn mln_map_update_dynamic_images(
+        map: mln_map,
+        frame: *const mln_gpu_image_frame,
+        regions: *const mln_dynamic_image_region,
+        region_count: usize,
+        completion: *const mln_completion,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
     pub fn mln_map_update_image_source(
         map: mln_map,
         source_id: mln_buffer_view,
         options: *const mln_image_source_options,
+        completion: *const mln_completion,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_map_update_style_image(
+        map: mln_map,
+        image_id: mln_buffer_view,
+        image: *const mln_premultiplied_rgba8_image,
         completion: *const mln_completion,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;

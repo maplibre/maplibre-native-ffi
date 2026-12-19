@@ -463,6 +463,15 @@ fn generated_copy_mln_canonical_tile_id(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_color(py: Python<'_>, value: &sys::mln_color) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("r", generated_value(py, value.r)?)?;
+    dict.set_item("g", generated_value(py, value.g)?)?;
+    dict.set_item("b", generated_value(py, value.b)?)?;
+    dict.set_item("a", generated_value(py, value.a)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_crs_bounds(
     py: Python<'_>,
     value: &sys::mln_crs_bounds,
@@ -490,6 +499,17 @@ fn generated_copy_mln_d3d12_device_descriptor(
         "command_queue",
         generated_value(py, value.command_queue as usize)?,
     )?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_d3d12_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_d3d12_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("resource", generated_value(py, value.resource as usize)?)?;
+    dict.set_item("format", generated_value(py, value.format)?)?;
+    dict.set_item("initial_state", generated_value(py, value.initial_state)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -923,12 +943,98 @@ fn generated_copy_mln_gpu_device_native_context(
     })
 }
 
+unsafe extern "C" fn generated_callback_mln_gpu_image_release_callback(
+    user_data: *mut std::ffi::c_void,
+) {
+    let outcome = generated_invoke(
+        || (),
+        |py| {
+            let Some(callback) = (unsafe { generated_get_callback(py, user_data, 0) }) else {
+                return Ok(());
+            };
+            let _result = callback.bind(py).call1(())?;
+            Ok(())
+        },
+    );
+    outcome
+}
+
 fn generated_copy_mln_gpu_sync(py: Python<'_>, value: &sys::mln_gpu_sync) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
     dict.set_item("kind", generated_value(py, value.kind)?)?;
     dict.set_item("handle", generated_value(py, value.handle)?)?;
     dict.set_item("value", generated_value(py, value.value)?)?;
     Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_gpu_texture_info(
+    py: Python<'_>,
+    value: &sys::mln_gpu_texture_info,
+) -> PyResult<Py<PyAny>> {
+    Ok(match value.kind {
+        sys::MLN_GPU_TEXTURE_KIND_METAL => generated_variant(
+            py,
+            "metal",
+            generated_copy_mln_metal_gpu_texture(py, &(unsafe { value.data.metal }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_VULKAN => generated_variant(
+            py,
+            "vulkan",
+            generated_copy_mln_vulkan_gpu_texture(py, &(unsafe { value.data.vulkan }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_D3D12 => generated_variant(
+            py,
+            "d3d12",
+            generated_copy_mln_d3d12_gpu_texture(py, &(unsafe { value.data.d3d12 }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_OPEN_GL => generated_variant(
+            py,
+            "open_gl",
+            generated_copy_mln_open_gl_gpu_texture(py, &(unsafe { value.data.open_gl }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_WEB_GL => generated_variant(
+            py,
+            "web_gl",
+            generated_copy_mln_web_gl_gpu_texture(py, &(unsafe { value.data.web_gl }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_WEB_GPU => generated_variant(
+            py,
+            "web_gpu",
+            generated_copy_mln_web_gpu_gpu_texture(py, &(unsafe { value.data.web_gpu }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_IO_SURFACE => generated_variant(
+            py,
+            "io_surface",
+            generated_copy_mln_io_surface_frame(py, &(unsafe { value.data.io_surface }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER => generated_variant(
+            py,
+            "android_hardware_buffer",
+            generated_copy_mln_android_hardware_buffer_frame(
+                py,
+                &(unsafe { value.data.android_hardware_buffer }),
+            )?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_DMA_BUF => generated_variant(
+            py,
+            "dma_buf",
+            generated_copy_mln_dma_buf_frame(py, &(unsafe { value.data.dma_buf }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_OPAQUE_FD => generated_variant(
+            py,
+            "opaque_fd",
+            generated_copy_mln_opaque_fd_gpu_texture(py, &(unsafe { value.data.opaque_fd }))?,
+        )?,
+        sys::MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE => generated_variant(
+            py,
+            "dxgi_shared_texture",
+            generated_copy_mln_dxgi_shared_texture_frame(
+                py,
+                &(unsafe { value.data.dxgi_shared_texture }),
+            )?,
+        )?,
+        tag => generated_unknown_variant(py, tag)?,
+    })
 }
 
 fn generated_copy_mln_image_content(
@@ -1082,6 +1188,10 @@ fn generated_copy_mln_map_snapshot(
         "north_direction",
         generated_copy_mln_north_direction(py, &value.north_direction)?,
     )?;
+    dict.set_item(
+        "clear_color",
+        generated_copy_mln_color(py, &value.clear_color)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -1167,6 +1277,15 @@ fn generated_copy_mln_mat4(py: Python<'_>, value: &sys::mln_mat4) -> PyResult<Py
     dict.set_item("y", generated_copy_mln_vec4(py, &value.y)?)?;
     dict.set_item("z", generated_copy_mln_vec4(py, &value.z)?)?;
     dict.set_item("w", generated_copy_mln_vec4(py, &value.w)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_metal_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_metal_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("texture", generated_value(py, value.texture as usize)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -1399,6 +1518,30 @@ fn generated_copy_mln_opaque_fd_frame(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_opaque_fd_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_opaque_fd_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("fd", generated_value(py, value.fd)?)?;
+    dict.set_item(
+        "allocation_size",
+        generated_value(py, value.allocation_size)?,
+    )?;
+    dict.set_item("dedicated", generated_value(py, value.dedicated)?)?;
+    dict.set_item("format", generated_value(py, value.format)?)?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_open_gl_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_open_gl_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("texture", generated_value(py, value.texture)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_open_gl_texture_frame(
     py: Python<'_>,
     value: &sys::mln_open_gl_texture_frame,
@@ -1542,6 +1685,20 @@ fn generated_copy_mln_plugin_tile_fetch_info(
         "tile_bounds",
         generated_copy_mln_crs_bounds(py, &value.tile_bounds)?,
     )?;
+    Ok(dict.into_any().unbind())
+}
+
+fn generated_copy_mln_projected_point(
+    py: Python<'_>,
+    value: &sys::mln_projected_point,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("point", generated_copy_mln_screen_point(py, &value.point)?)?;
+    dict.set_item(
+        "camera_distance",
+        generated_value(py, value.camera_distance)?,
+    )?;
+    dict.set_item("occluded", generated_value(py, value.occluded)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -2232,6 +2389,7 @@ fn generated_copy_mln_style_image_info(
     dict.set_item("pixel_ratio", generated_value(py, value.pixel_ratio)?)?;
     dict.set_item("sdf", generated_value(py, value.sdf)?)?;
     dict.set_item("keep_unused", generated_value(py, value.keep_unused)?)?;
+    dict.set_item("dynamic", generated_value(py, value.dynamic)?)?;
     Ok(dict.into_any().unbind())
 }
 
@@ -2394,6 +2552,18 @@ fn generated_copy_mln_vulkan_context_descriptor(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_vulkan_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_vulkan_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("image", generated_value(py, value.image)?)?;
+    dict.set_item("image_view", generated_value(py, value.image_view)?)?;
+    dict.set_item("format", generated_value(py, value.format)?)?;
+    dict.set_item("initial_layout", generated_value(py, value.initial_layout)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_vulkan_texture_frame(
     py: Python<'_>,
     value: &sys::mln_vulkan_texture_frame,
@@ -2428,6 +2598,15 @@ unsafe extern "C" fn generated_callback_mln_wake_callback(user_data: *mut std::f
     outcome
 }
 
+fn generated_copy_mln_web_gl_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_web_gl_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("texture", generated_value(py, value.texture)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_web_gl_texture_frame(
     py: Python<'_>,
     value: &sys::mln_web_gl_texture_frame,
@@ -2439,6 +2618,15 @@ fn generated_copy_mln_web_gl_texture_frame(
     Ok(dict.into_any().unbind())
 }
 
+fn generated_copy_mln_web_gpu_gpu_texture(
+    py: Python<'_>,
+    value: &sys::mln_web_gpu_gpu_texture,
+) -> PyResult<Py<PyAny>> {
+    let dict = PyDict::new(py);
+    dict.set_item("texture", generated_value(py, value.texture)?)?;
+    Ok(dict.into_any().unbind())
+}
+
 fn generated_copy_mln_world_point(
     py: Python<'_>,
     value: &sys::mln_world_point,
@@ -2447,6 +2635,16 @@ fn generated_copy_mln_world_point(
     dict.set_item("x", generated_value(py, value.x)?)?;
     dict.set_item("y", generated_value(py, value.y)?)?;
     Ok(dict.into_any().unbind())
+}
+
+fn generated_input_mln_android_hardware_buffer_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_android_hardware_buffer_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_android_hardware_buffer_image_frame = unsafe { std::mem::zeroed() };
+    raw.buffer = value.getattr("buffer")?.extract::<usize>()? as _;
+    Ok(raw)
 }
 
 fn generated_input_mln_android_window_target<'py>(
@@ -2931,6 +3129,19 @@ fn generated_input_mln_cluster_leaf_page<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_color<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_color> {
+    let _ = storage;
+    let mut raw: sys::mln_color = unsafe { std::mem::zeroed() };
+    raw.r = value.getattr("r")?.extract::<f32>()?;
+    raw.g = value.getattr("g")?.extract::<f32>()?;
+    raw.b = value.getattr("b")?.extract::<f32>()?;
+    raw.a = value.getattr("a")?.extract::<f32>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_d3d12_borrowed_textures_target<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2982,6 +3193,17 @@ fn generated_input_mln_d3d12_device_descriptor<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_d3d12_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_d3d12_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_d3d12_image_frame = unsafe { std::mem::zeroed() };
+    raw.resource = value.getattr("resource")?.extract::<usize>()? as _;
+    raw.state = value.getattr("state")?.extract::<u32>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_dma_buf_format<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -2990,6 +3212,22 @@ fn generated_input_mln_dma_buf_format<'py>(
     let mut raw: sys::mln_dma_buf_format = unsafe { std::mem::zeroed() };
     raw.fourcc = value.getattr("fourcc")?.extract::<u32>()?;
     raw.modifier = value.getattr("modifier")?.extract::<u64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_dynamic_image_region<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_dynamic_image_region> {
+    let mut raw: sys::mln_dynamic_image_region = unsafe { std::mem::zeroed() };
+    raw.kind = value
+        .getattr("kind")?
+        .extract::<sys::mln_dynamic_image_target_kind>()?;
+    raw.id = storage.buffer(value.getattr("id")?, true)?;
+    raw.x = value.getattr("x")?.extract::<u32>()?;
+    raw.y = value.getattr("y")?.extract::<u32>()?;
+    raw.width = value.getattr("width")?.extract::<u32>()?;
+    raw.height = value.getattr("height")?.extract::<u32>()?;
     Ok(raw)
 }
 
@@ -3572,6 +3810,10 @@ fn generated_input_mln_gpu_device_descriptor<'py>(
             raw.data.web_gl =
                 generated_input_mln_web_gl_context_descriptor(&field.getattr("value")?, storage)?;
         }
+        sys::MLN_GPU_DEVICE_KIND_WEB_GPU => {
+            raw.data.web_gpu =
+                generated_input_mln_web_gpu_device_descriptor(&field.getattr("value")?, storage)?;
+        }
         _ => {}
     }
     raw.kind = tag;
@@ -3617,6 +3859,88 @@ fn generated_input_mln_gpu_device_options<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_gpu_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_image_frame> {
+    let mut raw: sys::mln_gpu_image_frame = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_gpu_image_frame>() as _;
+    let field = value.getattr("data")?;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_GPU_IMAGE_FRAME_KIND_TEXTURE => {
+            raw.data.texture =
+                generated_input_mln_gpu_texture_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_METAL => {
+            raw.data.metal =
+                generated_input_mln_metal_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_VULKAN => {
+            raw.data.vulkan =
+                generated_input_mln_vulkan_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_D3D12 => {
+            raw.data.d3d12 =
+                generated_input_mln_d3d12_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL => {
+            raw.data.open_gl =
+                generated_input_mln_open_gl_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_WEB_GL => {
+            raw.data.web_gl =
+                generated_input_mln_web_gl_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU => {
+            raw.data.web_gpu =
+                generated_input_mln_web_gpu_image_frame(&field.getattr("value")?, storage)?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER => {
+            raw.data.android_hardware_buffer =
+                generated_input_mln_android_hardware_buffer_image_frame(
+                    &field.getattr("value")?,
+                    storage,
+                )?;
+        }
+        sys::MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE => {
+            raw.data.io_surface =
+                generated_input_mln_io_surface_image_frame(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
+    raw.ready_sync = generated_input_mln_gpu_sync(&value.getattr("ready_sync")?, storage)?;
+    raw.on_release = generated_input_mln_gpu_image_release(&value.getattr("on_release")?, storage)?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_image_release<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_image_release> {
+    let mut raw: sys::mln_gpu_image_release = unsafe { std::mem::zeroed() };
+    if let Some(native) = storage.native_registration(value, "mln_gpu_image_release")? {
+        raw.user_data = native.user_data as _;
+        raw.release_user_data = unsafe { std::mem::transmute::<usize, _>(native.release) };
+        raw.callback = unsafe { std::mem::transmute::<usize, _>(native.callbacks[0]) };
+        return Ok(raw);
+    }
+    let callback_enabled = !value.getattr("callback")?.is_none();
+    if callback_enabled {
+        raw.user_data =
+            storage.register_callbacks(vec![value.getattr("_invoke_callback")?.unbind()]);
+        raw.release_user_data = Some(generated_release_callbacks);
+        raw.queue = generated_dispatch_queue()?;
+        raw.callback = if callback_enabled {
+            Some(generated_callback_mln_gpu_image_release_callback)
+        } else {
+            None
+        };
+    }
+    Ok(raw)
+}
+
 fn generated_input_mln_gpu_sync<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -3627,6 +3951,85 @@ fn generated_input_mln_gpu_sync<'py>(
     raw.kind = value.getattr("kind")?.extract::<sys::mln_gpu_sync_kind>()?;
     raw.handle = value.getattr("handle")?.extract::<u64>()?;
     raw.value = value.getattr("value")?.extract::<u64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_texture_android_hardware_buffer_export<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_texture_android_hardware_buffer_export> {
+    let _ = storage;
+    let mut raw: sys::mln_gpu_texture_android_hardware_buffer_export =
+        unsafe { std::mem::zeroed() };
+    raw.usage = value.getattr("usage")?.extract::<u64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_texture_dma_buf_export<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_texture_dma_buf_export> {
+    let mut raw: sys::mln_gpu_texture_dma_buf_export = unsafe { std::mem::zeroed() };
+    raw.formats = {
+        let items = generated_items(&value.getattr("formats")?, |item| {
+            generated_input_mln_dma_buf_format(&item, storage)
+        })?;
+        raw.format_count = generated_length(items.len())?;
+        storage.keep_array(items)
+    };
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_texture_export<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_texture_export> {
+    let mut raw: sys::mln_gpu_texture_export = unsafe { std::mem::zeroed() };
+    let field = value;
+    let tag = field.getattr("_tag")?.extract::<u32>()?;
+    match tag {
+        sys::MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER => {
+            raw.data.android_hardware_buffer =
+                generated_input_mln_gpu_texture_android_hardware_buffer_export(
+                    &field.getattr("value")?,
+                    storage,
+                )?;
+        }
+        sys::MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF => {
+            raw.data.dma_buf =
+                generated_input_mln_gpu_texture_dma_buf_export(&field.getattr("value")?, storage)?;
+        }
+        _ => {}
+    }
+    raw.kind = tag;
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_texture_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_texture_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_gpu_texture_image_frame = unsafe { std::mem::zeroed() };
+    raw.texture = value
+        .getattr("texture")?
+        .getattr("_native")?
+        .extract::<PyRef<'_, GpuTextureHandle>>()?
+        .input();
+    Ok(raw)
+}
+
+fn generated_input_mln_gpu_texture_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_gpu_texture_options> {
+    let mut raw: sys::mln_gpu_texture_options = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_gpu_texture_options>() as _;
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "export_mode")? {
+        raw.export_mode = generated_input_mln_gpu_texture_export(&field, storage)?;
+        raw.fields |= sys::MLN_GPU_TEXTURE_OPTION_EXPORT;
+    }
     Ok(raw)
 }
 
@@ -3688,6 +4091,16 @@ fn generated_input_mln_image_stretch<'py>(
     let mut raw: sys::mln_image_stretch = unsafe { std::mem::zeroed() };
     raw.from = value.getattr("from_")?.extract::<f32>()?;
     raw.to = value.getattr("to")?.extract::<f32>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_io_surface_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_io_surface_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_io_surface_image_frame = unsafe { std::mem::zeroed() };
+    raw.surface = value.getattr("surface")?.extract::<usize>()? as _;
     Ok(raw)
 }
 
@@ -3926,6 +4339,10 @@ fn generated_input_mln_map_options<'py>(
         raw.momentum = generated_input_mln_camera_momentum(&field, storage)?;
         raw.fields |= sys::MLN_MAP_OPTION_MOMENTUM;
     }
+    if let Some(field) = generated_present(value, "clear_color")? {
+        raw.clear_color = generated_input_mln_color(&field, storage)?;
+        raw.fields |= sys::MLN_MAP_OPTION_CLEAR_COLOR;
+    }
     let field = value.getattr("unbounded")?;
     if field.extract::<bool>()? {
         raw.fields |= sys::MLN_MAP_OPTION_UNBOUNDED;
@@ -3999,6 +4416,16 @@ fn generated_input_mln_metal_device_descriptor<'py>(
     let mut raw: sys::mln_metal_device_descriptor = unsafe { std::mem::zeroed() };
     raw.device = value.getattr("device")?.extract::<usize>()? as _;
     raw.command_queue = value.getattr("command_queue")?.extract::<usize>()? as _;
+    Ok(raw)
+}
+
+fn generated_input_mln_metal_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_metal_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_metal_image_frame = unsafe { std::mem::zeroed() };
+    raw.texture = value.getattr("texture")?.extract::<usize>()? as _;
     Ok(raw)
 }
 
@@ -4138,6 +4565,18 @@ fn generated_input_mln_open_gl_borrowed_textures_target<'py>(
         raw.depth_texture_count = generated_length(items.len())?;
         storage.keep_array(items)
     };
+    Ok(raw)
+}
+
+fn generated_input_mln_open_gl_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_open_gl_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_open_gl_image_frame = unsafe { std::mem::zeroed() };
+    raw.texture = value.getattr("texture")?.extract::<u32>()?;
+    raw.width = value.getattr("width")?.extract::<u32>()?;
+    raw.height = value.getattr("height")?.extract::<u32>()?;
     Ok(raw)
 }
 
@@ -5220,6 +5659,24 @@ fn generated_input_mln_vulkan_device_descriptor<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_vulkan_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_vulkan_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_vulkan_image_frame = unsafe { std::mem::zeroed() };
+    raw.device = value
+        .getattr("device")?
+        .getattr("_native")?
+        .extract::<PyRef<'_, GpuDeviceHandle>>()?
+        .input();
+    raw.image = value.getattr("image")?.extract::<u64>()?;
+    raw.width = value.getattr("width")?.extract::<u32>()?;
+    raw.height = value.getattr("height")?.extract::<u32>()?;
+    raw.layout = value.getattr("layout")?.extract::<u32>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_vulkan_surface_target<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -5311,6 +5768,43 @@ fn generated_input_mln_web_gl_context_descriptor<'py>(
     Ok(raw)
 }
 
+fn generated_input_mln_web_gl_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gl_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_web_gl_image_frame = unsafe { std::mem::zeroed() };
+    raw.texture = value.getattr("texture")?.extract::<u32>()?;
+    raw.width = value.getattr("width")?.extract::<u32>()?;
+    raw.height = value.getattr("height")?.extract::<u32>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_web_gpu_device_descriptor<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gpu_device_descriptor> {
+    let _ = storage;
+    let mut raw: sys::mln_web_gpu_device_descriptor = unsafe { std::mem::zeroed() };
+    raw.device = value.getattr("device")?.extract::<u32>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_web_gpu_image_frame<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_web_gpu_image_frame> {
+    let _ = storage;
+    let mut raw: sys::mln_web_gpu_image_frame = unsafe { std::mem::zeroed() };
+    raw.device = value
+        .getattr("device")?
+        .getattr("_native")?
+        .extract::<PyRef<'_, GpuDeviceHandle>>()?
+        .input();
+    raw.texture = value.getattr("texture")?.extract::<u32>()?;
+    Ok(raw)
+}
+
 fn generated_input_mln_wgl_context_descriptor<'py>(
     value: &Bound<'py, PyAny>,
     storage: &mut GeneratedInputStorage<'py>,
@@ -5369,6 +5863,12 @@ unsafe extern "C" fn generated_dispose_mln_gesture_recognizer(
 
 unsafe extern "C" fn generated_dispose_mln_gpu_device(
     handle: sys::mln_gpu_device,
+) -> sys::mln_status {
+    unsafe { sys::mln_handle_dispose(handle.0, std::ptr::null_mut()) }
+}
+
+unsafe extern "C" fn generated_dispose_mln_gpu_texture(
+    handle: sys::mln_gpu_texture,
 ) -> sys::mln_status {
     unsafe { sys::mln_handle_dispose(handle.0, std::ptr::null_mut()) }
 }
@@ -5633,6 +6133,64 @@ impl GpuDeviceHandle {
         }?;
         let callback_roots = call.accept_callbacks();
         unsafe { GpuDeviceHandle::adopt(py, out_device, callback_roots.clone()) }
+    }
+    #[pyo3(signature = (width, height, options=None))]
+    fn gpu_texture_create(
+        &self,
+        py: Python<'_>,
+        width: u32,
+        height: u32,
+        options: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let options = options.unwrap_or_else(|| py.None().into_bound(py));
+        let options_value = generated_maybe(&options, |options| {
+            generated_input_mln_gpu_texture_options(&options, storage)
+        })?;
+        let handle = self.input();
+        let mut out_texture: sys::mln_gpu_texture = unsafe { std::mem::zeroed() };
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_gpu_texture_create(
+                    handle,
+                    width,
+                    height,
+                    generated_pointer(&options_value),
+                    &mut out_texture,
+                    diagnostic,
+                )
+            })
+        }?;
+        unsafe { GpuTextureHandle::adopt(py, out_texture, Vec::new()) }
+    }
+    #[pyo3(signature = ())]
+    fn _dispose(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let Some(mut reservation) = self.reserve(true)? else {
+            return Ok(py.None());
+        };
+        let handle = reservation.handle();
+        unsafe { call.status(|diagnostic| sys::mln_handle_dispose(handle.0, diagnostic)) }?;
+        reservation.commit();
+        Ok(py.None())
+    }
+}
+
+#[pymethods]
+impl GpuTextureHandle {
+    #[pyo3(signature = (kind))]
+    fn info(&self, py: Python<'_>, kind: sys::mln_gpu_texture_kind) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let handle = self.input();
+        let mut out_info: sys::mln_gpu_texture_info = unsafe { std::mem::zeroed() };
+        out_info.size = std::mem::size_of::<sys::mln_gpu_texture_info>() as _;
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_gpu_texture_get_info(handle, kind, &mut out_info, diagnostic)
+            })
+        }?;
+        generated_copy_mln_gpu_texture_info(py, &out_info)
     }
     #[pyo3(signature = ())]
     fn _dispose(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
@@ -6840,7 +7398,7 @@ impl MapHandle {
             generated_input_mln_lat_lng(&item, storage)
         })?;
         let handle = self.input();
-        let mut out_points: Vec<sys::mln_screen_point> = (0..coordinates_values.len())
+        let mut out_points: Vec<sys::mln_projected_point> = (0..coordinates_values.len())
             .map(|_| unsafe { std::mem::zeroed() })
             .collect();
         unsafe {
@@ -6856,7 +7414,7 @@ impl MapHandle {
             })
         }?;
         generated_list(py, &out_points, |element| {
-            generated_copy_mln_screen_point(py, element)
+            generated_copy_mln_projected_point(py, element)
         })
     }
     #[pyo3(signature = (geometry, options=None))]
@@ -7208,6 +7766,68 @@ impl MapHandle {
         let handle = self.input();
         unsafe { call.status(|diagnostic| sys::mln_map_service_driver_work(handle, diagnostic)) }?;
         Ok(py.None())
+    }
+    #[pyo3(signature = (image_id, width, height, options=None))]
+    fn set_dynamic_style_image(
+        &self,
+        py: Python<'_>,
+        image_id: &Bound<'_, PyAny>,
+        width: u32,
+        height: u32,
+        options: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let image_id_value = storage.buffer(image_id.clone(), true)?;
+        let options = options.unwrap_or_else(|| py.None().into_bound(py));
+        let options_value = generated_maybe(&options, |options| {
+            generated_input_mln_style_image_options(&options, storage)
+        })?;
+        let handle = self.input();
+        unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_set_dynamic_style_image(
+                    handle,
+                    image_id_value,
+                    width,
+                    height,
+                    generated_pointer(&options_value),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
+    #[pyo3(signature = (image_id, width, height, options=None))]
+    fn _discard_set_dynamic_style_image(
+        &self,
+        py: Python<'_>,
+        image_id: &Bound<'_, PyAny>,
+        width: u32,
+        height: u32,
+        options: Option<Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let image_id_value = storage.buffer(image_id.clone(), true)?;
+        let options = options.unwrap_or_else(|| py.None().into_bound(py));
+        let options_value = generated_maybe(&options, |options| {
+            generated_input_mln_style_image_options(&options, storage)
+        })?;
+        let handle = self.input();
+        unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_set_dynamic_style_image(
+                    handle,
+                    image_id_value,
+                    width,
+                    height,
+                    generated_pointer(&options_value),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
     }
     #[pyo3(signature = (selector, input_state))]
     fn set_feature_state(
@@ -7731,6 +8351,66 @@ impl MapHandle {
         self.state().retain_callback_roots(callback_roots);
         Ok(future)
     }
+    #[pyo3(signature = (frame, regions))]
+    fn update_dynamic_images(
+        &self,
+        py: Python<'_>,
+        frame: &Bound<'_, PyAny>,
+        regions: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let frame_value = generated_input_mln_gpu_image_frame(&frame.clone(), storage)?;
+        let regions_values = generated_items(regions, |item| {
+            generated_input_mln_dynamic_image_region(&item, storage)
+        })?;
+        let handle = self.input();
+        let future = unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_update_dynamic_images(
+                    handle,
+                    &frame_value,
+                    regions_values.as_ptr(),
+                    regions_values.len(),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }?;
+        let callback_roots = call.accept_callbacks();
+        self.state().retain_callback_roots(callback_roots);
+        Ok(future)
+    }
+    #[pyo3(signature = (frame, regions))]
+    fn _discard_update_dynamic_images(
+        &self,
+        py: Python<'_>,
+        frame: &Bound<'_, PyAny>,
+        regions: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let frame_value = generated_input_mln_gpu_image_frame(&frame.clone(), storage)?;
+        let regions_values = generated_items(regions, |item| {
+            generated_input_mln_dynamic_image_region(&item, storage)
+        })?;
+        let handle = self.input();
+        let future = unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_update_dynamic_images(
+                    handle,
+                    &frame_value,
+                    regions_values.as_ptr(),
+                    regions_values.len(),
+                    completion,
+                    diagnostic,
+                )
+            })
+        }?;
+        let callback_roots = call.accept_callbacks();
+        self.state().retain_callback_roots(callback_roots);
+        Ok(future)
+    }
     #[pyo3(signature = (source_id, options))]
     fn update_image_source(
         &self,
@@ -7773,6 +8453,54 @@ impl MapHandle {
                     handle,
                     source_id_value,
                     &options_value,
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
+    #[pyo3(signature = (image_id, image))]
+    fn update_style_image(
+        &self,
+        py: Python<'_>,
+        image_id: &Bound<'_, PyAny>,
+        image: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let image_id_value = storage.buffer(image_id.clone(), true)?;
+        let image_value = generated_input_mln_premultiplied_rgba8_image(&image.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_update_style_image(
+                    handle,
+                    image_id_value,
+                    &image_value,
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
+    #[pyo3(signature = (image_id, image))]
+    fn _discard_update_style_image(
+        &self,
+        py: Python<'_>,
+        image_id: &Bound<'_, PyAny>,
+        image: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let image_id_value = storage.buffer(image_id.clone(), true)?;
+        let image_value = generated_input_mln_premultiplied_rgba8_image(&image.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_update_style_image(
+                    handle,
+                    image_id_value,
+                    &image_value,
                     completion,
                     diagnostic,
                 )
@@ -8653,6 +9381,18 @@ generated_owner!(
     Some(generated_dispose_mln_gpu_device)
 );
 generated_owner!(
+    GpuTextureHandle,
+    "_GpuTextureHandle",
+    mln_gpu_texture,
+    Some(generated_dispose_mln_gpu_texture),
+    |py, owner| GeneratedReadScope::with_native::<sys::mln_gpu_texture>(
+        py,
+        Arc::clone(&owner.state),
+        sys::mln_gpu_texture_view_begin,
+        sys::mln_gpu_texture_view_end
+    )
+);
+generated_owner!(
     MapHandle,
     "_MapHandle",
     mln_map,
@@ -8816,6 +9556,7 @@ fn register_generated_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<AcquiredFrameHandle>()?;
     module.add_class::<GestureRecognizerHandle>()?;
     module.add_class::<GpuDeviceHandle>()?;
+    module.add_class::<GpuTextureHandle>()?;
     module.add_class::<MapHandle>()?;
     module.add_class::<RegistryHandle>()?;
     module.add_class::<RegistryBuilderHandle>()?;

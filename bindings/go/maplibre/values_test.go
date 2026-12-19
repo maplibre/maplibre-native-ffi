@@ -144,12 +144,16 @@ func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
 func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	f := newFixture(t)
 	coordinates := []LatLng{{Latitude: 0, Longitude: 0}, {Latitude: 10, Longitude: 20}, {Latitude: -12, Longitude: -30}}
-	points, err := f.m.PixelsForLatLngs(nil, coordinates)
+	projected, err := f.m.PixelsForLatLngs(nil, coordinates)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(points) != len(coordinates) {
-		t.Fatalf("got %d points", len(points))
+	if len(projected) != len(coordinates) {
+		t.Fatalf("got %d points", len(projected))
+	}
+	points := make([]ScreenPoint, len(projected))
+	for index, value := range projected {
+		points[index] = value.Point
 	}
 	wrapped, err := f.m.LatLngsForPixels(nil, points, true)
 	if err != nil {
@@ -161,7 +165,7 @@ func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 	}
 	for index, coordinate := range coordinates {
 		singlePoint, err := f.m.PixelsForLatLngs(nil, []LatLng{coordinate})
-		if err != nil || len(singlePoint) != 1 || singlePoint[0] != points[index] {
+		if err != nil || len(singlePoint) != 1 || singlePoint[0] != projected[index] {
 			t.Fatalf("point %d: %+v, %v", index, singlePoint, err)
 		}
 		single, err := f.m.LatLngsForPixels(nil, []ScreenPoint{points[index]}, true)

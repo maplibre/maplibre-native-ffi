@@ -59,6 +59,9 @@ internal actual object UpcallStubs {
   actual val wakeCallback: Long
     get() = upcallFunction("mln_wake_callback")
 
+  actual val gpuImageReleaseCallback: Long
+    get() = upcallFunction("mln_gpu_image_release_callback")
+
   actual val cameraTransitionHandlerCallback: Long
     get() = upcallFunction("mln_camera_transition_end_callback")
 }

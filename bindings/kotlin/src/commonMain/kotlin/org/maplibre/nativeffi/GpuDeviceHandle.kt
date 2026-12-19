@@ -64,6 +64,44 @@ private constructor(
     }
 
   /**
+   * Allocates a writable premultiplied RGBA8 2D GPU texture on `device` (with row zero at the top)
+   * for publishing dynamic style images and image sources via `MapHandle.updateDynamicImages()`.
+   *
+   * When publishing an `GpuTextureHandle` via `GpuImageFrameData.Texture`, leave the texture in
+   * `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and `D3D12_RESOURCE_STATE_COMMON` on D3D12.
+   *
+   * See `mln_gpu_texture_create` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `device` is invalid, `width` or `height` is zero or exceeds
+   *   device limits, or `options` is invalid.
+   * - `Status.UNSUPPORTED` when `device` does not support the requested `export_mode`.
+   * - `Status.NATIVE_ERROR` when the graphics driver refuses the allocation.
+   */
+  @JvmName("gpuTextureCreate")
+  public fun gpuTextureCreate(
+    width: UInt,
+    height: UInt,
+    options: GpuTextureOptions? = null,
+  ): GpuTextureHandle =
+    nativeCall(this, binding) {
+      val out = allocate(8, w(8, 8, 4))
+      check(
+        C.mln_gpu_texture_create(
+          handle,
+          width.toInt(),
+          height.toInt(),
+          options?.let { writeGpuTextureOptions(it) } ?: 0L,
+          out,
+          diagnostic,
+        ),
+      )
+      adopt(out, GeneratedOwnerDisposal::gpuTexture) { GpuTextureHandle.wrap(it) }
+    }
+
+  /**
    * Retires a handle of any kind.
    *
    * For orderly teardown of a map or runtime, use its release function and wait for its completion.

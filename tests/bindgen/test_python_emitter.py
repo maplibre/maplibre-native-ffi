@@ -376,3 +376,27 @@ mln_status mln_set_level(int32_t state, int32_t status, mln_diagnostic *out_diag
         self.assertTrue(issubclass(owners.QueryHandle, generated.NativeHandleMixin))
         with self.assertRaises(TypeError):
             owners.QueryHandle()
+
+    def test_input_only_union_with_handle_variant_omits_from_native(self):
+        api = self.parse(
+            """
+typedef uint64_t mln_tex BIND("kind=handle;dispose=mln_tex_dispose");
+mln_status mln_tex_dispose(mln_tex texture, mln_diagnostic *out_diagnostic);
+typedef struct mln_tex_frame { mln_tex texture; } mln_tex_frame;
+typedef enum mln_frame_kind : uint32_t { MLN_FRAME_TEX = 1 } mln_frame_kind;
+typedef union mln_frame_data {
+  mln_tex_frame tex BIND("variant=MLN_FRAME_TEX");
+} mln_frame_data;
+typedef struct mln_frame {
+  mln_frame_kind kind;
+  mln_frame_data data BIND("tag=kind");
+} mln_frame;
+mln_status mln_map_publish(mln_map map, const mln_frame *frame, mln_diagnostic *out_diagnostic);
+""",
+            groups=("standard_types",),
+        )
+        self.assertEqual(python.lower(api).unsupported, {})
+        values = self.materialize(api).values
+        self.assertFalse(hasattr(values.Frame, "_from_native"))
+        self.assertFalse(hasattr(values.FrameTexVariant, "_from_native"))
+        self.assertFalse(hasattr(values.TexFrame, "_from_native"))

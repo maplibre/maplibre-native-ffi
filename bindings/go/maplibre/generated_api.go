@@ -421,6 +421,32 @@ func (value DepthStencilFormatFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "DepthStencilFormatFlagDepth24Stencil8"}, {2, "DepthStencilFormatFlagDepth32FloatStencil8"}})
 }
 
+// DynamicImageTargetKind corresponds to mln_dynamic_image_target_kind. Whether
+// a region of an GPUImageFrame updates a dynamic style image or an empty image
+// source.
+//
+// See mln_dynamic_image_target_kind in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type DynamicImageTargetKind uint32
+
+const (
+	// A dynamic style image registered with MapHandle.SetDynamicStyleImage().
+	DynamicImageTargetKindStyleImage DynamicImageTargetKind = DynamicImageTargetKind(C.MLN_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE)
+	// An empty image source (one with no url or static image), updated in place
+	// without reloading the source.
+	DynamicImageTargetKindImageSource DynamicImageTargetKind = DynamicImageTargetKind(C.MLN_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE)
+)
+
+func (value DynamicImageTargetKind) String() string {
+	switch value {
+	case 1:
+		return "DynamicImageTargetKindStyleImage"
+	case 2:
+		return "DynamicImageTargetKindImageSource"
+	}
+	return fmt.Sprintf("DynamicImageTargetKind(%d)", value)
+}
+
 // FrameDemandFlag corresponds to mln_frame_demand_flag. How a frame demand
 // behaves.
 //
@@ -777,6 +803,55 @@ func (value GPUSyncKindFlag) Has(flags GPUSyncKindFlag) bool { return value&flag
 
 func (value GPUSyncKindFlag) String() string {
 	return bindingFlagString(uint64(value), []bindingFlag{{1, "GPUSyncKindFlagCPUComplete"}, {2, "GPUSyncKindFlagOpenGLFence"}, {4, "GPUSyncKindFlagQueueOrder"}, {8, "GPUSyncKindFlagVulkanTimelineSemaphore"}, {16, "GPUSyncKindFlagSyncFd"}, {32, "GPUSyncKindFlagMetalSharedEvent"}, {64, "GPUSyncKindFlagD3d12Fence"}})
+}
+
+// GPUTextureKind corresponds to mln_gpu_texture_kind. The native or exported
+// backing that GPUTextureHandle.WithInfo() reports.
+//
+// See mln_gpu_texture_kind in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureKind uint32
+
+const (
+	GPUTextureKindMetal                 GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_METAL)
+	GPUTextureKindVulkan                GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_VULKAN)
+	GPUTextureKindD3d12                 GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_D3D12)
+	GPUTextureKindOpenGL                GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_OPEN_GL)
+	GPUTextureKindWebGL                 GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_WEB_GL)
+	GPUTextureKindWebGPU                GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_WEB_GPU)
+	GPUTextureKindIoSurface             GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_IO_SURFACE)
+	GPUTextureKindAndroidHardwareBuffer GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER)
+	GPUTextureKindDmaBuf                GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_DMA_BUF)
+	GPUTextureKindOpaqueFd              GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_OPAQUE_FD)
+	GPUTextureKindDxgiSharedTexture     GPUTextureKind = GPUTextureKind(C.MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE)
+)
+
+func (value GPUTextureKind) String() string {
+	switch value {
+	case 1:
+		return "GPUTextureKindMetal"
+	case 2:
+		return "GPUTextureKindVulkan"
+	case 3:
+		return "GPUTextureKindD3d12"
+	case 4:
+		return "GPUTextureKindOpenGL"
+	case 5:
+		return "GPUTextureKindWebGL"
+	case 6:
+		return "GPUTextureKindWebGPU"
+	case 7:
+		return "GPUTextureKindIoSurface"
+	case 8:
+		return "GPUTextureKindAndroidHardwareBuffer"
+	case 9:
+		return "GPUTextureKindDmaBuf"
+	case 10:
+		return "GPUTextureKindOpaqueFd"
+	case 11:
+		return "GPUTextureKindDxgiSharedTexture"
+	}
+	return fmt.Sprintf("GPUTextureKind(%d)", value)
 }
 
 // LogEvent corresponds to mln_log_event. The part of the library that logged a
@@ -2641,6 +2716,13 @@ func (GPUDeviceDescriptorWebGLVariant) bindingTag() uint32 {
 }
 func (GPUDeviceDescriptorWebGLVariant) isGPUDeviceDescriptor() {}
 
+type GPUDeviceDescriptorWebGPUVariant struct{ Value WebGPUDeviceDescriptor }
+
+func (GPUDeviceDescriptorWebGPUVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_DEVICE_KIND_WEB_GPU)
+}
+func (GPUDeviceDescriptorWebGPUVariant) isGPUDeviceDescriptor() {}
+
 // GPUDeviceNativeContext corresponds to mln_gpu_device_native_context. The
 // native objects of a GPU device, as GPUDeviceHandle.NativeContext() reports
 // them: one kind of device, and its objects.
@@ -2675,6 +2757,212 @@ func (GPUDeviceNativeContextD3d12Variant) bindingTag() uint32 {
 	return uint32(C.MLN_GPU_DEVICE_KIND_D3D12)
 }
 func (GPUDeviceNativeContextD3d12Variant) isGPUDeviceNativeContext() {}
+
+// GPUImageFrameData corresponds to mln_gpu_image_frame_data. The texture of
+// each kind that MapHandle.UpdateDynamicImages() accepts.
+//
+// See mln_gpu_image_frame_data in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type GPUImageFrameData interface {
+	bindingTag() uint32
+	isGPUImageFrameData()
+}
+
+type GPUImageFrameDataTextureVariant struct{ Value GPUTextureImageFrame }
+
+func (GPUImageFrameDataTextureVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_TEXTURE)
+}
+func (GPUImageFrameDataTextureVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataMetalVariant struct{ Value MetalImageFrame }
+
+func (GPUImageFrameDataMetalVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_METAL)
+}
+func (GPUImageFrameDataMetalVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataVulkanVariant struct{ Value VulkanImageFrame }
+
+func (GPUImageFrameDataVulkanVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_VULKAN)
+}
+func (GPUImageFrameDataVulkanVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataD3d12Variant struct{ Value D3d12ImageFrame }
+
+func (GPUImageFrameDataD3d12Variant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_D3D12)
+}
+func (GPUImageFrameDataD3d12Variant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataOpenGLVariant struct{ Value OpenGLImageFrame }
+
+func (GPUImageFrameDataOpenGLVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL)
+}
+func (GPUImageFrameDataOpenGLVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataWebGLVariant struct{ Value WebGLImageFrame }
+
+func (GPUImageFrameDataWebGLVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_WEB_GL)
+}
+func (GPUImageFrameDataWebGLVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataWebGPUVariant struct{ Value WebGPUImageFrame }
+
+func (GPUImageFrameDataWebGPUVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU)
+}
+func (GPUImageFrameDataWebGPUVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataAndroidHardwareBufferVariant struct {
+	Value AndroidHardwareBufferImageFrame
+}
+
+func (GPUImageFrameDataAndroidHardwareBufferVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER)
+}
+func (GPUImageFrameDataAndroidHardwareBufferVariant) isGPUImageFrameData() {}
+
+type GPUImageFrameDataIoSurfaceVariant struct{ Value IoSurfaceImageFrame }
+
+func (GPUImageFrameDataIoSurfaceVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE)
+}
+func (GPUImageFrameDataIoSurfaceVariant) isGPUImageFrameData() {}
+
+// GPUTextureInfo corresponds to mln_gpu_texture_info. Native or exported
+// backing of an GPUTextureHandle, from GPUTextureHandle.WithInfo().
+//
+// See mln_gpu_texture_info in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureInfo interface {
+	bindingTag() uint32
+	isGPUTextureInfo()
+}
+
+func (UnknownVariant) isGPUTextureInfo() {}
+
+type GPUTextureInfoMetalVariant struct{ Value MetalGPUTexture }
+
+func (GPUTextureInfoMetalVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_METAL) }
+func (GPUTextureInfoMetalVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoVulkanVariant struct{ Value VulkanGPUTexture }
+
+func (GPUTextureInfoVulkanVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_VULKAN) }
+func (GPUTextureInfoVulkanVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoD3d12Variant struct{ Value D3d12GPUTexture }
+
+func (GPUTextureInfoD3d12Variant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_D3D12) }
+func (GPUTextureInfoD3d12Variant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoOpenGLVariant struct{ Value OpenGLGPUTexture }
+
+func (GPUTextureInfoOpenGLVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_OPEN_GL) }
+func (GPUTextureInfoOpenGLVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoWebGLVariant struct{ Value WebGLGPUTexture }
+
+func (GPUTextureInfoWebGLVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_WEB_GL) }
+func (GPUTextureInfoWebGLVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoWebGPUVariant struct{ Value WebGPUGPUTexture }
+
+func (GPUTextureInfoWebGPUVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_WEB_GPU) }
+func (GPUTextureInfoWebGPUVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoIoSurfaceVariant struct{ Value IoSurfaceFrame }
+
+func (GPUTextureInfoIoSurfaceVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_KIND_IO_SURFACE)
+}
+func (GPUTextureInfoIoSurfaceVariant) isGPUTextureInfo() {}
+
+type GPUTextureInfoAndroidHardwareBufferVariant struct{ Value AndroidHardwareBufferFrame }
+
+func (GPUTextureInfoAndroidHardwareBufferVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER)
+}
+func (GPUTextureInfoAndroidHardwareBufferVariant) isGPUTextureInfo() {}
+
+type GPUTextureInfoDmaBufVariant struct{ Value DmaBufFrame }
+
+func (GPUTextureInfoDmaBufVariant) bindingTag() uint32 { return uint32(C.MLN_GPU_TEXTURE_KIND_DMA_BUF) }
+func (GPUTextureInfoDmaBufVariant) isGPUTextureInfo()  {}
+
+type GPUTextureInfoOpaqueFdVariant struct{ Value OpaqueFdGPUTexture }
+
+func (GPUTextureInfoOpaqueFdVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_KIND_OPAQUE_FD)
+}
+func (GPUTextureInfoOpaqueFdVariant) isGPUTextureInfo() {}
+
+type GPUTextureInfoDxgiSharedTextureVariant struct{ Value DxgiSharedTextureFrame }
+
+func (GPUTextureInfoDxgiSharedTextureVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE)
+}
+func (GPUTextureInfoDxgiSharedTextureVariant) isGPUTextureInfo() {}
+
+// GPUTextureExport corresponds to mln_gpu_texture_export. Cross-API sharing
+// configuration for GPUDeviceHandle.GPUTextureCreate().
+//
+// See mln_gpu_texture_export in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureExport interface {
+	bindingTag() uint32
+	isGPUTextureExport()
+}
+
+type GPUTextureExportAndroidHardwareBufferVariant struct {
+	Value GPUTextureAndroidHardwareBufferExport
+}
+
+func (GPUTextureExportAndroidHardwareBufferVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER)
+}
+func (GPUTextureExportAndroidHardwareBufferVariant) isGPUTextureExport() {}
+
+type GPUTextureExportDmaBufVariant struct{ Value GPUTextureDmaBufExport }
+
+func (GPUTextureExportDmaBufVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF)
+}
+func (GPUTextureExportDmaBufVariant) isGPUTextureExport() {}
+
+// GPUTextureExportNoneVariant corresponds to MLN_GPU_TEXTURE_EXPORT_KIND_NONE.
+// No cross-API export; use the device's own API.
+type GPUTextureExportNoneVariant struct{}
+
+func (GPUTextureExportNoneVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_NONE)
+}
+func (GPUTextureExportNoneVariant) isGPUTextureExport() {}
+
+type GPUTextureExportIoSurfaceVariant struct{}
+
+func (GPUTextureExportIoSurfaceVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE)
+}
+func (GPUTextureExportIoSurfaceVariant) isGPUTextureExport() {}
+
+type GPUTextureExportOpaqueFdVariant struct{}
+
+func (GPUTextureExportOpaqueFdVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD)
+}
+func (GPUTextureExportOpaqueFdVariant) isGPUTextureExport() {}
+
+type GPUTextureExportDxgiSharedHandleVariant struct{}
+
+func (GPUTextureExportDxgiSharedHandleVariant) bindingTag() uint32 {
+	return uint32(C.MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE)
+}
+func (GPUTextureExportDxgiSharedHandleVariant) isGPUTextureExport() {}
 
 // JSONDocument corresponds to mln_json_document. A JSON document, such as a
 // style or GeoJSON data: a URL to load it from, or its text.
@@ -3311,6 +3599,24 @@ func copyAndroidHardwareBufferFrame(raw C.mln_android_hardware_buffer_frame) And
 	var result AndroidHardwareBufferFrame
 	result.Buffer = uintptr(unsafe.Pointer(raw.buffer))
 	return result
+}
+
+// AndroidHardwareBufferImageFrame corresponds to
+// mln_android_hardware_buffer_image_frame. A premultiplied RGBA8888 Android
+// AHardwareBuffer* with GPU-sampled usage and row zero at the top, consumable
+// on both Vulkan and OpenGL ES without requiring a shared GPUDeviceHandle.
+//
+// See mln_android_hardware_buffer_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type AndroidHardwareBufferImageFrame struct {
+	// The AHardwareBuffer*, retained by the library for the frame's life.
+	Buffer uintptr
+}
+
+func nativeAndroidHardwareBufferImageFrame(input AndroidHardwareBufferImageFrame, arena *bindingArena) C.mln_android_hardware_buffer_image_frame {
+	raw := C.mln_android_hardware_buffer_image_frame{}
+	raw.buffer = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Buffer)))
+	return raw
 }
 
 // AndroidWindowTarget corresponds to mln_android_window_target. An Android
@@ -4278,6 +4584,36 @@ func nativeClusterLeafPage(input ClusterLeafPage, arena *bindingArena) C.mln_clu
 	return raw
 }
 
+// Color corresponds to mln_color. A straight (non-premultiplied) sRGB color.
+// Each channel is finite and in [0, 1]. Zeroed is transparent.
+//
+// See mln_color in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
+type Color struct {
+	R float32
+	G float32
+	B float32
+	A float32
+}
+
+func copyColor(raw C.mln_color) Color {
+	var result Color
+	result.R = float32(raw.r)
+	result.G = float32(raw.g)
+	result.B = float32(raw.b)
+	result.A = float32(raw.a)
+	return result
+}
+
+func nativeColor(input Color, arena *bindingArena) C.mln_color {
+	raw := C.mln_color{}
+	raw.r = C.float(input.R)
+	raw.g = C.float(input.G)
+	raw.b = C.float(input.B)
+	raw.a = C.float(input.A)
+	return raw
+}
+
 // CrsBounds corresponds to mln_crs_bounds. An axis-aligned rectangle in CRS
 // coordinates (min.x < max.x, min.y < max.y, with y growing north/up).
 //
@@ -4438,6 +4774,49 @@ func nativeD3d12DeviceDescriptor(input D3d12DeviceDescriptor, arena *bindingAren
 	return raw
 }
 
+// D3d12GPUTexture corresponds to mln_d3d12_gpu_texture. A D3D12 ID3D12Resource
+// backing an GPUTextureHandle.
+//
+// See mln_d3d12_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type D3d12GPUTexture struct {
+	// The ID3D12Resource (DXGI_FORMAT_R8G8B8A8_UNORM).
+	Resource uintptr
+	// The DXGI_FORMAT (DXGI_FORMAT_R8G8B8A8_UNORM).
+	Format uint32
+	// The D3D12_RESOURCE_STATES at creation (D3D12_RESOURCE_STATE_COMMON).
+	InitialState uint32
+}
+
+func copyD3d12GPUTexture(raw C.mln_d3d12_gpu_texture) D3d12GPUTexture {
+	var result D3d12GPUTexture
+	result.Resource = uintptr(unsafe.Pointer(raw.resource))
+	result.Format = uint32(raw.format)
+	result.InitialState = uint32(raw.initial_state)
+	return result
+}
+
+// D3d12ImageFrame corresponds to mln_d3d12_image_frame. A premultiplied 2D
+// DXGI_FORMAT_R8G8B8A8_UNORM D3D12 ID3D12Resource on the map's device with row
+// zero at the top.
+//
+// See mln_d3d12_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type D3d12ImageFrame struct {
+	// The ID3D12Resource.
+	Resource uintptr
+	// The literal D3D12_RESOURCE_STATES that resource is in on entry and returns to
+	// after copy (0 is D3D12_RESOURCE_STATE_COMMON).
+	State uint32
+}
+
+func nativeD3d12ImageFrame(input D3d12ImageFrame, arena *bindingArena) C.mln_d3d12_image_frame {
+	raw := C.mln_d3d12_image_frame{}
+	raw.resource = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Resource)))
+	raw.state = C.uint32_t(input.State)
+	return raw
+}
+
 // D3d12TextureFrame corresponds to mln_d3d12_texture_frame. The D3D12 texture
 // of an acquired frame: a borrowed ring's, or an exported ring's on a D3D12
 // device, which is the resource whose memory the ring shares.
@@ -4579,6 +4958,34 @@ func copyDxgiSharedTextureFrame(raw C.mln_dxgi_shared_texture_frame) DxgiSharedT
 	result.Format = uint32(raw.format)
 	result.Handle = uintptr(unsafe.Pointer(raw.handle))
 	return result
+}
+
+// DynamicImageRegion corresponds to mln_dynamic_image_region. One target and
+// source rectangle inside an GPUImageFrame.
+//
+// See mln_dynamic_image_region in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type DynamicImageRegion struct {
+	Kind DynamicImageTargetKind
+	// The style image ID or image source ID.
+	ID string
+	// The rectangle's left edge, in pixels from the texture's left.
+	X uint32
+	// The rectangle's top edge, in pixels from the texture's top row.
+	Y      uint32
+	Width  uint32
+	Height uint32
+}
+
+func nativeDynamicImageRegion(input DynamicImageRegion, arena *bindingArena) C.mln_dynamic_image_region {
+	raw := C.mln_dynamic_image_region{}
+	raw.kind = C.mln_dynamic_image_target_kind(input.Kind)
+	raw.id = C.mln_buffer_view{data: arena.bytes([]byte(input.ID)), size: C.size_t(len(input.ID))}
+	raw.x = C.uint32_t(input.X)
+	raw.y = C.uint32_t(input.Y)
+	raw.width = C.uint32_t(input.Width)
+	raw.height = C.uint32_t(input.Height)
+	return raw
 }
 
 // EdgeInsets corresponds to mln_edge_insets. Distances in logical pixels from
@@ -5883,6 +6290,8 @@ func nativeGPUDeviceDescriptor(input GPUDeviceDescriptor, arena *bindingArena) C
 		bindingUnionStore(raw.data[:], nativeEGLContextDescriptor(variant.Value, arena))
 	case GPUDeviceDescriptorWebGLVariant:
 		bindingUnionStore(raw.data[:], nativeWebGLContextDescriptor(variant.Value, arena))
+	case GPUDeviceDescriptorWebGPUVariant:
+		bindingUnionStore(raw.data[:], nativeWebGPUDeviceDescriptor(variant.Value, arena))
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -5963,6 +6372,105 @@ func nativeGPUDeviceOptions(input GPUDeviceOptions, arena *bindingArena) C.mln_g
 	return raw
 }
 
+// GPUImageFrame corresponds to mln_gpu_image_frame. A GPU texture holding
+// frames for one or more dynamic style images and/or image sources, for
+// MapHandle.UpdateDynamicImages().
+//
+// See mln_gpu_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type GPUImageFrame struct {
+	Data GPUImageFrameData
+	// Synchronization the renderer waits on before copying from the texture. Zero
+	// (GPUSyncKindCPUComplete) or GPUSyncKindQueueOrder needs no wait object.
+	// Unlike AcquiredFrameHandle.Release(), the library never consumes ready_sync
+	// objects: it duplicates GPUSyncKindSyncFd descriptors during this call, and
+	// the caller keeps any other wait object (such as GPUSyncKindOpenGLFence or
+	// timeline semaphore) alive until on_release runs.
+	ReadySync GPUSync
+	// Optional callback invoked once no renderer can read any of the regions again,
+	// including when frames are skipped, superseded, rejected asynchronously, or
+	// cleared on style reload, target detach, or device loss.
+	OnRelease GPUImageRelease
+}
+
+func nativeGPUImageFrame(input GPUImageFrame, arena *bindingArena) C.mln_gpu_image_frame {
+	raw := C.mln_gpu_image_frame{}
+	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	if input.Data == nil {
+		arena.fail("missing union variant")
+	}
+	raw.kind = C.mln_gpu_image_frame_kind(input.Data.bindingTag())
+	switch variant := input.Data.(type) {
+	case GPUImageFrameDataTextureVariant:
+		bindingUnionStore(raw.data[:], nativeGPUTextureImageFrame(variant.Value, arena))
+	case GPUImageFrameDataMetalVariant:
+		bindingUnionStore(raw.data[:], nativeMetalImageFrame(variant.Value, arena))
+	case GPUImageFrameDataVulkanVariant:
+		bindingUnionStore(raw.data[:], nativeVulkanImageFrame(variant.Value, arena))
+	case GPUImageFrameDataD3d12Variant:
+		bindingUnionStore(raw.data[:], nativeD3d12ImageFrame(variant.Value, arena))
+	case GPUImageFrameDataOpenGLVariant:
+		bindingUnionStore(raw.data[:], nativeOpenGLImageFrame(variant.Value, arena))
+	case GPUImageFrameDataWebGLVariant:
+		bindingUnionStore(raw.data[:], nativeWebGLImageFrame(variant.Value, arena))
+	case GPUImageFrameDataWebGPUVariant:
+		bindingUnionStore(raw.data[:], nativeWebGPUImageFrame(variant.Value, arena))
+	case GPUImageFrameDataAndroidHardwareBufferVariant:
+		bindingUnionStore(raw.data[:], nativeAndroidHardwareBufferImageFrame(variant.Value, arena))
+	case GPUImageFrameDataIoSurfaceVariant:
+		bindingUnionStore(raw.data[:], nativeIoSurfaceImageFrame(variant.Value, arena))
+	default:
+		arena.fail("unknown input union variant")
+	}
+	raw.ready_sync = nativeGPUSync(input.ReadySync, arena)
+	raw.on_release = nativeGPUImageRelease(input.OnRelease, arena)
+	return raw
+}
+
+// GPUImageRelease corresponds to mln_gpu_image_release. Optional callback
+// registration invoked when a published GPU texture is free.
+//
+// Without a queue, runs on a library or GPU completion thread, or on your own
+// thread during teardown. Return quickly and don't block.
+//
+// See mln_gpu_image_release in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type GPUImageRelease struct {
+	// Null when the host does not need a CPU release callback.
+	Callback func()
+	native   *bindingNativeRegistration
+}
+
+// NewNativeGPUImageRelease returns a GPUImageRelease from C values that native
+// code in the host supplies: callback, userData, and releaseUserData are the
+// members of the C struct that GPUImageRelease presents, which the binding
+// copies unchanged. The first call that carries the GPUImageRelease consumes
+// it. Native code releases userData if it accepts the call, and otherwise the
+// binding calls releaseUserData. A later call returns StatusInvalidState.
+func NewNativeGPUImageRelease(callback, userData, releaseUserData uintptr) GPUImageRelease {
+	return GPUImageRelease{native: bindingNewNativeRegistration(userData, releaseUserData, callback)}
+}
+
+func nativeGPUImageRelease(input GPUImageRelease, arena *bindingArena) C.mln_gpu_image_release {
+	raw := C.mln_gpu_image_release{}
+	if input.native != nil {
+		registration := arena.native(input.native)
+		if input.Callback != nil {
+			arena.fail("GPUImageRelease carries both a native registration and a func")
+		}
+		raw.callback = C.mln_gpu_image_release_callback(C.binding_address(C.uintptr_t(registration.callbacks[0])))
+		raw.user_data = C.binding_address(C.uintptr_t(registration.userData))
+		raw.release_user_data = C.mln_user_data_release(C.binding_address(C.uintptr_t(registration.release)))
+	} else if input.Callback != nil {
+		raw.user_data = arena.register(input)
+		raw.release_user_data = C.mln_user_data_release(C.binding_release)
+		if input.Callback != nil {
+			raw.callback = C.mln_gpu_image_release_callback(C.binding_mln_gpu_image_release_callback)
+		}
+	}
+	return raw
+}
+
 // GPUSync corresponds to mln_gpu_sync. A point in GPU work that the other side
 // waits for before using a texture.
 //
@@ -5989,6 +6497,128 @@ func nativeGPUSync(input GPUSync, arena *bindingArena) C.mln_gpu_sync {
 	raw.kind = C.mln_gpu_sync_kind(input.Kind)
 	raw.handle = C.uint64_t(input.Handle)
 	raw.value = C.uint64_t(input.Value)
+	return raw
+}
+
+// GPUTextureAndroidHardwareBufferExport corresponds to
+// mln_gpu_texture_android_hardware_buffer_export. Android hardware buffer
+// export settings for GPUDeviceHandle.GPUTextureCreate().
+//
+// See mln_gpu_texture_android_hardware_buffer_export in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureAndroidHardwareBufferExport struct {
+	// Extra AHARDWAREBUFFER_USAGE_* bits requested alongside GPU-sampled.
+	Usage uint64
+}
+
+func nativeGPUTextureAndroidHardwareBufferExport(input GPUTextureAndroidHardwareBufferExport, arena *bindingArena) C.mln_gpu_texture_android_hardware_buffer_export {
+	raw := C.mln_gpu_texture_android_hardware_buffer_export{}
+	raw.usage = C.uint64_t(input.Usage)
+	return raw
+}
+
+// GPUTextureDmaBufExport corresponds to mln_gpu_texture_dma_buf_export.
+// Linux/FreeBSD DMA-BUF export settings for GPUDeviceHandle.GPUTextureCreate().
+//
+// See mln_gpu_texture_dma_buf_export in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureDmaBufExport struct {
+	// Acceptable RGBA8 (DRM_FORMAT_ABGR8888) dmabuf modifiers, or empty to let the
+	// library pick a linear RGBA8 modifier.
+	Formats []DmaBufFormat
+}
+
+func nativeGPUTextureDmaBufExport(input GPUTextureDmaBufExport, arena *bindingArena) C.mln_gpu_texture_dma_buf_export {
+	raw := C.mln_gpu_texture_dma_buf_export{}
+	{
+		raw.formats = (*C.mln_dma_buf_format)(arena.array(len(input.Formats), unsafe.Sizeof(*raw.formats)))
+		items := unsafe.Slice(raw.formats, len(input.Formats))
+		raw.format_count = bindingCountLike(raw.format_count, len(input.Formats))
+		for i, item := range input.Formats {
+			items[i] = nativeDmaBufFormat(item, arena)
+		}
+	}
+	return raw
+}
+
+func nativeGPUTextureExport(input GPUTextureExport, arena *bindingArena) C.mln_gpu_texture_export {
+	raw := C.mln_gpu_texture_export{}
+	if input == nil {
+		arena.fail("missing union variant")
+	}
+	raw.kind = C.mln_gpu_texture_export_kind(input.bindingTag())
+	switch variant := input.(type) {
+	case GPUTextureExportAndroidHardwareBufferVariant:
+		bindingUnionStore(raw.data[:], nativeGPUTextureAndroidHardwareBufferExport(variant.Value, arena))
+	case GPUTextureExportDmaBufVariant:
+		bindingUnionStore(raw.data[:], nativeGPUTextureDmaBufExport(variant.Value, arena))
+	case GPUTextureExportNoneVariant:
+	case GPUTextureExportIoSurfaceVariant:
+	case GPUTextureExportOpaqueFdVariant:
+	case GPUTextureExportDxgiSharedHandleVariant:
+	default:
+		arena.fail("unknown input union variant")
+	}
+	return raw
+}
+
+// GPUTextureImageFrame corresponds to mln_gpu_texture_image_frame. An
+// engine-allocated GPUTextureHandle published as a dynamic frame.
+//
+// See mln_gpu_texture_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type GPUTextureImageFrame struct{ Texture *GPUTextureHandle }
+
+func nativeGPUTextureImageFrame(input GPUTextureImageFrame, arena *bindingArena) C.mln_gpu_texture_image_frame {
+	raw := C.mln_gpu_texture_image_frame{}
+	raw.texture = C.mln_gpu_texture(arena.lease(input.Texture.owner()))
+	return raw
+}
+
+func copyGPUTextureInfo(raw C.mln_gpu_texture_info) GPUTextureInfo {
+	switch raw.kind {
+	case C.MLN_GPU_TEXTURE_KIND_METAL:
+		return GPUTextureInfoMetalVariant{Value: copyMetalGPUTexture(bindingUnionLoad[C.mln_metal_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_VULKAN:
+		return GPUTextureInfoVulkanVariant{Value: copyVulkanGPUTexture(bindingUnionLoad[C.mln_vulkan_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_D3D12:
+		return GPUTextureInfoD3d12Variant{Value: copyD3d12GPUTexture(bindingUnionLoad[C.mln_d3d12_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_OPEN_GL:
+		return GPUTextureInfoOpenGLVariant{Value: copyOpenGLGPUTexture(bindingUnionLoad[C.mln_open_gl_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_WEB_GL:
+		return GPUTextureInfoWebGLVariant{Value: copyWebGLGPUTexture(bindingUnionLoad[C.mln_web_gl_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_WEB_GPU:
+		return GPUTextureInfoWebGPUVariant{Value: copyWebGPUGPUTexture(bindingUnionLoad[C.mln_web_gpu_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_IO_SURFACE:
+		return GPUTextureInfoIoSurfaceVariant{Value: copyIoSurfaceFrame(bindingUnionLoad[C.mln_io_surface_frame](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER:
+		return GPUTextureInfoAndroidHardwareBufferVariant{Value: copyAndroidHardwareBufferFrame(bindingUnionLoad[C.mln_android_hardware_buffer_frame](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_DMA_BUF:
+		return GPUTextureInfoDmaBufVariant{Value: copyDmaBufFrame(bindingUnionLoad[C.mln_dma_buf_frame](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_OPAQUE_FD:
+		return GPUTextureInfoOpaqueFdVariant{Value: copyOpaqueFdGPUTexture(bindingUnionLoad[C.mln_opaque_fd_gpu_texture](raw.data[:]))}
+	case C.MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE:
+		return GPUTextureInfoDxgiSharedTextureVariant{Value: copyDxgiSharedTextureFrame(bindingUnionLoad[C.mln_dxgi_shared_texture_frame](raw.data[:]))}
+	}
+	return UnknownVariant{Tag: uint32(raw.kind)}
+}
+
+// GPUTextureOptions corresponds to mln_gpu_texture_options. Options for
+// GPUDeviceHandle.GPUTextureCreate().
+//
+// See mln_gpu_texture_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type GPUTextureOptions struct {
+	// Cross-API sharing mode, defaulting to GPUTextureExportNoneVariant when
+	// omitted.
+	ExportMode *GPUTextureExport
+}
+
+func nativeGPUTextureOptions(input GPUTextureOptions, arena *bindingArena) C.mln_gpu_texture_options {
+	raw := C.mln_gpu_texture_options{}
+	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	raw.fields = 0
+	bindingMasked(&raw.fields, C.MLN_GPU_TEXTURE_OPTION_EXPORT, &raw.export_mode, input.ExportMode, arena, nativeGPUTextureExport)
 	return raw
 }
 
@@ -6119,6 +6749,23 @@ func copyIoSurfaceFrame(raw C.mln_io_surface_frame) IoSurfaceFrame {
 	var result IoSurfaceFrame
 	result.Surface = uintptr(unsafe.Pointer(raw.surface))
 	return result
+}
+
+// IoSurfaceImageFrame corresponds to mln_io_surface_image_frame. A
+// premultiplied RGBA8 ('RGBA') Apple IOSurfaceRef with row zero at the top,
+// imported onto the map's Metal device on copy.
+//
+// See mln_io_surface_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type IoSurfaceImageFrame struct {
+	// The IOSurfaceRef, retained by the library for the frame's life.
+	Surface uintptr
+}
+
+func nativeIoSurfaceImageFrame(input IoSurfaceImageFrame, arena *bindingArena) C.mln_io_surface_image_frame {
+	raw := C.mln_io_surface_image_frame{}
+	raw.surface = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Surface)))
+	return raw
 }
 
 func nativeJSONDocument(input JSONDocument, arena *bindingArena) C.mln_json_document {
@@ -6437,6 +7084,9 @@ type MapOptions struct {
 	Notches *CameraNotches
 	// Post-release glide rules per axis.
 	Momentum *CameraMomentum
+	// The color the frame clears to before drawing the sky and layers, such as
+	// behind the globe or past the horizon. Transparent by default.
+	ClearColor *Color
 	// Removes the area that limits the camera's center.
 	Unbounded bool
 }
@@ -6470,6 +7120,7 @@ func nativeMapOptions(input MapOptions, arena *bindingArena) C.mln_map_options {
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_DETENTS, &raw.detents, input.Detents, arena, nativeCameraDetents)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_NOTCHES, &raw.notches, input.Notches, arena, nativeCameraNotches)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeCameraMomentum)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_CLEAR_COLOR, &raw.clear_color, input.ClearColor, arena, nativeColor)
 	if input.Unbounded {
 		raw.fields |= C.MLN_MAP_OPTION_UNBOUNDED
 	}
@@ -6503,6 +7154,8 @@ type MapSnapshot struct {
 	// Where true geographic North points on screen at the camera's center, ignoring
 	// pitch perspective.
 	NorthDirection NorthDirection
+	// The color the frame clears to before drawing the sky and layers.
+	ClearColor Color
 }
 
 func copyMapSnapshot(raw C.mln_map_snapshot) MapSnapshot {
@@ -6520,6 +7173,7 @@ func copyMapSnapshot(raw C.mln_map_snapshot) MapSnapshot {
 	result.GlobeRendering = bool(raw.globe_rendering)
 	result.Transitions = copyMapTransitionSettings(raw.transitions)
 	result.NorthDirection = copyNorthDirection(raw.north_direction)
+	result.ClearColor = copyColor(raw.clear_color)
 	return result
 }
 
@@ -6723,6 +7377,38 @@ func nativeMetalDeviceDescriptor(input MetalDeviceDescriptor, arena *bindingAren
 	raw := C.mln_metal_device_descriptor{}
 	raw.device = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Device)))
 	raw.command_queue = unsafe.Pointer(C.binding_address(C.uintptr_t(input.CommandQueue)))
+	return raw
+}
+
+// MetalGPUTexture corresponds to mln_metal_gpu_texture. A Metal MTLTexture
+// backing an GPUTextureHandle.
+//
+// See mln_metal_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type MetalGPUTexture struct {
+	// The MTLTexture (MTLPixelFormatRGBA8Unorm).
+	Texture uintptr
+}
+
+func copyMetalGPUTexture(raw C.mln_metal_gpu_texture) MetalGPUTexture {
+	var result MetalGPUTexture
+	result.Texture = uintptr(unsafe.Pointer(raw.texture))
+	return result
+}
+
+// MetalImageFrame corresponds to mln_metal_image_frame. A premultiplied 2D
+// RGBA8Unorm Metal MTLTexture on the map's device.
+//
+// See mln_metal_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type MetalImageFrame struct {
+	// A copyable, single-sample 2D RGBA8Unorm MTLTexture.
+	Texture uintptr
+}
+
+func nativeMetalImageFrame(input MetalImageFrame, arena *bindingArena) C.mln_metal_image_frame {
+	raw := C.mln_metal_image_frame{}
+	raw.texture = unsafe.Pointer(C.binding_address(C.uintptr_t(input.Texture)))
 	return raw
 }
 
@@ -7179,6 +7865,28 @@ func copyOpaqueFdFrame(raw C.mln_opaque_fd_frame) OpaqueFdFrame {
 	return result
 }
 
+// OpaqueFdGPUTexture corresponds to mln_opaque_fd_gpu_texture. An opaque file
+// descriptor backing an exported GPUTextureHandle.
+//
+// See mln_opaque_fd_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type OpaqueFdGPUTexture struct {
+	Fd             int32
+	AllocationSize uint64
+	Dedicated      bool
+	// The image's VkFormat (VK_FORMAT_R8G8B8A8_UNORM).
+	Format uint32
+}
+
+func copyOpaqueFdGPUTexture(raw C.mln_opaque_fd_gpu_texture) OpaqueFdGPUTexture {
+	var result OpaqueFdGPUTexture
+	result.Fd = int32(raw.fd)
+	result.AllocationSize = uint64(raw.allocation_size)
+	result.Dedicated = bool(raw.dedicated)
+	result.Format = uint32(raw.format)
+	return result
+}
+
 // OpenGLBorrowedTexturesTarget corresponds to
 // mln_open_gl_borrowed_textures_target. A ring of your OpenGL textures to
 // render into, on an OpenGL device that WrapGPUDevice() made from your context.
@@ -7231,6 +7939,39 @@ func nativeOpenGLBorrowedTexturesTarget(input OpenGLBorrowedTexturesTarget, aren
 			items[i] = C.uint32_t(item)
 		}
 	}
+	return raw
+}
+
+// OpenGLGPUTexture corresponds to mln_open_gl_gpu_texture. An OpenGL
+// GL_TEXTURE_2D name backing an GPUTextureHandle.
+//
+// See mln_open_gl_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type OpenGLGPUTexture struct{ Texture uint32 }
+
+func copyOpenGLGPUTexture(raw C.mln_open_gl_gpu_texture) OpenGLGPUTexture {
+	var result OpenGLGPUTexture
+	result.Texture = uint32(raw.texture)
+	return result
+}
+
+// OpenGLImageFrame corresponds to mln_open_gl_image_frame. A premultiplied,
+// renderable, single-sample RGBA8 GL_TEXTURE_2D in the map's OpenGL share
+// group, with row zero at the top.
+//
+// See mln_open_gl_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type OpenGLImageFrame struct {
+	Texture uint32
+	Width   uint32
+	Height  uint32
+}
+
+func nativeOpenGLImageFrame(input OpenGLImageFrame, arena *bindingArena) C.mln_open_gl_image_frame {
+	raw := C.mln_open_gl_image_frame{}
+	raw.texture = C.uint32_t(input.Texture)
+	raw.width = C.uint32_t(input.Width)
+	raw.height = C.uint32_t(input.Height)
 	return raw
 }
 
@@ -7757,6 +8498,36 @@ func nativePremultipliedRgba8Image(input PremultipliedRgba8Image, arena *binding
 	raw.pixels = (*C.uint8_t)(arena.bytes(input.Pixels))
 	raw.byte_length = bindingCountLike(raw.byte_length, len(input.Pixels))
 	return raw
+}
+
+// ProjectedPoint corresponds to mln_projected_point. Where a coordinate lands
+// on a view's screen, as MapHandle.PixelsForLatLngs() reports it.
+//
+// The coordinate draws at point when camera_distance is positive and occluded
+// is false. point can lie outside the map's bounds.
+//
+// See mln_projected_point in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
+type ProjectedPoint struct {
+	// Where the coordinate draws. Behind the camera, where nothing draws, it is the
+	// coordinate's mirror image through the camera: seen from another screen point,
+	// the coordinate lies in the direction away from point. It can be infinite or
+	// NaN where camera_distance is zero.
+	Point ScreenPoint
+	// How far in front of the camera the coordinate lies along the camera's line of
+	// sight, over the camera's distance to its center: 1 at the center, more beyond
+	// it, and zero or less behind the camera.
+	CameraDistance float64
+	// Whether the globe hides the coordinate from the camera.
+	Occluded bool
+}
+
+func copyProjectedPoint(raw C.mln_projected_point) ProjectedPoint {
+	var result ProjectedPoint
+	result.Point = copyScreenPoint(raw.point)
+	result.CameraDistance = float64(raw.camera_distance)
+	result.Occluded = bool(raw.occluded)
+	return result
 }
 
 // ProjectionDefinition corresponds to mln_projection_definition. A style's
@@ -9141,7 +9912,7 @@ type StyleImageInfo struct {
 	Width  uint32
 	Height uint32
 	// The premultiplied RGBA pixels, in rows of width * 4 bytes, from the top row
-	// down.
+	// down. Empty when dynamic is true.
 	Pixels        []byte
 	StretchX      []ImageStretch
 	StretchY      []ImageStretch
@@ -9151,6 +9922,8 @@ type StyleImageInfo struct {
 	PixelRatio    float32
 	Sdf           bool
 	KeepUnused    bool
+	// Whether frames are published independently of style updates.
+	Dynamic bool
 }
 
 func copyStyleImageInfo(raw C.mln_style_image_info) StyleImageInfo {
@@ -9182,6 +9955,7 @@ func copyStyleImageInfo(raw C.mln_style_image_info) StyleImageInfo {
 	result.PixelRatio = float32(raw.pixel_ratio)
 	result.Sdf = bool(raw.sdf)
 	result.KeepUnused = bool(raw.keep_unused)
+	result.Dynamic = bool(raw.dynamic)
 	return result
 }
 
@@ -9676,6 +10450,57 @@ func nativeVulkanDeviceDescriptor(input VulkanDeviceDescriptor, arena *bindingAr
 	return raw
 }
 
+// VulkanGPUTexture corresponds to mln_vulkan_gpu_texture. A Vulkan VkImage
+// backing an GPUTextureHandle.
+//
+// See mln_vulkan_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type VulkanGPUTexture struct {
+	Image     uint64
+	ImageView uint64
+	// The VkFormat (VK_FORMAT_R8G8B8A8_UNORM).
+	Format uint32
+	// The image's layout immediately after creation (VK_IMAGE_LAYOUT_UNDEFINED).
+	InitialLayout uint32
+}
+
+func copyVulkanGPUTexture(raw C.mln_vulkan_gpu_texture) VulkanGPUTexture {
+	var result VulkanGPUTexture
+	result.Image = uint64(raw.image)
+	result.ImageView = uint64(raw.image_view)
+	result.Format = uint32(raw.format)
+	result.InitialLayout = uint32(raw.initial_layout)
+	return result
+}
+
+// VulkanImageFrame corresponds to mln_vulkan_image_frame. A premultiplied 2D
+// VK_FORMAT_R8G8B8A8_UNORM Vulkan VkImage on device with
+// VK_IMAGE_USAGE_TRANSFER_SRC_BIT and row zero at the top.
+//
+// See mln_vulkan_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type VulkanImageFrame struct {
+	// The Vulkan GPUDeviceHandle that owns image.
+	Device *GPUDeviceHandle
+	// The VkImage.
+	Image  uint64
+	Width  uint32
+	Height uint32
+	// The VkImageLayout that image is in on entry and returns to after copy. Must
+	// not be VK_IMAGE_LAYOUT_UNDEFINED (0).
+	Layout uint32
+}
+
+func nativeVulkanImageFrame(input VulkanImageFrame, arena *bindingArena) C.mln_vulkan_image_frame {
+	raw := C.mln_vulkan_image_frame{}
+	raw.device = C.mln_gpu_device(arena.lease(input.Device.owner()))
+	raw.image = C.mln_vulkan_non_dispatchable_handle(input.Image)
+	raw.width = C.uint32_t(input.Width)
+	raw.height = C.uint32_t(input.Height)
+	raw.layout = C.uint32_t(input.Layout)
+	return raw
+}
+
 // VulkanSurfaceTarget corresponds to mln_vulkan_surface_target. Your Vulkan
 // surface to present to.
 //
@@ -9932,6 +10757,40 @@ func nativeWebGLContextDescriptor(input WebGLContextDescriptor, arena *bindingAr
 	return raw
 }
 
+// WebGLGPUTexture corresponds to mln_web_gl_gpu_texture. A browser WebGLTexture
+// backing an GPUTextureHandle.
+//
+// See mln_web_gl_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type WebGLGPUTexture struct{ Texture uint32 }
+
+func copyWebGLGPUTexture(raw C.mln_web_gl_gpu_texture) WebGLGPUTexture {
+	var result WebGLGPUTexture
+	result.Texture = uint32(raw.texture)
+	return result
+}
+
+// WebGLImageFrame corresponds to mln_web_gl_image_frame. A premultiplied,
+// renderable, single-sample RGBA8 WebGLTexture from the map's shared WebGL2
+// context, with row zero at the top.
+//
+// See mln_web_gl_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type WebGLImageFrame struct {
+	// The WebGLTexture.
+	Texture uint32
+	Width   uint32
+	Height  uint32
+}
+
+func nativeWebGLImageFrame(input WebGLImageFrame, arena *bindingArena) C.mln_web_gl_image_frame {
+	raw := C.mln_web_gl_image_frame{}
+	raw.texture = C.mln_web_object(input.Texture)
+	raw.width = C.uint32_t(input.Width)
+	raw.height = C.uint32_t(input.Height)
+	return raw
+}
+
 // WebGLTextureFrame corresponds to mln_web_gl_texture_frame. The WebGL2 texture
 // of an acquired frame.
 //
@@ -9955,6 +10814,55 @@ func copyWebGLTextureFrame(raw C.mln_web_gl_texture_frame) WebGLTextureFrame {
 	result.Target = uint32(raw.target)
 	result.DepthTexture = uint32(raw.depth_texture)
 	return result
+}
+
+// WebGPUDeviceDescriptor corresponds to mln_web_gpu_device_descriptor. The
+// browser WebGPU device that a WebGPU device wraps.
+//
+// See mln_web_gpu_device_descriptor in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html
+type WebGPUDeviceDescriptor struct {
+	// Your GPUDevice.
+	Device uint32
+}
+
+func nativeWebGPUDeviceDescriptor(input WebGPUDeviceDescriptor, arena *bindingArena) C.mln_web_gpu_device_descriptor {
+	raw := C.mln_web_gpu_device_descriptor{}
+	raw.device = C.mln_web_object(input.Device)
+	return raw
+}
+
+// WebGPUGPUTexture corresponds to mln_web_gpu_gpu_texture. A browser WebGPU
+// GPUTexture backing an GPUTextureHandle.
+//
+// See mln_web_gpu_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+type WebGPUGPUTexture struct{ Texture uint32 }
+
+func copyWebGPUGPUTexture(raw C.mln_web_gpu_gpu_texture) WebGPUGPUTexture {
+	var result WebGPUGPUTexture
+	result.Texture = uint32(raw.texture)
+	return result
+}
+
+// WebGPUImageFrame corresponds to mln_web_gpu_image_frame. A premultiplied,
+// single-sample 2D rgba8unorm browser WebGPU GPUTexture with COPY_SRC usage on
+// device.
+//
+// See mln_web_gpu_image_frame in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type WebGPUImageFrame struct {
+	// The WebGPU GPUDeviceHandle that owns texture.
+	Device *GPUDeviceHandle
+	// The GPUTexture.
+	Texture uint32
+}
+
+func nativeWebGPUImageFrame(input WebGPUImageFrame, arena *bindingArena) C.mln_web_gpu_image_frame {
+	raw := C.mln_web_gpu_image_frame{}
+	raw.device = C.mln_gpu_device(arena.lease(input.Device.owner()))
+	raw.texture = C.mln_web_object(input.Texture)
+	return raw
 }
 
 // WGLContextDescriptor corresponds to mln_wgl_context_descriptor. Your WGL
@@ -10431,6 +11339,167 @@ func (view GPUSyncView) Handle() (uint64, error) {
 
 func (view GPUSyncView) Value() uint64 { return view.value.Value }
 
+type GPUTextureInfoView interface{ isGPUTextureInfoView() }
+
+func (UnknownVariant) isGPUTextureInfoView() {}
+
+type MetalGPUTextureView struct {
+	value MetalGPUTexture
+	scope *bindingScope
+}
+
+func (view MetalGPUTextureView) UnsafeTexture() (uintptr, error) {
+	return bindingCall(func() uintptr {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Texture
+	})
+}
+
+type GPUTextureInfoViewMetalVariant struct{ Value MetalGPUTextureView }
+
+func (GPUTextureInfoViewMetalVariant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewVulkanVariant struct{ Value VulkanGPUTexture }
+
+func (GPUTextureInfoViewVulkanVariant) isGPUTextureInfoView() {}
+
+type D3d12GPUTextureView struct {
+	value D3d12GPUTexture
+	scope *bindingScope
+}
+
+func (view D3d12GPUTextureView) UnsafeResource() (uintptr, error) {
+	return bindingCall(func() uintptr {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Resource
+	})
+}
+
+func (view D3d12GPUTextureView) Format() uint32 { return view.value.Format }
+
+func (view D3d12GPUTextureView) InitialState() uint32 { return view.value.InitialState }
+
+type GPUTextureInfoViewD3d12Variant struct{ Value D3d12GPUTextureView }
+
+func (GPUTextureInfoViewD3d12Variant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewOpenGLVariant struct{ Value OpenGLGPUTexture }
+
+func (GPUTextureInfoViewOpenGLVariant) isGPUTextureInfoView() {}
+
+type WebGLGPUTextureView struct {
+	value WebGLGPUTexture
+	scope *bindingScope
+}
+
+func (view WebGLGPUTextureView) Texture() (uint32, error) {
+	return bindingCall(func() uint32 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Texture
+	})
+}
+
+type GPUTextureInfoViewWebGLVariant struct{ Value WebGLGPUTextureView }
+
+func (GPUTextureInfoViewWebGLVariant) isGPUTextureInfoView() {}
+
+type WebGPUGPUTextureView struct {
+	value WebGPUGPUTexture
+	scope *bindingScope
+}
+
+func (view WebGPUGPUTextureView) Texture() (uint32, error) {
+	return bindingCall(func() uint32 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Texture
+	})
+}
+
+type GPUTextureInfoViewWebGPUVariant struct{ Value WebGPUGPUTextureView }
+
+func (GPUTextureInfoViewWebGPUVariant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewIoSurfaceVariant struct{ Value IoSurfaceFrameView }
+
+func (GPUTextureInfoViewIoSurfaceVariant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewAndroidHardwareBufferVariant struct {
+	Value AndroidHardwareBufferFrameView
+}
+
+func (GPUTextureInfoViewAndroidHardwareBufferVariant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewDmaBufVariant struct{ Value DmaBufFrameView }
+
+func (GPUTextureInfoViewDmaBufVariant) isGPUTextureInfoView() {}
+
+type OpaqueFdGPUTextureView struct {
+	value OpaqueFdGPUTexture
+	scope *bindingScope
+}
+
+func (view OpaqueFdGPUTextureView) Fd() (int32, error) {
+	return bindingCall(func() int32 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Fd
+	})
+}
+
+func (view OpaqueFdGPUTextureView) AllocationSize() uint64 { return view.value.AllocationSize }
+
+func (view OpaqueFdGPUTextureView) Dedicated() bool { return view.value.Dedicated }
+
+func (view OpaqueFdGPUTextureView) Format() uint32 { return view.value.Format }
+
+type GPUTextureInfoViewOpaqueFdVariant struct{ Value OpaqueFdGPUTextureView }
+
+func (GPUTextureInfoViewOpaqueFdVariant) isGPUTextureInfoView() {}
+
+type GPUTextureInfoViewDxgiSharedTextureVariant struct{ Value DxgiSharedTextureFrameView }
+
+func (GPUTextureInfoViewDxgiSharedTextureVariant) isGPUTextureInfoView() {}
+
+func wrapGPUTextureInfoView(value GPUTextureInfo, scope *bindingScope) GPUTextureInfoView {
+	switch variant := value.(type) {
+	case GPUTextureInfoMetalVariant:
+		return GPUTextureInfoViewMetalVariant{Value: MetalGPUTextureView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoVulkanVariant:
+		return GPUTextureInfoViewVulkanVariant{Value: variant.Value}
+	case GPUTextureInfoD3d12Variant:
+		return GPUTextureInfoViewD3d12Variant{Value: D3d12GPUTextureView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoOpenGLVariant:
+		return GPUTextureInfoViewOpenGLVariant{Value: variant.Value}
+	case GPUTextureInfoWebGLVariant:
+		return GPUTextureInfoViewWebGLVariant{Value: WebGLGPUTextureView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoWebGPUVariant:
+		return GPUTextureInfoViewWebGPUVariant{Value: WebGPUGPUTextureView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoIoSurfaceVariant:
+		return GPUTextureInfoViewIoSurfaceVariant{Value: IoSurfaceFrameView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoAndroidHardwareBufferVariant:
+		return GPUTextureInfoViewAndroidHardwareBufferVariant{Value: AndroidHardwareBufferFrameView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoDmaBufVariant:
+		return GPUTextureInfoViewDmaBufVariant{Value: DmaBufFrameView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoOpaqueFdVariant:
+		return GPUTextureInfoViewOpaqueFdVariant{Value: OpaqueFdGPUTextureView{value: variant.Value, scope: scope}}
+	case GPUTextureInfoDxgiSharedTextureVariant:
+		return GPUTextureInfoViewDxgiSharedTextureVariant{Value: DxgiSharedTextureFrameView{value: variant.Value, scope: scope}}
+	case UnknownVariant:
+		return variant
+	default:
+		return UnknownVariant{}
+	}
+}
+
 const (
 	// CameraAxisNotchCapacity corresponds to MLN_CAMERA_AXIS_NOTCH_CAPACITY. The
 	// most notch grids on one axis.
@@ -10597,6 +11666,44 @@ func (handle *GPUDeviceHandle) IsClosed() bool { return handle.owner().isClosed(
 // String formats the handle as GPUDeviceHandle(id=0x<hex>, closed=<true|false>).
 func (handle *GPUDeviceHandle) String() string {
 	return bindingDescribe("GPUDeviceHandle", handle.owner())
+}
+
+// GPUTextureHandle corresponds to mln_gpu_texture. A writable premultiplied
+// RGBA8 2D GPU texture allocated on an GPUDeviceHandle for dynamic style images
+// and image source frames.
+//
+// Dispose of it once you stop writing to it; any published frame keeps the
+// underlying GPU allocation alive until every renderer finishes copying from
+// it. A view that is open on the texture keeps its native objects in place
+// until it ends.
+//
+// See mln_gpu_texture in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
+type GPUTextureHandle struct{ *bindingOwner }
+
+func adoptGPUTextureHandle(raw uint64, parent any) *GPUTextureHandle {
+	owner := &GPUTextureHandle{bindingAdopt(raw, parent, "GPUTextureHandle", func(raw uint64) { C.mln_handle_dispose(C.uint64_t(raw), nil) })}
+	return owner
+}
+
+func (handle *GPUTextureHandle) owner() *bindingOwner {
+	if handle == nil {
+		return nil
+	}
+	return handle.bindingOwner
+}
+
+// ID returns the native handle value. It stays readable after the handle
+// is released.
+func (handle *GPUTextureHandle) ID() uint64 { return handle.owner().id() }
+
+// IsClosed reports whether the binding has accepted a release, dispose, or
+// discard of the handle. A nil handle is closed.
+func (handle *GPUTextureHandle) IsClosed() bool { return handle.owner().isClosed() }
+
+// String formats the handle as GPUTextureHandle(id=0x<hex>, closed=<true|false>).
+func (handle *GPUTextureHandle) String() string {
+	return bindingDescribe("GPUTextureHandle", handle.owner())
 }
 
 // MapHandle corresponds to mln_map. A map, with its style and camera.
@@ -11165,6 +12272,52 @@ func WrapGPUDevice(descriptor GPUDeviceDescriptor) (*GPUDeviceHandle, error) {
 		adopted := adoptGPUDeviceHandle(uint64(outDevice), nil)
 		arena.accept(adopted.bindingOwner)
 		return adopted
+	})
+}
+
+// GPUTextureCreate allocates a writable premultiplied RGBA8 2D GPU texture on
+// device (with row zero at the top) for publishing dynamic style images and
+// image sources via MapHandle.UpdateDynamicImages().
+//
+// When publishing an GPUTextureHandle via GPUImageFrameDataTextureVariant,
+// leave the texture in VK_IMAGE_LAYOUT_GENERAL on Vulkan and
+// D3D12_RESOURCE_STATE_COMMON on D3D12.
+//
+// See mln_gpu_texture_create in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when device is invalid, width or height is zero or
+//     exceeds device limits, or options is invalid.
+//   - StatusUnsupported when device does not support the requested export_mode.
+//   - StatusNativeError when the graphics driver refuses the allocation.
+func (receiver *GPUDeviceHandle) GPUTextureCreate(width uint32, height uint32, options *GPUTextureOptions) (*GPUTextureHandle, error) {
+	var outTexture C.mln_gpu_texture
+	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_gpu_texture_create(C.mln_gpu_device(raw), C.uint32_t(width), C.uint32_t(height), bindingStoreOptional(options, arena, nativeGPUTextureOptions), &outTexture, diagnostic))
+	}, func(arena *bindingArena) *GPUTextureHandle {
+		adopted := adoptGPUTextureHandle(uint64(outTexture), nil)
+		return adopted
+	})
+}
+
+// WithInfo reads a native or exported texture backing of texture, of the kind
+// kind.
+//
+// See mln_gpu_texture_get_info in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html
+//
+// Errors:
+//   - StatusUnsupported when texture has no backing of kind.
+func (receiver *GPUTextureHandle) WithInfo(kind GPUTextureKind, callback func(GPUTextureInfoView) error) error {
+	var outInfo C.mln_gpu_texture_info
+	outInfo.size = C.uint32_t(unsafe.Sizeof(outInfo))
+	return bindingWithView(bindingOwned(receiver.owner()), callback, func(raw uint64, token *unsafe.Pointer, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_gpu_texture_view_begin(C.mln_gpu_texture(raw), token, diagnostic))
+	}, func(token unsafe.Pointer) { C.mln_gpu_texture_view_end(token) }, func(raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_gpu_texture_get_info(C.mln_gpu_texture(raw), C.mln_gpu_texture_kind(kind), &outInfo, diagnostic))
+	}, func(scope *bindingScope) GPUTextureInfoView {
+		return wrapGPUTextureInfoView(copyGPUTextureInfo(outInfo), scope)
 	})
 }
 
@@ -12059,7 +13212,7 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 	}, completionCommand)
 }
 
-// PixelsForLatLngs finds the screen points of coordinates in view, or in the
+// PixelsForLatLngs finds where coordinates land on screen in view, or in the
 // map's current view when view is null.
 //
 // When view is null, converts in the map's view as of its latest snapshot
@@ -12068,10 +13221,9 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 // map_'s registry. Over terrain, coordinates convert on the ground that the map
 // drew when the view shares its coordinate system.
 //
-// Each point is in the copy of the world nearest the camera's center. On a
-// globe, a coordinate on the far side also gets a point;
-// MapHandle.GetLocationInfo() with ViewLocationInfoFieldOccluded says whether
-// the globe hides it.
+// Each point is in the copy of the world nearest the camera's center. A
+// coordinate behind the camera or on the far side of a globe also gets a point,
+// which ProjectedPoint tells apart from one that draws.
 //
 // See mln_map_pixels_for_lat_lngs in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html
@@ -12080,15 +13232,15 @@ func (receiver *MapHandle) MoveStyleLayer(layerID string, beforeLayerID string) 
 //   - StatusInvalidState until RuntimeHandle.CreateMap() completes with
 //     StatusOk.
 //   - StatusInvalidArgument when view or a coordinate is invalid.
-func (receiver *MapHandle) PixelsForLatLngs(view *MapView, coordinates []LatLng) ([]ScreenPoint, error) {
-	outPoints := make([]C.mln_screen_point, len(coordinates))
+func (receiver *MapHandle) PixelsForLatLngs(view *MapView, coordinates []LatLng) ([]ProjectedPoint, error) {
+	outPoints := make([]C.mln_projected_point, len(coordinates))
 	return bindingGet(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_pixels_for_lat_lngs(C.mln_map(raw), bindingStoreOptional(view, arena, nativeMapView), bindingArray(coordinates, arena, nativeLatLng), bindingCount[C.size_t](len(coordinates)), unsafe.SliceData(outPoints), diagnostic))
-	}, func(arena *bindingArena) []ScreenPoint {
-		return func() []ScreenPoint {
-			result := make([]ScreenPoint, len(outPoints))
+	}, func(arena *bindingArena) []ProjectedPoint {
+		return func() []ProjectedPoint {
+			result := make([]ProjectedPoint, len(outPoints))
 			for index, item := range outPoints {
-				result[index] = copyScreenPoint(item)
+				result[index] = copyProjectedPoint(item)
 			}
 			return result
 		}()
@@ -12370,6 +13522,28 @@ func (receiver *MapHandle) ServiceDriverWork() error {
 	return bindingDo(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_service_driver_work(C.mln_map(raw), diagnostic))
 	})
+}
+
+// SetDynamicStyleImage adds a dynamic image to the map's style, or replaces the
+// image named imageID.
+//
+// A dynamic image starts transparent at width by height physical pixels.
+// Publish its frames with MapHandle.UpdateStyleImage() or
+// MapHandle.UpdateDynamicImages(). Replacing an existing image discards its
+// previous frame.
+//
+// See mln_map_set_dynamic_style_image in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when width or height is zero, or when options is
+//     invalid.
+//   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
+//     describes.
+func (receiver *MapHandle) SetDynamicStyleImage(imageID string, width uint32, height uint32, options *StyleImageOptions) (*Future[CommandCompletion], error) {
+	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_set_dynamic_style_image(C.mln_map(raw), bindingView(imageID, arena), C.uint32_t(width), C.uint32_t(height), bindingStoreOptional(options, arena, nativeStyleImageOptions), completion, diagnostic))
+	}, completionCommand)
 }
 
 // SetFeatureState merges state into the state of a feature.
@@ -12694,6 +13868,41 @@ func (receiver *MapHandle) UpdateCamera(update CameraUpdate) (*Future[CommandCom
 	}, completionCommand)
 }
 
+// UpdateDynamicImages publishes frames of dynamic style images and/or empty
+// image sources from one GPU texture and requests a redraw.
+//
+// Each entry in regions names either a dynamic style image or an empty image
+// source (one with no url or static image) and its rectangle inside frame.
+// Every target updates atomically: a frame the map draws shows all of the new
+// frames or none of them, without editing the style or reloading sources. Each
+// style image rectangle must match its registered size; image sources accept
+// any positive size in bounds.
+//
+// GPU texture frames belong to the rendering device that draws them. When a
+// render target detaches, is abandoned, or loses its device, the library drops
+// its references to published GPU textures and invokes on_release. After a
+// device change, affected dynamic images and image sources draw nothing until
+// the host publishes again for the new device.
+//
+// See mln_map_update_dynamic_images in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+//
+// Errors:
+//   - StatusUnsupported when this build or platform lacks frame's texture or
+//     ready_sync kind.
+//   - StatusNotFound when the style has no image or source with one of the
+//     names.
+//   - StatusInvalidState when a style image or image source is static, or while
+//     the style isn't loaded, as MapHandle.SetStyle() describes.
+//   - StatusInvalidArgument when a style image rectangle's size differs from
+//     its registered size, two of regions name the same target, or a source
+//     isn't an image source.
+func (receiver *MapHandle) UpdateDynamicImages(frame GPUImageFrame, regions []DynamicImageRegion) (*Future[CommandCompletion], error) {
+	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_dynamic_images(C.mln_map(raw), bindingStore(nativeGPUImageFrame(frame, arena), arena), bindingArray(regions, arena, nativeDynamicImageRegion), bindingCount[C.size_t](len(regions)), completion, diagnostic))
+	}, completionCommand)
+}
+
 // UpdateImageSource changes what options sets of an image source: its corners,
 // and its image, from a URL or from pixels. The source keeps what options
 // doesn't set.
@@ -12712,6 +13921,29 @@ func (receiver *MapHandle) UpdateCamera(update CameraUpdate) (*Future[CommandCom
 func (receiver *MapHandle) UpdateImageSource(sourceID string, options ImageSourceOptions) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_update_image_source(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeImageSourceOptions(options, arena), arena), completion, diagnostic))
+	}, completionCommand)
+}
+
+// UpdateStyleImage publishes new CPU pixels for a dynamic style image and
+// requests a redraw.
+//
+// Updating pixels does not edit the style or re-layout tiles. When frames
+// arrive faster than the map draws, the renderer skips superseded frames and
+// keeps the newest until replaced or removed.
+//
+// See mln_map_update_style_image in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when image is invalid.
+//   - StatusNotFound when the style has no image named imageID.
+//   - StatusInvalidState when the image is static, or while the style isn't
+//     loaded, as MapHandle.SetStyle() describes.
+//   - StatusInvalidArgument when image's dimensions differ from the registered
+//     image's.
+func (receiver *MapHandle) UpdateStyleImage(imageID string, image PremultipliedRgba8Image) (*Future[CommandCompletion], error) {
+	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_style_image(C.mln_map(raw), bindingView(imageID, arena), bindingStore(nativePremultipliedRgba8Image(image, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13361,6 +14593,31 @@ func (receiver *GPUDeviceHandle) Dispose() error {
 //
 // Errors:
 //   - StatusInvalidArgument when handle isn't one that the library created.
+func (receiver *GPUTextureHandle) Dispose() error {
+	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_handle_dispose(C.uint64_t(raw), diagnostic))
+	})
+}
+
+// Dispose retires a handle of any kind.
+//
+// For orderly teardown of a map or runtime, use its release function and wait
+// for its completion. Use disposal from destructors and finalizers and for
+// handles that have no release function.
+//
+// Disposal accepts a handle in any state. It can wait for work already in
+// flight, such as a map's render call on another thread or a GPU device saving
+// its pipeline cache. A runtime finishes its teardown in the background once
+// its maps are released. A map detaches or abandons any attached target, which
+// ends the frames you hold from it, and finishes in the background. Disposing
+// of nil, or of a handle that was released or disposed of already, does
+// nothing.
+//
+// See mln_handle_dispose in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when handle isn't one that the library created.
 func (receiver *MapHandle) Dispose() error {
 	return bindingDo(bindingClosing(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_handle_dispose(C.uint64_t(raw), diagnostic))
@@ -13654,6 +14911,13 @@ func (view MapHandleDiscarding) Resize(extent LogicalExtent) error {
 	})
 }
 
+func (view MapHandleDiscarding) SetDynamicStyleImage(imageID string, width uint32, height uint32, options *StyleImageOptions) error {
+	receiver := view.owner
+	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_set_dynamic_style_image(C.mln_map(raw), bindingView(imageID, arena), C.uint32_t(width), C.uint32_t(height), bindingStoreOptional(options, arena, nativeStyleImageOptions), completion, diagnostic))
+	})
+}
+
 func (view MapHandleDiscarding) SetFeatureState(selector FeatureStateSelector, state string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
@@ -13731,10 +14995,24 @@ func (view MapHandleDiscarding) UpdateCamera(update CameraUpdate) error {
 	})
 }
 
+func (view MapHandleDiscarding) UpdateDynamicImages(frame GPUImageFrame, regions []DynamicImageRegion) error {
+	receiver := view.owner
+	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_dynamic_images(C.mln_map(raw), bindingStore(nativeGPUImageFrame(frame, arena), arena), bindingArray(regions, arena, nativeDynamicImageRegion), bindingCount[C.size_t](len(regions)), completion, diagnostic))
+	})
+}
+
 func (view MapHandleDiscarding) UpdateImageSource(sourceID string, options ImageSourceOptions) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_update_image_source(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeImageSourceOptions(options, arena), arena), completion, diagnostic))
+	})
+}
+
+func (view MapHandleDiscarding) UpdateStyleImage(imageID string, image PremultipliedRgba8Image) error {
+	receiver := view.owner
+	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_style_image(C.mln_map(raw), bindingView(imageID, arena), bindingStore(nativePremultipliedRgba8Image(image, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -13827,6 +15105,21 @@ func mlnGo_mln_wake_callback(native_user_data unsafe.Pointer) {
 		}
 	}()
 	callbacks, ok := bindingCallbackValue[Wake](native_user_data)
+	if !ok || callbacks.Callback == nil {
+		return
+	}
+	callbacks.Callback()
+	return
+}
+
+//export mlnGo_mln_gpu_image_release_callback
+func mlnGo_mln_gpu_image_release_callback(native_user_data unsafe.Pointer) {
+	defer func() {
+		if failure := recover(); failure != nil {
+			bindingReportCallbackPanic("mln_gpu_image_release_callback", failure)
+		}
+	}()
+	callbacks, ok := bindingCallbackValue[GPUImageRelease](native_user_data)
 	if !ok || callbacks.Callback == nil {
 		return
 	}

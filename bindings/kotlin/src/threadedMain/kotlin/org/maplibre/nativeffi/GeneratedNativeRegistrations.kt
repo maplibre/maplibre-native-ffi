@@ -60,3 +60,28 @@ public fun Wake.Companion.native(
   Wake.wrap(
     NativeRegistration(longArrayOf(callback.address), userData.address, releaseUserData.address),
   )
+
+/**
+ * Creates a `GpuImageRelease` of the host's native functions, which the binding copies to native
+ * code unchanged. Each function has the C type of the record field that it fills, and native code
+ * calls each with `userData`. A null pointer leaves its field null.
+ *
+ * The first call that carries the registration consumes it. Native code calls `releaseUserData`
+ * once it accepts the call. When native code does not accept the call, the binding calls
+ * `releaseUserData` before the call returns or throws. A later call that carries the registration
+ * throws an `IllegalStateException` before it calls native code.
+ *
+ * Only the JVM, Android, and Kotlin/Native declare this function, because a browser page has no
+ * native functions of its own.
+ *
+ * See `mln_gpu_image_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public fun GpuImageRelease.Companion.native(
+  callback: NativePointer,
+  userData: NativePointer = NativePointer.NULL_POINTER,
+  releaseUserData: NativePointer = NativePointer.NULL_POINTER,
+): GpuImageRelease =
+  GpuImageRelease.wrap(
+    NativeRegistration(longArrayOf(callback.address), userData.address, releaseUserData.address),
+  )

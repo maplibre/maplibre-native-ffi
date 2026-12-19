@@ -103,6 +103,10 @@ internal fun NativeCall.putGpuDeviceDescriptor(target: Long, value: GpuDeviceDes
       writeU32(target + 4, 6u)
       putWebGlContextDescriptor(target + 8, variant.value)
     }
+    is GpuDeviceDescriptor.WebGpu -> {
+      writeU32(target + 4, 7u)
+      putWebGpuDeviceDescriptor(target + 8, variant.value)
+    }
   }
 }
 
@@ -593,6 +597,51 @@ internal fun NativeArena.writeLogicalExtent(value: LogicalExtent): Long =
   allocate(16, w(8, 8, 4)).also { putLogicalExtent(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putStyleImageOptions(target: Long, value: StyleImageOptions) {
+  writeU32(target, w(56, 72).toUInt())
+  var fields = 0u
+  value.stretchX?.let {
+    fields = fields or 4u
+    writeAddress(target + 8, array(it, 8, 4) { at, item -> putImageStretch(at, item) })
+    writeSize(target + w(12, 16), it.size.toULong())
+  }
+  value.stretchY?.let {
+    fields = fields or 8u
+    writeAddress(target + w(16, 24), array(it, 8, 4) { at, item -> putImageStretch(at, item) })
+    writeSize(target + w(20, 32), it.size.toULong())
+  }
+  value.content?.let {
+    fields = fields or 16u
+    putImageContent(target + w(24, 40), it)
+  }
+  value.textFitWidth?.let {
+    fields = fields or 32u
+    writeU32(target + w(40, 56), it.rawValue)
+  }
+  value.textFitHeight?.let {
+    fields = fields or 64u
+    writeU32(target + w(44, 60), it.rawValue)
+  }
+  value.pixelRatio?.let {
+    fields = fields or 1u
+    writeF32(target + w(48, 64), it)
+  }
+  value.sdf?.let {
+    fields = fields or 2u
+    writeBool(target + w(52, 68), it)
+  }
+  value.keepUnused?.let {
+    fields = fields or 128u
+    writeBool(target + w(53, 69), it)
+  }
+  writeU32(target + 4, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeStyleImageOptions(value: StyleImageOptions): Long =
+  allocate(w(56, 72), w(4, 8)).also { putStyleImageOptions(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putFramePacingOptions(target: Long, value: FramePacingOptions) {
   writeU32(target, w(16, 24).toUInt())
   var fields = 0u
@@ -651,7 +700,7 @@ internal fun NativeArena.writeJsonDocument(value: JsonDocument): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putMapOptions(target: Long, value: MapOptions) {
-  writeU32(target, w(1672, 1680, 1516).toUInt())
+  writeU32(target, w(1688, 1696, 1532).toUInt())
   var fields = 0u
   if (value.unbounded) fields = fields or 2048u
   value.padding?.let {
@@ -754,12 +803,16 @@ internal fun NativeCall.putMapOptions(target: Long, value: MapOptions) {
     fields = fields or 33554432u
     putCameraMomentum(target + w(1320, 1328, 1180), it)
   }
+  value.clearColor?.let {
+    fields = fields or 67108864u
+    putColor(target + w(1672, 1680, 1516), it)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeMapOptions(value: MapOptions): Long =
-  allocate(w(1672, 1680, 1516), w(8, 8, 4)).also { putMapOptions(it, value) }
+  allocate(w(1688, 1696, 1532), w(8, 8, 4)).also { putMapOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putPremultipliedRgba8Image(target: Long, value: PremultipliedRgba8Image) {
@@ -774,51 +827,6 @@ internal fun NativeArena.putPremultipliedRgba8Image(target: Long, value: Premult
 @JvmSynthetic
 internal fun NativeArena.writePremultipliedRgba8Image(value: PremultipliedRgba8Image): Long =
   allocate(w(24, 32), w(4, 8)).also { putPremultipliedRgba8Image(it, value) }
-
-@JvmSynthetic
-internal fun NativeArena.putStyleImageOptions(target: Long, value: StyleImageOptions) {
-  writeU32(target, w(56, 72).toUInt())
-  var fields = 0u
-  value.stretchX?.let {
-    fields = fields or 4u
-    writeAddress(target + 8, array(it, 8, 4) { at, item -> putImageStretch(at, item) })
-    writeSize(target + w(12, 16), it.size.toULong())
-  }
-  value.stretchY?.let {
-    fields = fields or 8u
-    writeAddress(target + w(16, 24), array(it, 8, 4) { at, item -> putImageStretch(at, item) })
-    writeSize(target + w(20, 32), it.size.toULong())
-  }
-  value.content?.let {
-    fields = fields or 16u
-    putImageContent(target + w(24, 40), it)
-  }
-  value.textFitWidth?.let {
-    fields = fields or 32u
-    writeU32(target + w(40, 56), it.rawValue)
-  }
-  value.textFitHeight?.let {
-    fields = fields or 64u
-    writeU32(target + w(44, 60), it.rawValue)
-  }
-  value.pixelRatio?.let {
-    fields = fields or 1u
-    writeF32(target + w(48, 64), it)
-  }
-  value.sdf?.let {
-    fields = fields or 2u
-    writeBool(target + w(52, 68), it)
-  }
-  value.keepUnused?.let {
-    fields = fields or 128u
-    writeBool(target + w(53, 69), it)
-  }
-  writeU32(target + 4, fields)
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeStyleImageOptions(value: StyleImageOptions): Long =
-  allocate(w(56, 72), w(4, 8)).also { putStyleImageOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putStyleSourceOptions(target: Long, value: StyleSourceOptions) {
@@ -850,6 +858,69 @@ internal fun NativeCall.putCameraUpdate(target: Long, value: CameraUpdate) {
 @JvmSynthetic
 internal fun NativeCall.writeCameraUpdate(value: CameraUpdate): Long =
   allocate(w(216, 224, 208), w(8, 8, 4)).also { putCameraUpdate(it, value) }
+
+@JvmSynthetic
+internal fun NativeCall.putGpuImageFrame(target: Long, value: GpuImageFrame) {
+  writeU32(target, w(88, 96, 80).toUInt())
+  when (val variant = value.data) {
+    is GpuImageFrameData.Texture -> {
+      writeU32(target + 4, 1u)
+      putGpuTextureImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.Metal -> {
+      writeU32(target + 4, 2u)
+      putMetalImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.Vulkan -> {
+      writeU32(target + 4, 3u)
+      putVulkanImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.D3d12 -> {
+      writeU32(target + 4, 4u)
+      putD3d12ImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.OpenGl -> {
+      writeU32(target + 4, 5u)
+      putOpenGlImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.WebGl -> {
+      writeU32(target + 4, 6u)
+      putWebGlImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.WebGpu -> {
+      writeU32(target + 4, 7u)
+      putWebGpuImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.AndroidHardwareBuffer -> {
+      writeU32(target + 4, 8u)
+      putAndroidHardwareBufferImageFrame(target + 8, variant.value)
+    }
+    is GpuImageFrameData.IoSurface -> {
+      writeU32(target + 4, 9u)
+      putIoSurfaceImageFrame(target + 8, variant.value)
+    }
+  }
+  putGpuSync(target + w(40, 40, 36), value.readySync)
+  putGpuImageRelease(target + w(64, 64, 60), value.onRelease)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writeGpuImageFrame(value: GpuImageFrame): Long =
+  allocate(w(88, 96, 80), w(8, 8, 4)).also { putGpuImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putDynamicImageRegion(target: Long, value: DynamicImageRegion) {
+  writeU32(target, value.kind.rawValue)
+  putView(target + w(4, 8), value.id)
+  writeU32(target + w(12, 24), value.x)
+  writeU32(target + w(16, 28), value.y)
+  writeU32(target + w(20, 32), value.width)
+  writeU32(target + w(24, 36), value.height)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeDynamicImageRegion(value: DynamicImageRegion): Long =
+  allocate(w(28, 40), w(4, 8)).also { putDynamicImageRegion(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putImageSourceOptions(target: Long, value: ImageSourceOptions) {
@@ -923,6 +994,21 @@ internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {
 @JvmSynthetic
 internal fun NativeArena.writeGestureInput(value: GestureInput): Long =
   allocate(w(80, 80, 72), w(8, 8, 4)).also { putGestureInput(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGpuTextureOptions(target: Long, value: GpuTextureOptions) {
+  writeU32(target, w(24, 32, 20).toUInt())
+  var fields = 0u
+  value.exportMode?.let {
+    fields = fields or 1u
+    putGpuTextureExport(target + 8, it)
+  }
+  writeU32(target + 4, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGpuTextureOptions(value: GpuTextureOptions): Long =
+  allocate(w(24, 32, 20), w(8, 8, 4)).also { putGpuTextureOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putPluginModule(target: Long, value: PluginModule) {
@@ -1477,6 +1563,7 @@ internal fun readMapSnapshot(source: Long): MapSnapshot =
     globeRendering = readBool(source + w(1984, 1984, 1820)),
     transitions = readMapTransitionSettings(source + w(1992, 1992, 1824)),
     northDirection = readNorthDirection(source + w(2032, 2032, 1860)),
+    clearColor = readColor(source + w(2048, 2048, 1872)),
   )
 
 @JvmSynthetic
@@ -1502,6 +1589,7 @@ internal fun readStyleImageInfo(source: Long): StyleImageInfo {
     pixelRatio = readF32(source + w(60, 88)),
     sdf = readBool(source + w(64, 92)),
     keepUnused = readBool(source + w(65, 93)),
+    dynamic = readBool(source + w(66, 94)),
   )
 }
 
@@ -1526,8 +1614,12 @@ internal fun readStyleLayerInfo(source: Long): StyleLayerInfo =
   )
 
 @JvmSynthetic
-internal fun readScreenPoint(source: Long): ScreenPoint =
-  ScreenPoint(x = readF64(source), y = readF64(source + 8))
+internal fun readProjectedPoint(source: Long): ProjectedPoint =
+  ProjectedPoint(
+    point = readScreenPoint(source),
+    cameraDistance = readF64(source + 16),
+    occluded = readBool(source + 24),
+  )
 
 @JvmSynthetic
 internal fun readRenderedFeature(source: Long): RenderedFeature =
@@ -1590,6 +1682,25 @@ internal fun readGpuDeviceNativeContext(source: Long): GpuDeviceNativeContext =
       1u -> GpuDeviceNativeContext.Vulkan(readVulkanContextDescriptor(source + 8))
       3u -> GpuDeviceNativeContext.D3d12(readD3d12DeviceDescriptor(source + 8))
       else -> GpuDeviceNativeContext.Unknown(tag, NativeMemory.getBytes(source + 8, w(28, 56)))
+    }
+  }
+
+@JvmSynthetic
+internal fun readGpuTextureInfo(source: Long, scope: ViewScope? = null): GpuTextureInfo =
+  readU32(source + 4).let { tag ->
+    when (tag) {
+      1u -> GpuTextureInfo.Metal(readMetalGpuTexture(source + 8, scope))
+      2u -> GpuTextureInfo.Vulkan(readVulkanGpuTexture(source + 8))
+      3u -> GpuTextureInfo.D3d12(readD3d12GpuTexture(source + 8, scope))
+      4u -> GpuTextureInfo.OpenGl(readOpenGlGpuTexture(source + 8))
+      5u -> GpuTextureInfo.WebGl(readWebGlGpuTexture(source + 8, scope))
+      6u -> GpuTextureInfo.WebGpu(readWebGpuGpuTexture(source + 8, scope))
+      7u -> GpuTextureInfo.IoSurface(readIoSurfaceFrame(source + 8, scope))
+      8u -> GpuTextureInfo.AndroidHardwareBuffer(readAndroidHardwareBufferFrame(source + 8, scope))
+      9u -> GpuTextureInfo.DmaBuf(readDmaBufFrame(source + 8, scope))
+      10u -> GpuTextureInfo.OpaqueFd(readOpaqueFdGpuTexture(source + 8, scope))
+      11u -> GpuTextureInfo.DxgiSharedTexture(readDxgiSharedTextureFrame(source + 8, scope))
+      else -> GpuTextureInfo.Unknown(tag, NativeMemory.getBytes(source + 8, w(24, 32)))
     }
   }
 
@@ -1809,6 +1920,15 @@ internal fun NativeArena.putWebGlContextDescriptor(target: Long, value: WebGlCon
 @JvmSynthetic
 internal fun NativeArena.writeWebGlContextDescriptor(value: WebGlContextDescriptor): Long =
   allocate(4, 4).also { putWebGlContextDescriptor(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putWebGpuDeviceDescriptor(target: Long, value: WebGpuDeviceDescriptor) {
+  writeU32(target, value.device)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeWebGpuDeviceDescriptor(value: WebGpuDeviceDescriptor): Long =
+  allocate(4, 4).also { putWebGpuDeviceDescriptor(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putStyleExpressionType(target: Long, value: StyleExpressionType) {
@@ -2292,6 +2412,28 @@ internal fun NativeArena.writeScreenLineString(value: ScreenLineString): Long =
   allocate(w(8, 16), w(4, 8)).also { putScreenLineString(it, value) }
 
 @JvmSynthetic
+internal fun NativeArena.putImageStretch(target: Long, value: ImageStretch) {
+  writeF32(target, value.from)
+  writeF32(target + 4, value.to)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeImageStretch(value: ImageStretch): Long =
+  allocate(8, 4).also { putImageStretch(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putImageContent(target: Long, value: ImageContent) {
+  writeF32(target, value.left)
+  writeF32(target + 4, value.top)
+  writeF32(target + 8, value.right)
+  writeF32(target + 12, value.bottom)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeImageContent(value: ImageContent): Long =
+  allocate(16, 4).also { putImageContent(it, value) }
+
+@JvmSynthetic
 internal fun NativeArena.putVec3(target: Long, value: Vec3) {
   writeF64(target, value.x)
   writeF64(target + 8, value.y)
@@ -2431,26 +2573,132 @@ internal fun NativeArena.writeCameraMomentum(value: CameraMomentum): Long =
   allocate(w(352, 352, 336), w(8, 8, 4)).also { putCameraMomentum(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putImageStretch(target: Long, value: ImageStretch) {
-  writeF32(target, value.from)
-  writeF32(target + 4, value.to)
+internal fun NativeArena.putColor(target: Long, value: Color) {
+  writeF32(target, value.r)
+  writeF32(target + 4, value.g)
+  writeF32(target + 8, value.b)
+  writeF32(target + 12, value.a)
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeImageStretch(value: ImageStretch): Long =
-  allocate(8, 4).also { putImageStretch(it, value) }
+internal fun NativeArena.writeColor(value: Color): Long =
+  allocate(16, 4).also { putColor(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putImageContent(target: Long, value: ImageContent) {
-  writeF32(target, value.left)
-  writeF32(target + 4, value.top)
-  writeF32(target + 8, value.right)
-  writeF32(target + 12, value.bottom)
+internal fun NativeCall.putGpuTextureImageFrame(target: Long, value: GpuTextureImageFrame) {
+  writeI64(target, argument(value.texture, value.texture.binding))
 }
 
 @JvmSynthetic
-internal fun NativeArena.writeImageContent(value: ImageContent): Long =
-  allocate(16, 4).also { putImageContent(it, value) }
+internal fun NativeCall.writeGpuTextureImageFrame(value: GpuTextureImageFrame): Long =
+  allocate(8, w(8, 8, 4)).also { putGpuTextureImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putMetalImageFrame(target: Long, value: MetalImageFrame) {
+  writeAddress(target, value.texture.address)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeMetalImageFrame(value: MetalImageFrame): Long =
+  allocate(w(4, 8), w(4, 8)).also { putMetalImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeCall.putVulkanImageFrame(target: Long, value: VulkanImageFrame) {
+  writeI64(target, argument(value.device, value.device.binding))
+  writeU64(target + 8, value.image)
+  writeU32(target + 16, value.width)
+  writeU32(target + 20, value.height)
+  writeU32(target + 24, value.layout)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writeVulkanImageFrame(value: VulkanImageFrame): Long =
+  allocate(w(32, 32, 28), w(8, 8, 4)).also { putVulkanImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putD3d12ImageFrame(target: Long, value: D3d12ImageFrame) {
+  writeAddress(target, value.resource.address)
+  writeU32(target + w(4, 8), value.state)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeD3d12ImageFrame(value: D3d12ImageFrame): Long =
+  allocate(w(8, 16), w(4, 8)).also { putD3d12ImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putOpenGlImageFrame(target: Long, value: OpenGlImageFrame) {
+  writeU32(target, value.texture)
+  writeU32(target + 4, value.width)
+  writeU32(target + 8, value.height)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeOpenGlImageFrame(value: OpenGlImageFrame): Long =
+  allocate(12, 4).also { putOpenGlImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putWebGlImageFrame(target: Long, value: WebGlImageFrame) {
+  writeU32(target, value.texture)
+  writeU32(target + 4, value.width)
+  writeU32(target + 8, value.height)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeWebGlImageFrame(value: WebGlImageFrame): Long =
+  allocate(12, 4).also { putWebGlImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeCall.putWebGpuImageFrame(target: Long, value: WebGpuImageFrame) {
+  writeI64(target, argument(value.device, value.device.binding))
+  writeU32(target + 8, value.texture)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writeWebGpuImageFrame(value: WebGpuImageFrame): Long =
+  allocate(w(16, 16, 12), w(8, 8, 4)).also { putWebGpuImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putAndroidHardwareBufferImageFrame(
+  target: Long,
+  value: AndroidHardwareBufferImageFrame,
+) {
+  writeAddress(target, value.buffer.address)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeAndroidHardwareBufferImageFrame(
+  value: AndroidHardwareBufferImageFrame,
+): Long = allocate(w(4, 8), w(4, 8)).also { putAndroidHardwareBufferImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putIoSurfaceImageFrame(target: Long, value: IoSurfaceImageFrame) {
+  writeAddress(target, value.surface.address)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeIoSurfaceImageFrame(value: IoSurfaceImageFrame): Long =
+  allocate(w(4, 8), w(4, 8)).also { putIoSurfaceImageFrame(it, value) }
+
+@JvmSynthetic
+internal fun NativeCall.putGpuImageRelease(target: Long, value: GpuImageRelease) {
+  val native = value.bindingNative
+  if (native != null) {
+    registrations.native(native)
+    writeAddress(target, native.functions[0])
+    writeAddress(target + w(4, 8), native.userData)
+    writeAddress(target + w(8, 16), native.releaseUserData)
+    return
+  }
+  if (value.callback == null) return
+  writeAddress(target + w(4, 8), registrations.register(value))
+  writeAddress(target, UpcallStubs.gpuImageReleaseCallback)
+  writeAddress(target + w(8, 16), UpcallStubs.releaseRoot)
+  writeI64(target + w(16, 24, 12), HostDelivery.queue)
+}
+
+@JvmSynthetic
+internal fun NativeCall.writeGpuImageRelease(value: GpuImageRelease): Long =
+  allocate(w(24, 32, 20), w(8, 8, 4)).also { putGpuImageRelease(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGesturePointerDown(target: Long, value: GesturePointerDown) {
@@ -2518,6 +2766,28 @@ internal fun NativeArena.putGestureConfirmTap(target: Long, value: GestureConfir
 @JvmSynthetic
 internal fun NativeArena.writeGestureConfirmTap(value: GestureConfirmTap): Long =
   allocate(4, 4).also { putGestureConfirmTap(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGpuTextureExport(target: Long, value: GpuTextureExport) {
+  when (val variant = value) {
+    is GpuTextureExport.AndroidHardwareBuffer -> {
+      writeU32(target, 2u)
+      putGpuTextureAndroidHardwareBufferExport(target + w(8, 8, 4), variant.value)
+    }
+    is GpuTextureExport.DmaBuf -> {
+      writeU32(target, 3u)
+      putGpuTextureDmaBufExport(target + w(8, 8, 4), variant.value)
+    }
+    GpuTextureExport.None -> writeU32(target, 0u)
+    GpuTextureExport.IoSurface -> writeU32(target, 1u)
+    GpuTextureExport.OpaqueFd -> writeU32(target, 4u)
+    GpuTextureExport.DxgiSharedHandle -> writeU32(target, 5u)
+  }
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGpuTextureExport(value: GpuTextureExport): Long =
+  allocate(w(16, 24, 12), w(8, 8, 4)).also { putGpuTextureExport(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putPluginLibraryPathModule(target: Long, value: PluginLibraryPathModule) {
@@ -2939,6 +3209,10 @@ internal fun readGestureMetricSettings(source: Long): GestureMetricSettings =
 internal fun readFocus(source: Long): Focus = Focus(x = readF64(source), y = readF64(source + 8))
 
 @JvmSynthetic
+internal fun readScreenPoint(source: Long): ScreenPoint =
+  ScreenPoint(x = readF64(source), y = readF64(source + 8))
+
+@JvmSynthetic
 internal fun readCamera(source: Long): Camera =
   Camera(
     center = readLatLng(source),
@@ -3008,6 +3282,15 @@ internal fun readMapTransitionSettings(source: Long): MapTransitionSettings =
   )
 
 @JvmSynthetic
+internal fun readColor(source: Long): Color =
+  Color(
+    r = readF32(source),
+    g = readF32(source + 4),
+    b = readF32(source + 8),
+    a = readF32(source + 12),
+  )
+
+@JvmSynthetic
 internal fun readImageStretch(source: Long): ImageStretch =
   ImageStretch(from = readF32(source), to = readF32(source + 4))
 
@@ -3065,6 +3348,59 @@ internal fun readD3d12DeviceDescriptor(source: Long): D3d12DeviceDescriptor =
     device = NativePointer.ofAddress(readAddress(source)),
     commandQueue = NativePointer.ofAddress(readAddress(source + w(4, 8))),
   )
+
+@JvmSynthetic
+internal fun readMetalGpuTexture(source: Long, scope: ViewScope? = null): MetalGpuTexture =
+  MetalGpuTexture(
+      texture =
+        readAddress(source).let {
+          if (scope != null) NativePointer.scoped(it, scope) else NativePointer.ofAddress(it)
+        },
+    )
+    .also { it.bindingScope = scope }
+
+@JvmSynthetic
+internal fun readVulkanGpuTexture(source: Long): VulkanGpuTexture =
+  VulkanGpuTexture(
+    image = readU64(source),
+    imageView = readU64(source + 8),
+    format = readU32(source + 16),
+    initialLayout = readU32(source + 20),
+  )
+
+@JvmSynthetic
+internal fun readD3d12GpuTexture(source: Long, scope: ViewScope? = null): D3d12GpuTexture =
+  D3d12GpuTexture(
+      resource =
+        readAddress(source).let {
+          if (scope != null) NativePointer.scoped(it, scope) else NativePointer.ofAddress(it)
+        },
+      format = readU32(source + w(4, 8)),
+      initialState = readU32(source + w(8, 12)),
+    )
+    .also { it.bindingScope = scope }
+
+@JvmSynthetic
+internal fun readOpenGlGpuTexture(source: Long): OpenGlGpuTexture =
+  OpenGlGpuTexture(texture = readU32(source))
+
+@JvmSynthetic
+internal fun readWebGlGpuTexture(source: Long, scope: ViewScope? = null): WebGlGpuTexture =
+  WebGlGpuTexture(texture = readU32(source)).also { it.bindingScope = scope }
+
+@JvmSynthetic
+internal fun readWebGpuGpuTexture(source: Long, scope: ViewScope? = null): WebGpuGpuTexture =
+  WebGpuGpuTexture(texture = readU32(source)).also { it.bindingScope = scope }
+
+@JvmSynthetic
+internal fun readOpaqueFdGpuTexture(source: Long, scope: ViewScope? = null): OpaqueFdGpuTexture =
+  OpaqueFdGpuTexture(
+      fd = readI32(source),
+      allocationSize = readU64(source + w(8, 8, 4)),
+      dedicated = readBool(source + w(16, 16, 12)),
+      format = readU32(source + w(20, 20, 16)),
+    )
+    .also { it.bindingScope = scope }
 
 @JvmSynthetic
 internal fun readOfflineRegionDefinition(source: Long): OfflineRegionDefinition =
@@ -3408,6 +3744,32 @@ internal fun NativeArena.putGestureFling(target: Long, value: GestureFling) {
 @JvmSynthetic
 internal fun NativeArena.writeGestureFling(value: GestureFling): Long =
   allocate(w(64, 64, 60), w(8, 8, 4)).also { putGestureFling(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGpuTextureAndroidHardwareBufferExport(
+  target: Long,
+  value: GpuTextureAndroidHardwareBufferExport,
+) {
+  writeU64(target, value.usage)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGpuTextureAndroidHardwareBufferExport(
+  value: GpuTextureAndroidHardwareBufferExport,
+): Long = allocate(8, w(8, 8, 4)).also { putGpuTextureAndroidHardwareBufferExport(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putGpuTextureDmaBufExport(target: Long, value: GpuTextureDmaBufExport) {
+  writeAddress(
+    target,
+    array(value.formats, w(16, 16, 12), w(8, 8, 4)) { at, item -> putDmaBufFormat(at, item) },
+  )
+  writeSize(target + w(4, 8), value.formats.size.toULong())
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeGpuTextureDmaBufExport(value: GpuTextureDmaBufExport): Long =
+  allocate(w(8, 16), w(4, 8)).also { putGpuTextureDmaBufExport(it, value) }
 
 @JvmSynthetic
 internal fun readCanonicalTileId(source: Long): CanonicalTileId =

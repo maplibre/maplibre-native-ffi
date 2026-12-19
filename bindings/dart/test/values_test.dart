@@ -93,11 +93,12 @@ void main() {
         LatLng(latitude: 10, longitude: 20),
         LatLng(latitude: -12, longitude: -30),
       ];
-      final points = map.pixelsForLatLngs(coordinates);
-      expect(points, [
+      final projected = map.pixelsForLatLngs(coordinates);
+      expect(projected, [
         for (final coordinate in coordinates)
           map.pixelsForLatLngs([coordinate]).single,
       ]);
+      final points = [for (final value in projected) value.point];
       expect(map.latLngsForPixels(points, true), [
         for (final point in points) map.latLngsForPixels([point], true).single,
       ]);

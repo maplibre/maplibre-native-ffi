@@ -91,7 +91,9 @@ convert between screen points and coordinates in the map's current view, or in
 the view of a frame result that you pass. Over terrain, they convert on the
 ground that the map drew. [](api:mln_map_get_location_info) reads the ground's
 height at a coordinate, whether the globe hides it, and which way north points
-there. On a globe, a coordinate on the far side still has a screen point, so
-check that it isn't occluded before you draw at it.
+there. A coordinate behind the camera or on a globe's far side still has a
+screen point. Draw at it only when its
+[](api:mln_projected_point.camera_distance) is positive and
+[](api:mln_projected_point.occluded) is false.
 
 <Snippet page="camera" region="convert" />

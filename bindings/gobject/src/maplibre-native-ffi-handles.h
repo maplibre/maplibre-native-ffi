@@ -444,6 +444,39 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
 );
 
 /**
+ * maplibre_native_ffi_gpu_device_gpu_texture_create:
+ * @options: (nullable): the value, or %NULL
+ *
+ * Allocates a writable premultiplied RGBA8 2D GPU texture on `device` (with row
+ * zero at the top) for publishing dynamic style images and image sources via
+ * `maplibre_native_ffi_map_update_dynamic_images_async()`.
+ *
+ * When publishing an `MaplibreNativeFfiGpuTexture` via
+ * `maplibre_native_ffi_gpu_image_frame_data_get_texture`, leave the texture in
+ * `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and `D3D12_RESOURCE_STATE_COMMON` on
+ * D3D12.
+ *
+ * See `mln_gpu_texture_create` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `device` is invalid,
+ *   `width` or `height` is zero or exceeds device limits, or `options` is
+ *   invalid.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when `device` does not support the
+ *   requested `export_mode`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the graphics driver refuses
+ *   the allocation.
+ *
+ * Returns: (transfer full): the object
+ */
+MaplibreNativeFfiGpuTexture* maplibre_native_ffi_gpu_device_gpu_texture_create(
+  MaplibreNativeFfiGpuDevice* self, guint32 width, guint32 height,
+  MaplibreNativeFfiGpuTextureOptions* options, GError** error
+);
+
+/**
  * maplibre_native_ffi_gpu_device_dispose:
  *
  * Retires a handle of any kind.
@@ -472,6 +505,89 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
  *   the library created.
  */
 void maplibre_native_ffi_gpu_device_dispose(MaplibreNativeFfiGpuDevice* self);
+
+/**
+ * MaplibreNativeFfiGpuTexture:
+ *
+ * A writable premultiplied RGBA8 2D GPU texture allocated on an
+ * `MaplibreNativeFfiGpuDevice` for dynamic style images and image source
+ * frames.
+ *
+ * Dispose of it once you stop writing to it; any published frame keeps the
+ * underlying GPU allocation alive until every renderer finishes copying from
+ * it. A view that is open on the texture keeps its native objects in place
+ * until it ends.
+ *
+ * See `mln_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE \
+  (maplibre_native_ffi_gpu_texture_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTexture, maplibre_native_ffi_gpu_texture,
+  MAPLIBRE_NATIVE_FFI, GPU_TEXTURE, GObject
+)
+
+/**
+ * maplibre_native_ffi_gpu_texture_get_id:
+ *
+ * The handle's ID, which runtime events name as their source.
+ *
+ * Returns: the ID
+ */
+guint64 maplibre_native_ffi_gpu_texture_get_id(
+  MaplibreNativeFfiGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_get_info:
+ *
+ * Reads a native or exported texture backing of `texture`, of the kind `kind`.
+ *
+ * See `mln_gpu_texture_get_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when `texture` has no backing of
+ *   `kind`.
+ *
+ * Returns: (transfer full): the value
+ */
+MaplibreNativeFfiGpuTextureInfo* maplibre_native_ffi_gpu_texture_get_info(
+  MaplibreNativeFfiGpuTexture* self, MaplibreNativeFfiGpuTextureKind kind,
+  GError** error
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_dispose:
+ *
+ * Retires a handle of any kind.
+ *
+ * For orderly teardown of a map or runtime, use its release function and wait
+ * for its completion. Use disposal from destructors and finalizers and for
+ * handles that have no release function.
+ *
+ * Disposal accepts a handle in any state. It can wait for work already in
+ * flight, such as a map's render call on another thread or a GPU device saving
+ * its pipeline cache. A runtime finishes its teardown in the background once
+ * its maps are released. A map detaches or abandons any attached target, which
+ * ends the frames you hold from it, and finishes in the background. Disposing
+ * of `NULL`, or of a handle that was released or disposed of already, does
+ * nothing.
+ *
+ * The object calls this when it is disposed, unless its handle was released.
+ * Later calls do nothing.
+ *
+ * See `mln_handle_dispose` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `handle` isn't one that
+ *   the library created.
+ */
+void maplibre_native_ffi_gpu_texture_dispose(MaplibreNativeFfiGpuTexture* self);
 
 /**
  * MaplibreNativeFfiMap:
@@ -1954,7 +2070,7 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * @view: (nullable): the value, or %NULL
  * @coordinates: (array length=coordinate_count): the items
  *
- * Finds the screen points of coordinates in `view`, or in the map's current
+ * Finds where coordinates land on screen in `view`, or in the map's current
  * view when `view` is null.
  *
  * When `view` is null, converts in the map's view as of its latest snapshot
@@ -1964,11 +2080,9 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * convert on the ground that the map drew when the view shares its coordinate
  * system.
  *
- * Each point is in the copy of the world nearest the camera's center. On a
- * globe, a coordinate on the far side also gets a point;
- * `maplibre_native_ffi_map_get_location_info()` with
- * `MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED` says whether the globe
- * hides it.
+ * Each point is in the copy of the world nearest the camera's center. A
+ * coordinate behind the camera or on the far side of a globe also gets a point,
+ * which `MaplibreNativeFfiProjectedPoint` tells apart from one that draws.
  *
  * See `mln_map_pixels_for_lat_lngs` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -1980,7 +2094,7 @@ maplibre_native_ffi_map_move_style_layer_finish(
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `view` or a coordinate is
  *   invalid.
  *
- * Returns: (transfer container) (element-type MaplibreNativeFfiScreenPoint): the items
+ * Returns: (transfer container) (element-type MaplibreNativeFfiProjectedPoint): the items
  */
 GPtrArray* maplibre_native_ffi_map_pixels_for_lat_lngs(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
@@ -2553,6 +2667,52 @@ MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_resize_finish(
  */
 gboolean maplibre_native_ffi_map_service_driver_work(
   MaplibreNativeFfiMap* self, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_set_dynamic_style_image_async:
+ * @image_id: the UTF-8 text
+ * @options: (nullable): the value, or %NULL
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Adds a dynamic image to the map's style, or replaces the image named
+ * `image_id`.
+ *
+ * A dynamic image starts transparent at `width` by `height` physical pixels.
+ * Publish its frames with `maplibre_native_ffi_map_update_style_image_async()`
+ * or `maplibre_native_ffi_map_update_dynamic_images_async()`. Replacing an
+ * existing image discards its previous frame.
+ *
+ * See `mln_map_set_dynamic_style_image` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `width` or `height` is
+ *   zero, or when `options` is invalid.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_set_dynamic_style_image_async(
+  MaplibreNativeFfiMap* self, const char* image_id, guint32 width,
+  guint32 height, MaplibreNativeFfiStyleImageOptions* options,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_set_dynamic_style_image_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_set_dynamic_style_image_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_set_dynamic_style_image_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 
 /**
@@ -3159,6 +3319,65 @@ maplibre_native_ffi_map_update_camera_finish(
 );
 
 /**
+ * maplibre_native_ffi_map_update_dynamic_images_async:
+ * @regions: (array length=region_count): the items
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Publishes frames of dynamic style images and/or empty image sources from one
+ * GPU texture and requests a redraw.
+ *
+ * Each entry in `regions` names either a dynamic style image or an empty image
+ * source (one with no `url` or static image) and its rectangle inside `frame`.
+ * Every target updates atomically: a frame the map draws shows all of the new
+ * frames or none of them, without editing the style or reloading sources. Each
+ * style image rectangle must match its registered size; image sources accept
+ * any positive size in bounds.
+ *
+ * GPU texture frames belong to the rendering device that draws them. When a
+ * render target detaches, is abandoned, or loses its device, the library drops
+ * its references to published GPU textures and invokes `on_release`. After a
+ * device change, affected dynamic images and image sources draw nothing until
+ * the host publishes again for the new device.
+ *
+ * See `mln_map_update_dynamic_images` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_UNSUPPORTED` when this build or platform lacks
+ *   `frame`'s texture or `ready_sync` kind.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no image or source
+ *   with one of the names.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when a style image or image
+ *   source is static, or while the style isn't loaded, as
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when a style image rectangle's
+ *   size differs from its registered size, two of `regions` name the same
+ *   target, or a source isn't an image source.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_update_dynamic_images_async(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiGpuImageFrame* frame,
+  MaplibreNativeFfiDynamicImageRegion* const* regions, gsize region_count,
+  GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_update_dynamic_images_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_update_dynamic_images_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_dynamic_images_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
  * maplibre_native_ffi_map_update_image_source_async:
  * @source_id: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
@@ -3200,6 +3419,53 @@ void maplibre_native_ffi_map_update_image_source_async(
  */
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_update_image_source_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
+ * maplibre_native_ffi_map_update_style_image_async:
+ * @image_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Publishes new CPU pixels for a dynamic style image and requests a redraw.
+ *
+ * Updating pixels does not edit the style or re-layout tiles. When frames
+ * arrive faster than the map draws, the renderer skips superseded frames and
+ * keeps the newest until replaced or removed.
+ *
+ * See `mln_map_update_style_image` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `image` is invalid.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no image named
+ *   `image_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` when the image is static, or
+ *   while the style isn't loaded, as
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `image`'s dimensions
+ *   differ from the registered image's.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_update_style_image_async(
+  MaplibreNativeFfiMap* self, const char* image_id,
+  MaplibreNativeFfiPremultipliedRgba8Image* image, GAsyncReadyCallback callback,
+  gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_update_style_image_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_update_style_image_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_style_image_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 );
 

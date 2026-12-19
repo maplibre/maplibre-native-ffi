@@ -1392,6 +1392,40 @@ public struct ClipDepthRange: RawRepresentable, CustomStringConvertible,
   }
 }
 
+/// A straight (non-premultiplied) sRGB color. Each channel is finite and in
+/// `[0, 1]`. Zeroed is transparent.
+///
+/// See `mln_color` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+public struct Color: Equatable, Hashable, Sendable {
+  public var r: Float
+  public var g: Float
+  public var b: Float
+  public var a: Float
+  public init(r: Float = 0, g: Float = 0, b: Float = 0, a: Float = 0) {
+    self.r = r
+    self.g = g
+    self.b = b
+    self.a = a
+  }
+
+  init(raw: mln_color) {
+    r = raw.r
+    g = raw.g
+    b = raw.b
+    a = raw.a
+  }
+
+  func nativeValue() -> mln_color {
+    var raw = mln_color()
+    raw.r = r
+    raw.g = g
+    raw.b = b
+    raw.a = a
+    return raw
+  }
+}
+
 /// How the map keeps the camera within the world or within its bounds.
 ///
 /// See `mln_constrain_mode` in the
@@ -2090,6 +2124,9 @@ public struct MapOptions: Sendable {
   public var notches: CameraNotches?
   /// Post-release glide rules per axis.
   public var momentum: CameraMomentum?
+  /// The color the frame clears to before drawing the sky and layers, such as
+  /// behind the globe or past the horizon. Transparent by default.
+  public var clearColor: Color?
   public init(
     padding: EdgeInsets? = nil,
     paddingKeep: PaddingKeep? = nil,
@@ -2115,7 +2152,8 @@ public struct MapOptions: Sendable {
     elasticity: CameraElasticity? = nil,
     detents: CameraDetents? = nil,
     notches: CameraNotches? = nil,
-    momentum: CameraMomentum? = nil
+    momentum: CameraMomentum? = nil,
+    clearColor: Color? = nil
   ) {
     self.padding = padding
     self.paddingKeep = paddingKeep
@@ -2142,6 +2180,7 @@ public struct MapOptions: Sendable {
     self.detents = detents
     self.notches = notches
     self.momentum = momentum
+    self.clearColor = clearColor
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_options {
@@ -2245,6 +2284,10 @@ public struct MapOptions: Sendable {
       raw.fields |= MLN_MAP_OPTION_MOMENTUM.rawValue; raw.momentum = try item
         .nativeValue(arena: arena)
     }
+    if let item = clearColor {
+      raw.fields |= MLN_MAP_OPTION_CLEAR_COLOR.rawValue; raw.clear_color = item
+        .nativeValue()
+    }
     return raw
   }
 }
@@ -2275,6 +2318,8 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   /// Where true geographic North points on screen at the camera's center,
   /// ignoring pitch perspective.
   public var northDirection: NorthDirection
+  /// The color the frame clears to before drawing the sky and layers.
+  public var clearColor: Color
   public init(
     generation: UInt64 = 0,
     fullyLoaded: Bool = false,
@@ -2288,7 +2333,8 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     view: MapView,
     globeRendering: Bool = false,
     transitions: MapTransitionSettings = .init(),
-    northDirection: NorthDirection = .unknown(0, Data())
+    northDirection: NorthDirection = .unknown(0, Data()),
+    clearColor: Color = .init()
   ) {
     self.generation = generation
     self.fullyLoaded = fullyLoaded
@@ -2303,6 +2349,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     self.globeRendering = globeRendering
     self.transitions = transitions
     self.northDirection = northDirection
+    self.clearColor = clearColor
   }
 
   init(
@@ -2322,6 +2369,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     globeRendering = raw.globe_rendering
     transitions = MapTransitionSettings(raw: raw.transitions)
     northDirection = try NorthDirection(raw: raw.north_direction)
+    clearColor = Color(raw: raw.clear_color)
   }
 }
 

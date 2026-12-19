@@ -402,6 +402,28 @@ pub const GpuDevice = struct {
         return call.invoke("mln_gpu_device_wrap", .none, {}, allocator, diagnostic, .{ descriptor, call.adopt(GpuDevice) });
     }
 
+    /// Allocates a writable premultiplied RGBA8 2D GPU texture on `device` (with
+    /// row zero at the top) for publishing dynamic style images and image sources
+    /// via `Map.updateDynamicImages()`.
+    ///
+    /// When publishing an `GpuTexture` via `GpuImageFrameData.texture`, leave the
+    /// texture in `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and
+    /// `D3D12_RESOURCE_STATE_COMMON` on D3D12.
+    ///
+    /// See `mln_gpu_texture_create` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `device` is invalid, `width` or `height` is
+    ///   zero or exceeds device limits, or `options` is invalid.
+    /// - `error.Unsupported` when `device` does not support the requested
+    ///   `export_mode`.
+    /// - `error.NativeError` when the graphics driver refuses the allocation.
+    pub fn gpuTextureCreate(self: GpuDevice, allocator: std.mem.Allocator, width: u32, height: u32, options: ?GpuTextureOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!GpuTexture {
+        return call.invoke("mln_gpu_texture_create", .handle, self, allocator, diagnostic, .{ width, height, options, call.adopt(GpuTexture) });
+    }
+
     /// Retires a handle of any kind.
     ///
     /// For orderly teardown of a map or runtime, use its release function and wait
@@ -423,6 +445,85 @@ pub const GpuDevice = struct {
     ///
     /// - `error.InvalidArgument` when `handle` isn't one that the library created.
     pub fn dispose(self: *GpuDevice, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        if (self.closed) return;
+        try call.invoke("mln_handle_dispose", .handle, self.*, null, diagnostic, .{});
+        self.closed = true;
+    }
+};
+
+/// A writable premultiplied RGBA8 2D GPU texture allocated on an `GpuDevice`
+/// for dynamic style images and image source frames.
+///
+/// Dispose of it once you stop writing to it; any published frame keeps the
+/// underlying GPU allocation alive until every renderer finishes copying from
+/// it. A view that is open on the texture keeps its native objects in place
+/// until it ends.
+///
+/// See `mln_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+pub const GpuTexture = struct {
+    raw: u64,
+    closed: bool = false,
+    pub const native_name = "mln_gpu_texture";
+    const methods = owner.Handle(@This(), "GpuTexture", struct {
+        fn dispose(raw: u64) status.Error!void {
+            try status.call(c.mln_handle_dispose, .{raw}, null);
+        }
+    }.dispose);
+    pub const adopt = methods.adopt;
+    pub const id = methods.id;
+    pub const isClosed = methods.isClosed;
+    pub const format = methods.format;
+    pub const deinit = methods.deinit;
+    /// Reads a native or exported texture backing of `texture`, of the kind `kind`.
+    ///
+    /// See `mln_gpu_texture_get_info` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.Unsupported` when `texture` has no backing of `kind`.
+    pub fn getInfo(self: GpuTexture, kind: GpuTextureKind, context: anytype, comptime use: anytype, diagnostic: ?*diagnostics.Diagnostic) call.ViewResult(@TypeOf(use)) {
+        status.begin(diagnostic);
+        return status.propagate(diagnostic, struct {
+            fn inner(receiver: GpuTexture, view_arg_0: GpuTextureKind, ctx: @TypeOf(context), diag: ?*diagnostics.Diagnostic) call.ViewResult(@TypeOf(use)) {
+                var token: ?*anyopaque = null;
+                try status.call(c.mln_gpu_texture_view_begin, .{ receiver.raw, &token }, diag);
+                defer c.mln_gpu_texture_view_end(token);
+                var raw: c.mln_gpu_texture_info = std.mem.zeroes(c.mln_gpu_texture_info);
+                raw.size = @sizeOf(c.mln_gpu_texture_info);
+                try status.call(c.mln_gpu_texture_get_info, .{ receiver.raw, view_arg_0.toNative(), &raw }, diag);
+                if (comptime @typeInfo(@TypeOf(GpuTextureInfo.fromNative)).@"fn".param_types.len == 1) {
+                    return use(ctx, GpuTextureInfo.fromNative(raw));
+                }
+                var arena = std.heap.ArenaAllocator.init(std.heap.smp_allocator);
+                defer arena.deinit();
+                return use(ctx, try GpuTextureInfo.fromNative(arena.allocator(), raw));
+            }
+        }.inner(self, kind, context, diagnostic));
+    }
+
+    /// Retires a handle of any kind.
+    ///
+    /// For orderly teardown of a map or runtime, use its release function and wait
+    /// for its completion. Use disposal from destructors and finalizers and for
+    /// handles that have no release function.
+    ///
+    /// Disposal accepts a handle in any state. It can wait for work already in
+    /// flight, such as a map's render call on another thread or a GPU device saving
+    /// its pipeline cache. A runtime finishes its teardown in the background once
+    /// its maps are released. A map detaches or abandons any attached target, which
+    /// ends the frames you hold from it, and finishes in the background. Disposing
+    /// of `null`, or of a handle that was released or disposed of already, does
+    /// nothing.
+    ///
+    /// See `mln_handle_dispose` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `handle` isn't one that the library created.
+    pub fn dispose(self: *GpuTexture, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         if (self.closed) return;
         try call.invoke("mln_handle_dispose", .handle, self.*, null, diagnostic, .{});
         self.closed = true;
@@ -1183,7 +1284,7 @@ pub const Map = struct {
         return call.submit("mln_map_move_style_layer", .handle, self, call.command, null, diagnostic, .{ layer_id, before_layer_id });
     }
 
-    /// Finds the screen points of coordinates in `view`, or in the map's current
+    /// Finds where coordinates land on screen in `view`, or in the map's current
     /// view when `view` is null.
     ///
     /// When `view` is null, converts in the map's view as of its latest snapshot
@@ -1193,10 +1294,9 @@ pub const Map = struct {
     /// convert on the ground that the map drew when the view shares its coordinate
     /// system.
     ///
-    /// Each point is in the copy of the world nearest the camera's center. On a
-    /// globe, a coordinate on the far side also gets a point;
-    /// `Map.getLocationInfo()` with `ViewLocationInfoField.occluded` says whether
-    /// the globe hides it.
+    /// Each point is in the copy of the world nearest the camera's center. A
+    /// coordinate behind the camera or on the far side of a globe also gets a
+    /// point, which `ProjectedPoint` tells apart from one that draws.
     ///
     /// See `mln_map_pixels_for_lat_lngs` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -1206,8 +1306,8 @@ pub const Map = struct {
     /// - `error.InvalidState` until `Runtime.createMap()` completes with
     ///   `Status.ok`.
     /// - `error.InvalidArgument` when `view` or a coordinate is invalid.
-    pub fn pixelsForLatLngs(self: Map, allocator: std.mem.Allocator, view: ?MapView, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ScreenPoint) {
-        return call.invoke("mln_map_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ view, coordinates, coordinates.len, call.outArray(ScreenPoint, call.len(coordinates)) });
+    pub fn pixelsForLatLngs(self: Map, allocator: std.mem.Allocator, view: ?MapView, coordinates: []const LatLng, diagnostic: ?*diagnostics.Diagnostic) status.Error!OwnedValue([]const ProjectedPoint) {
+        return call.invoke("mln_map_pixels_for_lat_lngs", .handle, self, allocator, diagnostic, .{ view, coordinates, coordinates.len, call.outArray(ProjectedPoint, call.len(coordinates)) });
     }
 
     /// Finds the features that the map drew in an area of the screen.
@@ -1467,6 +1567,27 @@ pub const Map = struct {
     ///   thread, from a callback that the service runs.
     pub fn serviceDriverWork(self: Map, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         return call.invoke("mln_map_service_driver_work", .handle, self, null, diagnostic, .{});
+    }
+
+    /// Adds a dynamic image to the map's style, or replaces the image named
+    /// `image_id`.
+    ///
+    /// A dynamic image starts transparent at `width` by `height` physical pixels.
+    /// Publish its frames with `Map.updateStyleImage()` or
+    /// `Map.updateDynamicImages()`. Replacing an existing image discards its
+    /// previous frame.
+    ///
+    /// See `mln_map_set_dynamic_style_image` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `width` or `height` is zero, or when
+    ///   `options` is invalid.
+    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
+    ///   describes.
+    pub fn setDynamicStyleImage(self: Map, allocator: std.mem.Allocator, image_id: []const u8, width: u32, height: u32, options: ?StyleImageOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_set_dynamic_style_image", .handle, self, call.command, allocator, diagnostic, .{ image_id, width, height, options });
     }
 
     /// Merges `state` into the state of a feature.
@@ -1772,6 +1893,40 @@ pub const Map = struct {
         return call.submit("mln_map_update_camera", .handle, self, call.command, null, diagnostic, .{update});
     }
 
+    /// Publishes frames of dynamic style images and/or empty image sources from one
+    /// GPU texture and requests a redraw.
+    ///
+    /// Each entry in `regions` names either a dynamic style image or an empty image
+    /// source (one with no `url` or static image) and its rectangle inside `frame`.
+    /// Every target updates atomically: a frame the map draws shows all of the new
+    /// frames or none of them, without editing the style or reloading sources. Each
+    /// style image rectangle must match its registered size; image sources accept
+    /// any positive size in bounds.
+    ///
+    /// GPU texture frames belong to the rendering device that draws them. When a
+    /// render target detaches, is abandoned, or loses its device, the library drops
+    /// its references to published GPU textures and invokes `on_release`. After a
+    /// device change, affected dynamic images and image sources draw nothing until
+    /// the host publishes again for the new device.
+    ///
+    /// See `mln_map_update_dynamic_images` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.Unsupported` when this build or platform lacks `frame`'s texture or
+    ///   `ready_sync` kind.
+    /// - `error.NotFound` when the style has no image or source with one of the
+    ///   names.
+    /// - `error.InvalidState` when a style image or image source is static, or
+    ///   while the style isn't loaded, as `Map.setStyle()` describes.
+    /// - `error.InvalidArgument` when a style image rectangle's size differs from
+    ///   its registered size, two of `regions` name the same target, or a source
+    ///   isn't an image source.
+    pub fn updateDynamicImages(self: Map, allocator: std.mem.Allocator, frame: GpuImageFrame, regions: []const DynamicImageRegion, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_update_dynamic_images", .handle, self, call.command, allocator, diagnostic, .{ frame, regions, regions.len });
+    }
+
     /// Changes what `options` sets of an image source: its corners, and its image,
     /// from a URL or from pixels. The source keeps what `options` doesn't set.
     ///
@@ -1789,6 +1944,27 @@ pub const Map = struct {
     ///   describes.
     pub fn updateImageSource(self: Map, allocator: std.mem.Allocator, source_id: []const u8, options: ImageSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_update_image_source", .handle, self, call.command, allocator, diagnostic, .{ source_id, options });
+    }
+
+    /// Publishes new CPU pixels for a dynamic style image and requests a redraw.
+    ///
+    /// Updating pixels does not edit the style or re-layout tiles. When frames
+    /// arrive faster than the map draws, the renderer skips superseded frames and
+    /// keeps the newest until replaced or removed.
+    ///
+    /// See `mln_map_update_style_image` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `image` is invalid.
+    /// - `error.NotFound` when the style has no image named `image_id`.
+    /// - `error.InvalidState` when the image is static, or while the style isn't
+    ///   loaded, as `Map.setStyle()` describes.
+    /// - `error.InvalidArgument` when `image`'s dimensions differ from the
+    ///   registered image's.
+    pub fn updateStyleImage(self: Map, image_id: []const u8, image: PremultipliedRgba8Image, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_update_style_image", .handle, self, call.command, null, diagnostic, .{ image_id, image });
     }
 
     /// Finds the world-square points of coordinates in `view`'s projection, or in
@@ -2696,6 +2872,27 @@ pub const AndroidHardwareBufferFrame = struct {
     }
 };
 
+/// A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage
+/// and row zero at the top, consumable on both Vulkan and OpenGL ES without
+/// requiring a shared `GpuDevice`.
+///
+/// See `mln_android_hardware_buffer_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const AndroidHardwareBufferImageFrame = struct {
+    /// The `AHardwareBuffer*`, retained by the library for the frame's life.
+    buffer: ?*anyopaque,
+    pub fn toNative(self: AndroidHardwareBufferImageFrame) c.mln_android_hardware_buffer_image_frame {
+        var raw = std.mem.zeroes(c.mln_android_hardware_buffer_image_frame);
+        raw.buffer = self.buffer;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_android_hardware_buffer_image_frame) AndroidHardwareBufferImageFrame {
+        return .{
+            .buffer = raw.buffer,
+        };
+    }
+};
+
 /// An Android window to present to.
 ///
 /// The session takes its own reference to the window, so you can release yours
@@ -2759,19 +2956,6 @@ pub const AnimationOptions = struct {
         marshal.present(&raw.fields, c.MLN_ANIMATION_OPTION_TRANSITION_ID, &raw.transition_id, self.transition_id);
         raw.end_handler = try self.end_handler.toNative(roots);
         return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_animation_options) status.Error!AnimationOptions {
-        _ = allocator;
-        return .{
-            .duration_ms = if (raw.fields & c.MLN_ANIMATION_OPTION_DURATION != 0) raw.duration_ms else null,
-            .velocity = if (raw.fields & c.MLN_ANIMATION_OPTION_VELOCITY != 0) raw.velocity else null,
-            .min_zoom = if (raw.fields & c.MLN_ANIMATION_OPTION_MIN_ZOOM != 0) raw.min_zoom else null,
-            .max_duration_ms = if (raw.fields & c.MLN_ANIMATION_OPTION_MAX_DURATION != 0) raw.max_duration_ms else null,
-            .easing = if (raw.fields & c.MLN_ANIMATION_OPTION_EASING != 0) UnitBezier.fromNative(raw.easing) else null,
-            .transition_id = if (raw.fields & c.MLN_ANIMATION_OPTION_TRANSITION_ID != 0) raw.transition_id else null,
-            .end_handler = .{},
-        };
     }
 };
 
@@ -3225,17 +3409,6 @@ pub const CameraDelta = struct {
         raw.animation = try self.animation.toNative(roots);
         return raw;
     }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_delta) status.Error!CameraDelta {
-        return .{
-            .offset = if (raw.fields & c.MLN_CAMERA_DELTA_OFFSET != 0) ScreenPoint.fromNative(raw.offset) else null,
-            .scale = if (raw.fields & c.MLN_CAMERA_DELTA_SCALE != 0) raw.scale else null,
-            .bearing = if (raw.fields & c.MLN_CAMERA_DELTA_BEARING != 0) raw.bearing else null,
-            .pitch = if (raw.fields & c.MLN_CAMERA_DELTA_PITCH != 0) raw.pitch else null,
-            .anchor = if (raw.fields & c.MLN_CAMERA_DELTA_ANCHOR != 0) ScreenPoint.fromNative(raw.anchor) else null,
-            .animation = try AnimationOptions.fromNative(allocator, raw.animation),
-        };
-    }
 };
 
 /// Preferred stops per axis. By default only bearing has a detent: magnetic
@@ -3456,14 +3629,6 @@ pub const CameraFitUpdate = struct {
         raw.fit = self.fit.toNative();
         raw.animation = try self.animation.toNative(roots);
         return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_fit_update) status.Error!CameraFitUpdate {
-        return .{
-            .mode = CameraUpdateMode.fromNative(raw.mode),
-            .fit = CameraFitOptions.fromNative(raw.fit),
-            .animation = try AnimationOptions.fromNative(allocator, raw.animation),
-        };
     }
 };
 
@@ -3831,14 +3996,6 @@ pub const CameraUpdate = struct {
         raw.animation = try self.animation.toNative(roots);
         return raw;
     }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_camera_update) status.Error!CameraUpdate {
-        return .{
-            .mode = CameraUpdateMode.fromNative(raw.mode),
-            .camera = CameraOptions.fromNative(raw.camera),
-            .animation = try AnimationOptions.fromNative(allocator, raw.animation),
-        };
-    }
 };
 
 /// How a camera command moves the camera.
@@ -3947,6 +4104,34 @@ pub const ClusterLeafPage = struct {
         return .{
             .limit = raw.limit,
             .offset = raw.offset,
+        };
+    }
+};
+
+/// A straight (non-premultiplied) sRGB color. Each channel is finite and in
+/// `[0, 1]`. Zeroed is transparent.
+///
+/// See `mln_color` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+pub const Color = struct {
+    r: f32 = 0,
+    g: f32 = 0,
+    b: f32 = 0,
+    a: f32 = 0,
+    pub fn toNative(self: Color) c.mln_color {
+        var raw = std.mem.zeroes(c.mln_color);
+        raw.r = self.r;
+        raw.g = self.g;
+        raw.b = self.b;
+        raw.a = self.a;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_color) Color {
+        return .{
+            .r = raw.r,
+            .g = raw.g,
+            .b = raw.b,
+            .a = raw.a,
         };
     }
 };
@@ -4151,6 +4336,51 @@ pub const D3d12DeviceDescriptor = struct {
     }
 };
 
+/// A D3D12 `ID3D12Resource` backing an `GpuTexture`.
+///
+/// See `mln_d3d12_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const D3d12GpuTexture = struct {
+    /// The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+    resource: ?*anyopaque = null,
+    /// The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+    format: u32 = 0,
+    /// The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`).
+    initial_state: u32 = 0,
+    pub fn fromNative(raw: c.mln_d3d12_gpu_texture) D3d12GpuTexture {
+        return .{
+            .resource = raw.resource,
+            .format = raw.format,
+            .initial_state = raw.initial_state,
+        };
+    }
+};
+
+/// A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on
+/// the map's device with row zero at the top.
+///
+/// See `mln_d3d12_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const D3d12ImageFrame = struct {
+    /// The `ID3D12Resource`.
+    resource: ?*anyopaque,
+    /// The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+    /// returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+    state: u32,
+    pub fn toNative(self: D3d12ImageFrame) c.mln_d3d12_image_frame {
+        var raw = std.mem.zeroes(c.mln_d3d12_image_frame);
+        raw.resource = self.resource;
+        raw.state = self.state;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_d3d12_image_frame) D3d12ImageFrame {
+        return .{
+            .resource = raw.resource,
+            .state = raw.state,
+        };
+    }
+};
+
 /// The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
 /// ring's on a D3D12 device, which is the resource whose memory the ring
 /// shares.
@@ -4306,6 +4536,59 @@ pub const DxgiSharedTextureFrame = struct {
             .handle = raw.handle,
         };
     }
+};
+
+/// One target and source rectangle inside an `GpuImageFrame`.
+///
+/// See `mln_dynamic_image_region` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const DynamicImageRegion = struct {
+    kind: DynamicImageTargetKind,
+    /// The style image ID or image source ID.
+    id: []const u8,
+    /// The rectangle's left edge, in pixels from the texture's left.
+    x: u32 = 0,
+    /// The rectangle's top edge, in pixels from the texture's top row.
+    y: u32 = 0,
+    width: u32,
+    height: u32,
+    pub fn toNative(self: DynamicImageRegion) status.Error!c.mln_dynamic_image_region {
+        var raw = std.mem.zeroes(c.mln_dynamic_image_region);
+        raw.kind = self.kind.toNative();
+        raw.id = marshal.view(self.id);
+        raw.x = self.x;
+        raw.y = self.y;
+        raw.width = self.width;
+        raw.height = self.height;
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_dynamic_image_region) status.Error!DynamicImageRegion {
+        return .{
+            .kind = DynamicImageTargetKind.fromNative(raw.kind),
+            .id = try marshal.copyView(allocator, raw.id),
+            .x = raw.x,
+            .y = raw.y,
+            .width = raw.width,
+            .height = raw.height,
+        };
+    }
+};
+
+/// Whether a region of an `GpuImageFrame` updates a dynamic style image or an
+/// empty image source.
+///
+/// See `mln_dynamic_image_target_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const DynamicImageTargetKind = enum(u32) {
+    /// A dynamic style image registered with `Map.setDynamicStyleImage()`.
+    style_image = 1,
+    /// An empty image source (one with no `url` or static image), updated in
+    /// place without reloading the source.
+    image_source = 2,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
 };
 
 /// Distances in logical pixels from each edge of the map.
@@ -5955,6 +6238,7 @@ pub const GpuDeviceDescriptor = union(enum) {
     wgl: WglContextDescriptor,
     egl: EglContextDescriptor,
     web_gl: WebGlContextDescriptor,
+    web_gpu: WebGpuDeviceDescriptor,
 
     pub fn toNative(self: GpuDeviceDescriptor, allocator: std.mem.Allocator, roots: *callbacks.Roots) status.Error!c.mln_gpu_device_descriptor {
         var raw = std.mem.zeroes(c.mln_gpu_device_descriptor);
@@ -5984,6 +6268,10 @@ pub const GpuDeviceDescriptor = union(enum) {
                 raw.kind = c.MLN_GPU_DEVICE_KIND_WEB_GL;
                 raw.data.web_gl = item.toNative();
             },
+            .web_gpu => |item| {
+                raw.kind = c.MLN_GPU_DEVICE_KIND_WEB_GPU;
+                raw.data.web_gpu = item.toNative();
+            },
         }
         return raw;
     }
@@ -5996,6 +6284,7 @@ pub const GpuDeviceDescriptor = union(enum) {
             c.MLN_GPU_DEVICE_KIND_WGL => .{ .wgl = WglContextDescriptor.fromNative(raw.data.wgl) },
             c.MLN_GPU_DEVICE_KIND_EGL => .{ .egl = EglContextDescriptor.fromNative(raw.data.egl) },
             c.MLN_GPU_DEVICE_KIND_WEB_GL => .{ .web_gl = WebGlContextDescriptor.fromNative(raw.data.web_gl) },
+            c.MLN_GPU_DEVICE_KIND_WEB_GPU => .{ .web_gpu = WebGpuDeviceDescriptor.fromNative(raw.data.web_gpu) },
             else => return error.NativeError,
         };
     }
@@ -6090,19 +6379,6 @@ pub const GpuDeviceOptions = struct {
         marshal.present(&raw.fields, c.MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE, &raw.power_preference, self.power_preference);
         return raw;
     }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_device_options) status.Error!GpuDeviceOptions {
-        return .{
-            .backend = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_BACKEND != 0) RenderBackend.fromNative(raw.backend) else null,
-            .adapter_index = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_ADAPTER_INDEX != 0) raw.adapter_index else null,
-            .adapter_uuid = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_ADAPTER_UUID != 0) try marshal.copyView(allocator, raw.adapter_uuid) else null,
-            .adapter_luid = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_ADAPTER_LUID != 0) try marshal.copyView(allocator, raw.adapter_luid) else null,
-            .open_gl_client_api = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_OPEN_GL_CLIENT_API != 0) OpenGlClientApi.fromNative(raw.open_gl_client_api) else null,
-            .open_gl_single_context = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_OPEN_GL_SINGLE_CONTEXT != 0) raw.open_gl_single_context else null,
-            .queue_lock = .{},
-            .power_preference = if (raw.fields & c.MLN_GPU_DEVICE_OPTION_POWER_PREFERENCE != 0) GpuPowerPreference.fromNative(raw.power_preference) else null,
-        };
-    }
 };
 
 /// A way to share a texture's memory with another API or process.
@@ -6142,6 +6418,148 @@ pub const GpuExportKindFlag = struct {
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
+};
+
+/// A GPU texture holding frames for one or more dynamic style images and/or
+/// image sources, for `Map.updateDynamicImages()`.
+///
+/// See `mln_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const GpuImageFrame = struct {
+    data: GpuImageFrameData,
+    /// Synchronization the renderer waits on before copying from the texture.
+    /// Zero (`GpuSyncKind.cpu_complete`) or `GpuSyncKind.queue_order` needs no
+    /// wait object. Unlike `AcquiredFrame.release()`, the library never
+    /// consumes `ready_sync` objects: it duplicates `GpuSyncKind.sync_fd`
+    /// descriptors during this call, and the caller keeps any other wait object
+    /// (such as `GpuSyncKind.open_gl_fence` or timeline semaphore) alive until
+    /// `on_release` runs.
+    ready_sync: GpuSync = .{},
+    /// Optional callback invoked once no renderer can read any of the regions
+    /// again, including when frames are skipped, superseded, rejected
+    /// asynchronously, or cleared on style reload, target detach, or device
+    /// loss.
+    on_release: GpuImageRelease = .{},
+    pub fn toNative(self: GpuImageFrame, roots: *callbacks.Roots) status.Error!c.mln_gpu_image_frame {
+        var raw = std.mem.zeroes(c.mln_gpu_image_frame);
+        raw.size = @sizeOf(c.mln_gpu_image_frame);
+        switch (self.data) {
+            .texture => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_TEXTURE;
+                raw.data.texture = item.toNative();
+            },
+            .metal => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_METAL;
+                raw.data.metal = item.toNative();
+            },
+            .vulkan => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_VULKAN;
+                raw.data.vulkan = item.toNative();
+            },
+            .d3d12 => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_D3D12;
+                raw.data.d3d12 = item.toNative();
+            },
+            .open_gl => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL;
+                raw.data.open_gl = item.toNative();
+            },
+            .web_gl => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_WEB_GL;
+                raw.data.web_gl = item.toNative();
+            },
+            .web_gpu => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU;
+                raw.data.web_gpu = item.toNative();
+            },
+            .android_hardware_buffer => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER;
+                raw.data.android_hardware_buffer = item.toNative();
+            },
+            .io_surface => |item| {
+                raw.kind = c.MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE;
+                raw.data.io_surface = item.toNative();
+            },
+        }
+        raw.ready_sync = self.ready_sync.toNative();
+        raw.on_release = try self.on_release.toNative(roots);
+        return raw;
+    }
+};
+
+/// The texture of each kind that `Map.updateDynamicImages()` accepts.
+///
+/// See `mln_gpu_image_frame_data` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const GpuImageFrameData = union(enum) {
+    texture: GpuTextureImageFrame,
+    metal: MetalImageFrame,
+    vulkan: VulkanImageFrame,
+    d3d12: D3d12ImageFrame,
+    open_gl: OpenGlImageFrame,
+    web_gl: WebGlImageFrame,
+    web_gpu: WebGpuImageFrame,
+    android_hardware_buffer: AndroidHardwareBufferImageFrame,
+    io_surface: IoSurfaceImageFrame,
+};
+
+/// Optional callback registration invoked when a published GPU texture is free.
+///
+/// Without a `queue`, runs on a library or GPU completion thread, or on your
+/// own thread during teardown. Return quickly and don't block.
+///
+/// See `mln_gpu_image_release` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const GpuImageRelease = struct {
+    context: ?*anyopaque = null,
+    release_context: ?*const fn (?*anyopaque) void = null,
+    callback: ?*const fn (context: ?*anyopaque) anyerror!void = null,
+    pub fn toNative(self: GpuImageRelease, roots: *callbacks.Roots) status.Error!c.mln_gpu_image_release {
+        var raw = std.mem.zeroes(c.mln_gpu_image_release);
+        raw.callback = if (self.callback != null) callbackTrampoline else null;
+        if (!(self.callback == null)) {
+            const retained = try roots.retain(GpuImageRelease, self);
+            raw.user_data = retained;
+            raw.release_user_data = callbacks.Registration(GpuImageRelease).releaseNative;
+        }
+        return raw;
+    }
+    fn callbackTrampoline(native_arg_0: marshal.CallbackArg(c.mln_gpu_image_release_callback, 0)) callconv(.c) marshal.CallbackResult(c.mln_gpu_image_release_callback) {
+        return struct {
+            fn invoke(callback_arg_0: marshal.CallbackArg(c.mln_gpu_image_release_callback, 0)) anyerror!marshal.CallbackResult(c.mln_gpu_image_release_callback) {
+                const state = callbacks.Registration(GpuImageRelease).get(callback_arg_0);
+                const host = state.value.callback orelse {
+                    return;
+                };
+                try host(state.value.context);
+            }
+        }.invoke(native_arg_0) catch |err| {
+            callbacks.reportError("mln_gpu_image_release_callback", err);
+            return;
+        };
+    }
+    /// Builds a `GpuImageRelease` whose callbacks receive `context`, a pointer, as
+    /// its own type. Each callback takes the context and then the arguments
+    /// of its field, and may return any error; pass null to leave one unset.
+    /// Native runs `release`, when it is not null, once it releases the
+    /// registration.
+    pub fn init(context: anytype, comptime callback: anytype, comptime release: ?fn (@TypeOf(context)) void) GpuImageRelease {
+        const Context = @TypeOf(context);
+        if (@typeInfo(Context) != .pointer) @compileError("a GpuImageRelease context must be a pointer");
+        return .{
+            .context = @ptrCast(@constCast(context)),
+            .release_context = if (release == null) null else struct {
+                fn call(erased: ?*anyopaque) void {
+                    release.?(@as(Context, @ptrCast(@alignCast(erased.?))));
+                }
+            }.call,
+            .callback = if (@TypeOf(callback) == @TypeOf(null)) null else struct {
+                fn call(erased: ?*anyopaque) anyerror!void {
+                    return callback(@as(Context, @ptrCast(@alignCast(erased.?))));
+                }
+            }.call,
+        };
+    }
 };
 
 /// Which of several GPUs a device renders on.
@@ -6235,6 +6653,196 @@ pub const GpuSyncKindFlag = struct {
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
+};
+
+/// Android hardware buffer export settings for `GpuDevice.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_android_hardware_buffer_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureAndroidHardwareBufferExport = struct {
+    /// Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled.
+    usage: u64 = 0,
+    pub fn toNative(self: GpuTextureAndroidHardwareBufferExport) c.mln_gpu_texture_android_hardware_buffer_export {
+        var raw = std.mem.zeroes(c.mln_gpu_texture_android_hardware_buffer_export);
+        raw.usage = self.usage;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_gpu_texture_android_hardware_buffer_export) GpuTextureAndroidHardwareBufferExport {
+        return .{
+            .usage = raw.usage,
+        };
+    }
+};
+
+/// Linux/FreeBSD DMA-BUF export settings for `GpuDevice.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_dma_buf_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureDmaBufExport = struct {
+    /// Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to
+    /// let the library pick a linear RGBA8 modifier.
+    formats: []const DmaBufFormat = &.{},
+    pub fn toNative(self: GpuTextureDmaBufExport, allocator: std.mem.Allocator) status.Error!c.mln_gpu_texture_dma_buf_export {
+        var raw = std.mem.zeroes(c.mln_gpu_texture_dma_buf_export);
+        raw.formats = blk: {
+            const items = try allocator.alloc(c.mln_dma_buf_format, self.formats.len);
+            for (self.formats, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
+            break :blk items.ptr;
+        };
+        raw.format_count = std.math.cast(@TypeOf(raw.format_count), self.formats.len) orelse return error.InvalidArgument;
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_texture_dma_buf_export) status.Error!GpuTextureDmaBufExport {
+        return .{
+            .formats = blk: {
+                const copied = try allocator.alloc(DmaBufFormat, raw.format_count);
+                for (try marshal.nativeSlice(c.mln_dma_buf_format, raw.formats, raw.format_count), 0..) |item, index| copied[index] = DmaBufFormat.fromNative(item);
+                break :blk copied;
+            },
+        };
+    }
+};
+
+/// Cross-API sharing configuration for `GpuDevice.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureExport = union(enum) {
+    android_hardware_buffer: GpuTextureAndroidHardwareBufferExport,
+    dma_buf: GpuTextureDmaBufExport,
+    /// No cross-API export; use the device's own API.
+    none,
+    io_surface,
+    opaque_fd,
+    dxgi_shared_handle,
+
+    pub fn toNative(self: GpuTextureExport, allocator: std.mem.Allocator) status.Error!c.mln_gpu_texture_export {
+        var raw = std.mem.zeroes(c.mln_gpu_texture_export);
+        switch (self) {
+            .android_hardware_buffer => |item| {
+                raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER;
+                raw.data.android_hardware_buffer = item.toNative();
+            },
+            .dma_buf => |item| {
+                raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF;
+                raw.data.dma_buf = try item.toNative(allocator);
+            },
+            .none => raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_NONE,
+            .io_surface => raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE,
+            .opaque_fd => raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD,
+            .dxgi_shared_handle => raw.kind = c.MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE,
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_texture_export) status.Error!GpuTextureExport {
+        return switch (raw.kind) {
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER => .{ .android_hardware_buffer = GpuTextureAndroidHardwareBufferExport.fromNative(raw.data.android_hardware_buffer) },
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF => .{ .dma_buf = try GpuTextureDmaBufExport.fromNative(allocator, raw.data.dma_buf) },
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_NONE => .none,
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE => .io_surface,
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD => .opaque_fd,
+            c.MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE => .dxgi_shared_handle,
+            else => return error.NativeError,
+        };
+    }
+};
+
+/// An engine-allocated `GpuTexture` published as a dynamic frame.
+///
+/// See `mln_gpu_texture_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const GpuTextureImageFrame = struct {
+    texture: GpuTexture,
+    pub fn toNative(self: GpuTextureImageFrame) c.mln_gpu_texture_image_frame {
+        var raw = std.mem.zeroes(c.mln_gpu_texture_image_frame);
+        raw.texture = self.texture.raw;
+        return raw;
+    }
+};
+
+/// Native or exported backing of an `GpuTexture`, from `GpuTexture.getInfo()`.
+///
+/// See `mln_gpu_texture_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureInfo = union(enum) {
+    metal: MetalGpuTexture,
+    vulkan: VulkanGpuTexture,
+    d3d12: D3d12GpuTexture,
+    open_gl: OpenGlGpuTexture,
+    web_gl: WebGlGpuTexture,
+    web_gpu: WebGpuGpuTexture,
+    io_surface: IoSurfaceFrame,
+    android_hardware_buffer: AndroidHardwareBufferFrame,
+    dma_buf: DmaBufFrame,
+    opaque_fd: OpaqueFdGpuTexture,
+    dxgi_shared_texture: DxgiSharedTextureFrame,
+    unknown: u32,
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_texture_info) status.Error!GpuTextureInfo {
+        return switch (raw.kind) {
+            c.MLN_GPU_TEXTURE_KIND_METAL => .{ .metal = MetalGpuTexture.fromNative(raw.data.metal) },
+            c.MLN_GPU_TEXTURE_KIND_VULKAN => .{ .vulkan = VulkanGpuTexture.fromNative(raw.data.vulkan) },
+            c.MLN_GPU_TEXTURE_KIND_D3D12 => .{ .d3d12 = D3d12GpuTexture.fromNative(raw.data.d3d12) },
+            c.MLN_GPU_TEXTURE_KIND_OPEN_GL => .{ .open_gl = OpenGlGpuTexture.fromNative(raw.data.open_gl) },
+            c.MLN_GPU_TEXTURE_KIND_WEB_GL => .{ .web_gl = WebGlGpuTexture.fromNative(raw.data.web_gl) },
+            c.MLN_GPU_TEXTURE_KIND_WEB_GPU => .{ .web_gpu = WebGpuGpuTexture.fromNative(raw.data.web_gpu) },
+            c.MLN_GPU_TEXTURE_KIND_IO_SURFACE => .{ .io_surface = IoSurfaceFrame.fromNative(raw.data.io_surface) },
+            c.MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER => .{ .android_hardware_buffer = AndroidHardwareBufferFrame.fromNative(raw.data.android_hardware_buffer) },
+            c.MLN_GPU_TEXTURE_KIND_DMA_BUF => .{ .dma_buf = try DmaBufFrame.fromNative(allocator, raw.data.dma_buf) },
+            c.MLN_GPU_TEXTURE_KIND_OPAQUE_FD => .{ .opaque_fd = OpaqueFdGpuTexture.fromNative(raw.data.opaque_fd) },
+            c.MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE => .{ .dxgi_shared_texture = DxgiSharedTextureFrame.fromNative(raw.data.dxgi_shared_texture) },
+            else => |tag| .{ .unknown = @intCast(tag) },
+        };
+    }
+};
+
+/// The native or exported backing that `GpuTexture.getInfo()` reports.
+///
+/// See `mln_gpu_texture_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureKind = enum(u32) {
+    metal = 1,
+    vulkan = 2,
+    d3d12 = 3,
+    open_gl = 4,
+    web_gl = 5,
+    web_gpu = 6,
+    io_surface = 7,
+    android_hardware_buffer = 8,
+    dma_buf = 9,
+    opaque_fd = 10,
+    dxgi_shared_texture = 11,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Options for `GpuDevice.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const GpuTextureOptions = struct {
+    /// Cross-API sharing mode, defaulting to `GpuTextureExport.none` when
+    /// omitted.
+    export_mode: ?GpuTextureExport = null,
+    pub fn toNative(self: GpuTextureOptions, allocator: std.mem.Allocator) status.Error!c.mln_gpu_texture_options {
+        var raw = std.mem.zeroes(c.mln_gpu_texture_options);
+        raw.fields = 0;
+        raw.size = @sizeOf(c.mln_gpu_texture_options);
+        if (self.export_mode) |item| {
+            raw.fields |= c.MLN_GPU_TEXTURE_OPTION_EXPORT;
+            raw.export_mode = try item.toNative(allocator);
+        }
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_gpu_texture_options) status.Error!GpuTextureOptions {
+        return .{
+            .export_mode = if (raw.fields & c.MLN_GPU_TEXTURE_OPTION_EXPORT != 0) try GpuTextureExport.fromNative(allocator, raw.export_mode) else null,
+        };
+    }
 };
 
 /// An HTTP header.
@@ -6369,6 +6977,26 @@ pub const IoSurfaceFrame = struct {
     /// The `IOSurfaceRef`.
     surface: ?*anyopaque = null,
     pub fn fromNative(raw: c.mln_io_surface_frame) IoSurfaceFrame {
+        return .{
+            .surface = raw.surface,
+        };
+    }
+};
+
+/// A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the
+/// top, imported onto the map's Metal device on copy.
+///
+/// See `mln_io_surface_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const IoSurfaceImageFrame = struct {
+    /// The `IOSurfaceRef`, retained by the library for the frame's life.
+    surface: ?*anyopaque,
+    pub fn toNative(self: IoSurfaceImageFrame) c.mln_io_surface_image_frame {
+        var raw = std.mem.zeroes(c.mln_io_surface_image_frame);
+        raw.surface = self.surface;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_io_surface_image_frame) IoSurfaceImageFrame {
         return .{
             .surface = raw.surface,
         };
@@ -6834,6 +7462,9 @@ pub const MapOptions = struct {
     notches: ?CameraNotches = null,
     /// Post-release glide rules per axis.
     momentum: ?CameraMomentum = null,
+    /// The color the frame clears to before drawing the sky and layers, such as
+    /// behind the globe or past the horizon. Transparent by default.
+    clear_color: ?Color = null,
     pub fn toNative(self: MapOptions, roots: *callbacks.Roots) status.Error!c.mln_map_options {
         var raw = std.mem.zeroes(c.mln_map_options);
         raw.fields = 0;
@@ -6881,37 +7512,8 @@ pub const MapOptions = struct {
             raw.fields |= c.MLN_MAP_OPTION_MOMENTUM;
             raw.momentum = try item.toNative();
         }
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_CLEAR_COLOR, &raw.clear_color, self.clear_color);
         return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_options) status.Error!MapOptions {
-        return .{
-            .padding = if (raw.fields & c.MLN_MAP_OPTION_PADDING != 0) EdgeInsets.fromNative(raw.padding) else null,
-            .padding_keep = if (raw.fields & c.MLN_MAP_OPTION_PADDING_KEEP != 0) PaddingKeep.fromNative(raw.padding_keep) else null,
-            .north_orientation = if (raw.fields & c.MLN_MAP_OPTION_NORTH_ORIENTATION != 0) NorthOrientation.fromNative(raw.north_orientation) else null,
-            .constrain_mode = if (raw.fields & c.MLN_MAP_OPTION_CONSTRAIN_MODE != 0) ConstrainMode.fromNative(raw.constrain_mode) else null,
-            .frustum_offset = if (raw.fields & c.MLN_MAP_OPTION_FRUSTUM_OFFSET != 0) EdgeInsets.fromNative(raw.frustum_offset) else null,
-            .center_clamped_to_ground = if (raw.fields & c.MLN_MAP_OPTION_CENTER_CLAMPED_TO_GROUND != 0) raw.center_clamped_to_ground else null,
-            .globe_pan_mode = if (raw.fields & c.MLN_MAP_OPTION_GLOBE_PAN_MODE != 0) GlobePanMode.fromNative(raw.globe_pan_mode) else null,
-            .prefetch_zoom_delta = if (raw.fields & c.MLN_MAP_OPTION_PREFETCH_ZOOM_DELTA != 0) raw.prefetch_zoom_delta else null,
-            .lod_zoom_tolerance = if (raw.fields & c.MLN_MAP_OPTION_LOD_ZOOM_TOLERANCE != 0) raw.lod_zoom_tolerance else null,
-            .lod_zoom_shift = if (raw.fields & c.MLN_MAP_OPTION_LOD_ZOOM_SHIFT != 0) raw.lod_zoom_shift else null,
-            .bounds = if (raw.fields & c.MLN_MAP_OPTION_BOUNDS != 0) LatLngBounds.fromNative(raw.bounds) else null,
-            .min_zoom = if (raw.fields & c.MLN_MAP_OPTION_MIN_ZOOM != 0) raw.min_zoom else null,
-            .max_zoom = if (raw.fields & c.MLN_MAP_OPTION_MAX_ZOOM != 0) raw.max_zoom else null,
-            .min_pitch = if (raw.fields & c.MLN_MAP_OPTION_MIN_PITCH != 0) raw.min_pitch else null,
-            .max_pitch = if (raw.fields & c.MLN_MAP_OPTION_MAX_PITCH != 0) try PitchLimit.fromNative(allocator, raw.max_pitch) else null,
-            .camera_projection = if (raw.fields & c.MLN_MAP_OPTION_CAMERA_PROJECTION != 0) try CameraProjection.fromNative(allocator, raw.camera_projection) else null,
-            .event_mask = if (raw.fields & c.MLN_MAP_OPTION_EVENT_MASK != 0) RuntimeEventFlag.fromNative(raw.event_mask) else null,
-            .transition_easing = if (raw.fields & c.MLN_MAP_OPTION_TRANSITION_EASING != 0) UnitBezier.fromNative(raw.transition_easing) else null,
-            .enable_placement_transitions = if (raw.fields & c.MLN_MAP_OPTION_ENABLE_PLACEMENT_TRANSITIONS != 0) raw.enable_placement_transitions else null,
-            .bearing_limit = if (raw.fields & c.MLN_MAP_OPTION_BEARING_LIMIT != 0) try BearingLimit.fromNative(allocator, raw.bearing_limit) else null,
-            .bounds_animation = if (raw.fields & c.MLN_MAP_OPTION_BOUNDS_ANIMATION != 0) try AnimationOptions.fromNative(allocator, raw.bounds_animation) else null,
-            .elasticity = if (raw.fields & c.MLN_MAP_OPTION_ELASTICITY != 0) CameraElasticity.fromNative(raw.elasticity) else null,
-            .detents = if (raw.fields & c.MLN_MAP_OPTION_DETENTS != 0) CameraDetents.fromNative(raw.detents) else null,
-            .notches = if (raw.fields & c.MLN_MAP_OPTION_NOTCHES != 0) try CameraNotches.fromNative(allocator, raw.notches) else null,
-            .momentum = if (raw.fields & c.MLN_MAP_OPTION_MOMENTUM != 0) try CameraMomentum.fromNative(allocator, raw.momentum) else null,
-        };
     }
 };
 
@@ -6941,6 +7543,8 @@ pub const MapSnapshot = struct {
     /// Where true geographic North points on screen at the camera's center,
     /// ignoring pitch perspective.
     north_direction: NorthDirection = .{ .unknown = 0 },
+    /// The color the frame clears to before drawing the sky and layers.
+    clear_color: Color = .{},
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_snapshot) status.Error!MapSnapshot {
         return .{
@@ -6957,6 +7561,7 @@ pub const MapSnapshot = struct {
             .globe_rendering = raw.globe_rendering,
             .transitions = MapTransitionSettings.fromNative(raw.transitions),
             .north_direction = try NorthDirection.fromNative(allocator, raw.north_direction),
+            .clear_color = Color.fromNative(raw.clear_color),
         };
     }
 };
@@ -7162,6 +7767,39 @@ pub const MetalDeviceDescriptor = struct {
         return .{
             .device = raw.device,
             .command_queue = raw.command_queue,
+        };
+    }
+};
+
+/// A Metal `MTLTexture` backing an `GpuTexture`.
+///
+/// See `mln_metal_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const MetalGpuTexture = struct {
+    /// The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`).
+    texture: ?*anyopaque = null,
+    pub fn fromNative(raw: c.mln_metal_gpu_texture) MetalGpuTexture {
+        return .{
+            .texture = raw.texture,
+        };
+    }
+};
+
+/// A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+///
+/// See `mln_metal_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const MetalImageFrame = struct {
+    /// A copyable, single-sample 2D RGBA8Unorm `MTLTexture`.
+    texture: ?*anyopaque,
+    pub fn toNative(self: MetalImageFrame) c.mln_metal_image_frame {
+        var raw = std.mem.zeroes(c.mln_metal_image_frame);
+        raw.texture = self.texture;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_metal_image_frame) MetalImageFrame {
+        return .{
+            .texture = raw.texture,
         };
     }
 };
@@ -7706,6 +8344,26 @@ pub const OpaqueFdFrame = struct {
     }
 };
 
+/// An opaque file descriptor backing an exported `GpuTexture`.
+///
+/// See `mln_opaque_fd_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const OpaqueFdGpuTexture = struct {
+    fd: i32 = 0,
+    allocation_size: u64 = 0,
+    dedicated: bool = false,
+    /// The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+    format: u32 = 0,
+    pub fn fromNative(raw: c.mln_opaque_fd_gpu_texture) OpaqueFdGpuTexture {
+        return .{
+            .fd = raw.fd,
+            .allocation_size = raw.allocation_size,
+            .dedicated = raw.dedicated,
+            .format = raw.format,
+        };
+    }
+};
+
 /// A ring of your OpenGL textures to render into, on an OpenGL device that
 /// `GpuDevice.wrap()` made from your context.
 ///
@@ -7792,6 +8450,44 @@ pub const OpenGlContextProviderFlag = struct {
     const methods = marshal.FlagMethods(@This());
     pub const fromNative = methods.fromNative;
     pub const toNative = methods.toNative;
+};
+
+/// An OpenGL `GL_TEXTURE_2D` name backing an `GpuTexture`.
+///
+/// See `mln_open_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const OpenGlGpuTexture = struct {
+    texture: u32 = 0,
+    pub fn fromNative(raw: c.mln_open_gl_gpu_texture) OpenGlGpuTexture {
+        return .{
+            .texture = raw.texture,
+        };
+    }
+};
+
+/// A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the
+/// map's OpenGL share group, with row zero at the top.
+///
+/// See `mln_open_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const OpenGlImageFrame = struct {
+    texture: u32,
+    width: u32,
+    height: u32,
+    pub fn toNative(self: OpenGlImageFrame) c.mln_open_gl_image_frame {
+        var raw = std.mem.zeroes(c.mln_open_gl_image_frame);
+        raw.texture = self.texture;
+        raw.width = self.width;
+        raw.height = self.height;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_open_gl_image_frame) OpenGlImageFrame {
+        return .{
+            .texture = raw.texture,
+            .width = raw.width,
+            .height = raw.height,
+        };
+    }
 };
 
 /// Your OpenGL surface to present to, with the context that `GpuDevice.wrap()`
@@ -8583,6 +9279,35 @@ pub const PremultipliedRgba8Image = struct {
     }
 };
 
+/// Where a coordinate lands on a view's screen, as `Map.pixelsForLatLngs()`
+/// reports it.
+///
+/// The coordinate draws at `point` when `camera_distance` is positive and
+/// `occluded` is false. `point` can lie outside the map's bounds.
+///
+/// See `mln_projected_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+pub const ProjectedPoint = struct {
+    /// Where the coordinate draws. Behind the camera, where nothing draws, it
+    /// is the coordinate's mirror image through the camera: seen from another
+    /// screen point, the coordinate lies in the direction away from `point`. It
+    /// can be infinite or NaN where `camera_distance` is zero.
+    point: ScreenPoint = .{},
+    /// How far in front of the camera the coordinate lies along the camera's
+    /// line of sight, over the camera's distance to its center: 1 at the
+    /// center, more beyond it, and zero or less behind the camera.
+    camera_distance: f64 = 0,
+    /// Whether the globe hides the coordinate from the camera.
+    occluded: bool = false,
+    pub fn fromNative(raw: c.mln_projected_point) ProjectedPoint {
+        return .{
+            .point = ScreenPoint.fromNative(raw.point),
+            .camera_distance = raw.camera_distance,
+            .occluded = raw.occluded,
+        };
+    }
+};
+
 /// A style's evaluated map projection at one zoom: `from` turning into `to`,
 /// matching the style spec's `[from, to, transition]`.
 ///
@@ -8824,18 +9549,6 @@ pub const RenderAttachOptions = struct {
         raw.driver_work_wake = try self.driver_work_wake.toNative(roots);
         raw.keep_depth = self.keep_depth;
         return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_render_attach_options) status.Error!RenderAttachOptions {
-        _ = allocator;
-        return .{
-            .driver = RenderDriverKind.fromNative(raw.driver),
-            .producer_sync_kinds = GpuSyncKindFlag.fromNative(raw.producer_sync_kinds),
-            .frame_wake = .{},
-            .redraw_wake = .{},
-            .driver_work_wake = .{},
-            .keep_depth = raw.keep_depth,
-        };
     }
 };
 
@@ -10794,7 +11507,7 @@ pub const StyleImageInfo = struct {
     width: u32 = 0,
     height: u32 = 0,
     /// The premultiplied RGBA pixels, in rows of `width` \* 4 bytes, from the
-    /// top row down.
+    /// top row down. Empty when `dynamic` is true.
     pixels: []const u8 = &.{},
     stretch_x: []const ImageStretch = &.{},
     stretch_y: []const ImageStretch = &.{},
@@ -10804,6 +11517,8 @@ pub const StyleImageInfo = struct {
     pixel_ratio: f32 = 0,
     sdf: bool = false,
     keep_unused: bool = false,
+    /// Whether frames are published independently of style updates.
+    dynamic: bool = false,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_style_image_info) status.Error!StyleImageInfo {
         return .{
@@ -10826,6 +11541,7 @@ pub const StyleImageInfo = struct {
             .pixel_ratio = raw.pixel_ratio,
             .sdf = raw.sdf,
             .keep_unused = raw.keep_unused,
+            .dynamic = raw.dynamic,
         };
     }
 };
@@ -11451,18 +12167,53 @@ pub const VulkanDeviceDescriptor = struct {
         raw.enabled_features = self.enabled_features;
         return raw;
     }
+};
 
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_vulkan_device_descriptor) status.Error!VulkanDeviceDescriptor {
+/// A Vulkan `VkImage` backing an `GpuTexture`.
+///
+/// See `mln_vulkan_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const VulkanGpuTexture = struct {
+    image: u64 = 0,
+    image_view: u64 = 0,
+    /// The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+    format: u32 = 0,
+    /// The image's layout immediately after creation
+    /// (`VK_IMAGE_LAYOUT_UNDEFINED`).
+    initial_layout: u32 = 0,
+    pub fn fromNative(raw: c.mln_vulkan_gpu_texture) VulkanGpuTexture {
         return .{
-            .context = VulkanContextDescriptor.fromNative(raw.context),
-            .queue_lock = .{},
-            .enabled_extensions = blk: {
-                const copied = try allocator.alloc([]const u8, raw.enabled_extension_count);
-                for (try marshal.nativeSlice(c.mln_buffer_view, raw.enabled_extensions, raw.enabled_extension_count), 0..) |item, index| copied[index] = try marshal.copyView(allocator, item);
-                break :blk copied;
-            },
-            .enabled_features = raw.enabled_features,
+            .image = raw.image,
+            .image_view = raw.image_view,
+            .format = raw.format,
+            .initial_layout = raw.initial_layout,
         };
+    }
+};
+
+/// A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
+/// with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+///
+/// See `mln_vulkan_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const VulkanImageFrame = struct {
+    /// The Vulkan `GpuDevice` that owns `image`.
+    device: GpuDevice,
+    /// The `VkImage`.
+    image: u64,
+    width: u32,
+    height: u32,
+    /// The `VkImageLayout` that `image` is in on entry and returns to after
+    /// copy. Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+    layout: u32,
+    pub fn toNative(self: VulkanImageFrame) c.mln_vulkan_image_frame {
+        var raw = std.mem.zeroes(c.mln_vulkan_image_frame);
+        raw.device = self.device.raw;
+        raw.image = self.image;
+        raw.width = self.width;
+        raw.height = self.height;
+        raw.layout = self.layout;
+        return raw;
     }
 };
 
@@ -11778,6 +12529,45 @@ pub const WebGlContextDescriptor = struct {
     }
 };
 
+/// A browser `WebGLTexture` backing an `GpuTexture`.
+///
+/// See `mln_web_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const WebGlGpuTexture = struct {
+    texture: u32 = 0,
+    pub fn fromNative(raw: c.mln_web_gl_gpu_texture) WebGlGpuTexture {
+        return .{
+            .texture = raw.texture,
+        };
+    }
+};
+
+/// A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+/// map's shared WebGL2 context, with row zero at the top.
+///
+/// See `mln_web_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const WebGlImageFrame = struct {
+    /// The `WebGLTexture`.
+    texture: u32,
+    width: u32,
+    height: u32,
+    pub fn toNative(self: WebGlImageFrame) c.mln_web_gl_image_frame {
+        var raw = std.mem.zeroes(c.mln_web_gl_image_frame);
+        raw.texture = self.texture;
+        raw.width = self.width;
+        raw.height = self.height;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_web_gl_image_frame) WebGlImageFrame {
+        return .{
+            .texture = raw.texture,
+            .width = raw.width,
+            .height = raw.height,
+        };
+    }
+};
+
 /// The WebGL2 texture of an acquired frame.
 ///
 /// The depth member is set when the frame has a depth texture: one of a
@@ -11798,6 +12588,56 @@ pub const WebGlTextureFrame = struct {
             .target = raw.target,
             .depth_texture = raw.depth_texture,
         };
+    }
+};
+
+/// The browser WebGPU device that a WebGPU device wraps.
+///
+/// See `mln_web_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+pub const WebGpuDeviceDescriptor = struct {
+    /// Your `GPUDevice`.
+    device: u32,
+    pub fn toNative(self: WebGpuDeviceDescriptor) c.mln_web_gpu_device_descriptor {
+        var raw = std.mem.zeroes(c.mln_web_gpu_device_descriptor);
+        raw.device = self.device;
+        return raw;
+    }
+    pub fn fromNative(raw: c.mln_web_gpu_device_descriptor) WebGpuDeviceDescriptor {
+        return .{
+            .device = raw.device,
+        };
+    }
+};
+
+/// A browser WebGPU `GPUTexture` backing an `GpuTexture`.
+///
+/// See `mln_web_gpu_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+pub const WebGpuGpuTexture = struct {
+    texture: u32 = 0,
+    pub fn fromNative(raw: c.mln_web_gpu_gpu_texture) WebGpuGpuTexture {
+        return .{
+            .texture = raw.texture,
+        };
+    }
+};
+
+/// A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture`
+/// with `COPY_SRC` usage on `device`.
+///
+/// See `mln_web_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const WebGpuImageFrame = struct {
+    /// The WebGPU `GpuDevice` that owns `texture`.
+    device: GpuDevice,
+    /// The `GPUTexture`.
+    texture: u32,
+    pub fn toNative(self: WebGpuImageFrame) c.mln_web_gpu_image_frame {
+        var raw = std.mem.zeroes(c.mln_web_gpu_image_frame);
+        raw.device = self.device.raw;
+        raw.texture = self.texture;
+        return raw;
     }
 };
 
@@ -12101,6 +12941,11 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_resize", .handle, map, null, diagnostic, .{extent});
     }
 
+    pub fn setDynamicStyleImage(self: MapDiscarding, allocator: std.mem.Allocator, image_id: []const u8, width: u32, height: u32, options: ?StyleImageOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        const map = self.receiver;
+        return call.discard("mln_map_set_dynamic_style_image", .handle, map, allocator, diagnostic, .{ image_id, width, height, options });
+    }
+
     pub fn setFeatureState(self: MapDiscarding, selector: FeatureStateSelector, state: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_feature_state", .handle, map, null, diagnostic, .{ selector, state });
@@ -12156,9 +13001,19 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_update_camera", .handle, map, null, diagnostic, .{update});
     }
 
+    pub fn updateDynamicImages(self: MapDiscarding, allocator: std.mem.Allocator, frame: GpuImageFrame, regions: []const DynamicImageRegion, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        const map = self.receiver;
+        return call.discard("mln_map_update_dynamic_images", .handle, map, allocator, diagnostic, .{ frame, regions, regions.len });
+    }
+
     pub fn updateImageSource(self: MapDiscarding, allocator: std.mem.Allocator, source_id: []const u8, options: ImageSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_update_image_source", .handle, map, allocator, diagnostic, .{ source_id, options });
+    }
+
+    pub fn updateStyleImage(self: MapDiscarding, image_id: []const u8, image: PremultipliedRgba8Image, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        const map = self.receiver;
+        return call.discard("mln_map_update_style_image", .handle, map, null, diagnostic, .{ image_id, image });
     }
 };
 

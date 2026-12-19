@@ -22,6 +22,11 @@ internal object GeneratedOwnerDisposal {
   }
 
   @JvmSynthetic
+  fun gpuTexture(handle: Long) {
+    NativeDiagnostics.check { diagnostic -> C.mln_handle_dispose(handle, diagnostic) }
+  }
+
+  @JvmSynthetic
   fun map(handle: Long) {
     NativeDiagnostics.check { diagnostic -> C.mln_handle_dispose(handle, diagnostic) }
   }

@@ -276,6 +276,12 @@ typedef struct mln_web_gl_context_descriptor {
   mln_web_object context MLN_BINDING("required=true");
 } mln_web_gl_context_descriptor;
 
+/** The browser WebGPU device that a WebGPU device wraps. */
+typedef struct mln_web_gpu_device_descriptor {
+  /** Your `GPUDevice`. */
+  mln_web_object device MLN_BINDING("required=true");
+} mln_web_gpu_device_descriptor;
+
 /**
  * The kind of a GPU device's native objects, which says what a wrapped
  * device's descriptor and a device's native context hold.
@@ -293,6 +299,8 @@ typedef enum mln_gpu_device_kind : uint32_t {
   MLN_GPU_DEVICE_KIND_EGL = 5u,
   /** A WebGL2 context. */
   MLN_GPU_DEVICE_KIND_WEB_GL = 6u,
+  /** A browser WebGPU `GPUDevice`. */
+  MLN_GPU_DEVICE_KIND_WEB_GPU = 7u,
 } mln_gpu_device_kind;
 
 /** The descriptor of each kind of wrapped GPU device. */
@@ -315,6 +323,8 @@ typedef union mln_gpu_device_descriptor_data {
   );
   mln_web_gl_context_descriptor web_gl
     MLN_BINDING("variant=MLN_GPU_DEVICE_KIND_WEB_GL;platforms=web");
+  mln_web_gpu_device_descriptor web_gpu
+    MLN_BINDING("variant=MLN_GPU_DEVICE_KIND_WEB_GPU;platforms=web");
 } mln_gpu_device_descriptor_data;
 
 /**

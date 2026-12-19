@@ -38,6 +38,16 @@ struct _MaplibreNativeFfiGpuDevice {
   MaplibreNativeFfiReady* ready;
 };
 
+struct _MaplibreNativeFfiGpuTexture {
+  GObject parent_instance;
+  mln_gpu_texture handle;
+  mln_gpu_texture released_handle;
+  // The object of the handle's parent, which outlives it.
+  GObject* parent;
+  gboolean borrowed;
+  MaplibreNativeFfiReady* ready;
+};
+
 struct _MaplibreNativeFfiMap {
   GObject parent_instance;
   mln_map handle;
@@ -831,9 +841,136 @@ MaplibreNativeFfiGpuDevice* maplibre_native_ffi_gpu_device_wrap(
   );
 }
 
+MaplibreNativeFfiGpuTexture* maplibre_native_ffi_gpu_device_gpu_texture_create(
+  MaplibreNativeFfiGpuDevice* self, guint32 width, guint32 height,
+  MaplibreNativeFfiGpuTextureOptions* options, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE(self), NULL);
+  g_return_val_if_fail(
+    options == NULL || MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_OPTIONS(options), NULL
+  );
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  MaplibreNativeFfiCall call_;
+  maplibre_native_ffi_call_init(&call_);
+  mln_gpu_texture_options options_native_;
+  if (options != NULL)
+    maplibre_native_ffi_gpu_texture_options_to_native(
+      options, &options_native_, &call_
+    );
+  mln_gpu_texture out_texture_ = MLN_HANDLE_NULL;
+  if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ = mln_gpu_texture_create(
+    self->handle, (uint32_t)(width), (uint32_t)(height),
+    (options != NULL ? &options_native_ : NULL), &out_texture_, &diagnostic_
+  );
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+    return NULL;
+  }
+  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
+  return maplibre_native_ffi_gpu_texture_wrap_handle(
+    out_texture_, NULL, FALSE, NULL
+  );
+}
+
 void maplibre_native_ffi_gpu_device_dispose(MaplibreNativeFfiGpuDevice* self) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE(self));
   mln_gpu_device handle = self->handle;
+  self->handle = MLN_HANDLE_NULL;
+  if (handle != MLN_HANDLE_NULL) {
+    (void)mln_handle_dispose(handle, NULL);
+    self->released_handle = handle;
+  }
+}
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTexture, maplibre_native_ffi_gpu_texture, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gpu_texture_object_dispose(GObject* object) {
+  MaplibreNativeFfiGpuTexture* self = MAPLIBRE_NATIVE_FFI_GPU_TEXTURE(object);
+  if (self->handle != MLN_HANDLE_NULL) {
+    maplibre_native_ffi_gpu_texture_dispose(self);
+    self->handle = MLN_HANDLE_NULL;
+  }
+  g_clear_object(&self->parent);
+  g_clear_pointer(&self->ready, maplibre_native_ffi_ready_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_gpu_texture_parent_class)->dispose(object);
+}
+
+static void maplibre_native_ffi_gpu_texture_class_init(
+  MaplibreNativeFfiGpuTextureClass* klass
+) {
+  G_OBJECT_CLASS(klass)->dispose =
+    maplibre_native_ffi_gpu_texture_object_dispose;
+}
+
+static void maplibre_native_ffi_gpu_texture_init(
+  MaplibreNativeFfiGpuTexture* self
+) {
+  self->handle = MLN_HANDLE_NULL;
+  self->released_handle = MLN_HANDLE_NULL;
+}
+
+MaplibreNativeFfiGpuTexture* maplibre_native_ffi_gpu_texture_wrap_handle(
+  mln_gpu_texture handle, gpointer parent, gboolean borrowed,
+  MaplibreNativeFfiReady* ready
+) {
+  MaplibreNativeFfiGpuTexture* self =
+    g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE, NULL);
+  self->handle = handle;
+  self->parent = parent != NULL ? g_object_ref(G_OBJECT(parent)) : NULL;
+  self->borrowed = borrowed;
+  if (ready != NULL) {
+    // The wrapper takes its own reference, which the caller keeps.
+    self->ready = maplibre_native_ffi_ready_ref(ready);
+  }
+  return self;
+}
+
+guint64 maplibre_native_ffi_gpu_texture_get_id(
+  MaplibreNativeFfiGpuTexture* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE(self), 0);
+  return (guint64)(self->handle != MLN_HANDLE_NULL ? self->handle
+                                                   : self->released_handle);
+}
+
+MaplibreNativeFfiGpuTextureInfo* maplibre_native_ffi_gpu_texture_get_info(
+  MaplibreNativeFfiGpuTexture* self, MaplibreNativeFfiGpuTextureKind kind,
+  GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE(self), NULL);
+  g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  mln_gpu_texture_info out_info_;
+  memset(&out_info_, 0, sizeof out_info_);
+  (&out_info_)->size = sizeof *(&out_info_);
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  void* scope_ = NULL;
+  MaplibreNativeFfiGpuTextureInfo* value_ = NULL;
+  mln_status status_ =
+    mln_gpu_texture_view_begin(self->handle, &scope_, &diagnostic_);
+  if (status_ == MLN_STATUS_OK) {
+    status_ = mln_gpu_texture_get_info(
+      self->handle, (mln_gpu_texture_kind)(kind), &out_info_, &diagnostic_
+    );
+    if (status_ == MLN_STATUS_OK) {
+      value_ = maplibre_native_ffi_gpu_texture_info_from_native(&out_info_);
+    }
+    mln_gpu_texture_view_end(scope_);
+  }
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    return NULL;
+  }
+  return value_;
+}
+
+void maplibre_native_ffi_gpu_texture_dispose(
+  MaplibreNativeFfiGpuTexture* self
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE(self));
+  mln_gpu_texture handle = self->handle;
   self->handle = MLN_HANDLE_NULL;
   if (handle != MLN_HANDLE_NULL) {
     (void)mln_handle_dispose(handle, NULL);
@@ -2174,7 +2311,7 @@ GPtrArray* maplibre_native_ffi_map_pixels_for_lat_lngs(
   if (view != NULL)
     maplibre_native_ffi_map_view_to_native(view, &view_native_, &call_);
   gsize out_points_count_ = (gsize)((size_t)(coordinate_count));
-  mln_screen_point* out_points_ = maplibre_native_ffi_call_alloc(
+  mln_projected_point* out_points_ = maplibre_native_ffi_call_alloc(
     &call_, out_points_count_, sizeof *out_points_
   );
   if (!maplibre_native_ffi_call_check(&call_, error)) return NULL;
@@ -2190,12 +2327,12 @@ GPtrArray* maplibre_native_ffi_map_pixels_for_lat_lngs(
   }
   GPtrArray* out_points_items_ = g_ptr_array_new_full(
     (guint)out_points_count_,
-    (GDestroyNotify)maplibre_native_ffi_screen_point_free
+    (GDestroyNotify)maplibre_native_ffi_projected_point_free
   );
   for (gsize index = 0; index < out_points_count_; index++) {
     g_ptr_array_add(
       out_points_items_,
-      maplibre_native_ffi_screen_point_from_native(&out_points_[index])
+      maplibre_native_ffi_projected_point_from_native(&out_points_[index])
     );
   }
   maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
@@ -2641,6 +2778,46 @@ gboolean maplibre_native_ffi_map_service_driver_work(
   return TRUE;
 }
 
+void maplibre_native_ffi_map_set_dynamic_style_image_async(
+  MaplibreNativeFfiMap* self, const char* image_id, guint32 width,
+  guint32 height, MaplibreNativeFfiStyleImageOptions* options,
+  GAsyncReadyCallback callback, gpointer user_data
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(
+    options == NULL || MAPLIBRE_NATIVE_FFI_IS_STYLE_IMAGE_OPTIONS(options)
+  );
+  MaplibreNativeFfiAsync async_;
+  maplibre_native_ffi_async_init(
+    &async_, self, maplibre_native_ffi_map_set_dynamic_style_image_async,
+    callback, user_data, TRUE
+  );
+  mln_style_image_options options_native_;
+  if (options != NULL)
+    maplibre_native_ffi_style_image_options_to_native(
+      options, &options_native_, &async_.call
+    );
+  if (!maplibre_native_ffi_async_begin(
+        &async_, maplibre_native_ffi_command_decode,
+        (GDestroyNotify)maplibre_native_ffi_command_completion_free
+      ))
+    return;
+  mln_status status_ = mln_map_set_dynamic_style_image(
+    self->handle, maplibre_native_ffi_text_view(image_id), (uint32_t)(width),
+    (uint32_t)(height), (options != NULL ? &options_native_ : NULL),
+    async_.completion_argument, &async_.diagnostic
+  );
+  maplibre_native_ffi_async_end(&async_, status_);
+}
+
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_set_dynamic_style_image_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+) {
+  g_return_val_if_fail(g_task_is_valid(result, self), NULL);
+  return g_task_propagate_pointer(G_TASK(result), error);
+}
+
 void maplibre_native_ffi_map_set_feature_state_async(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiFeatureStateSelector* selector,
   const char* state, GAsyncReadyCallback callback, gpointer user_data
@@ -3084,6 +3261,50 @@ maplibre_native_ffi_map_update_camera_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
+void maplibre_native_ffi_map_update_dynamic_images_async(
+  MaplibreNativeFfiMap* self, MaplibreNativeFfiGpuImageFrame* frame,
+  MaplibreNativeFfiDynamicImageRegion* const* regions, gsize region_count,
+  GAsyncReadyCallback callback, gpointer user_data
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(frame));
+  MaplibreNativeFfiAsync async_;
+  maplibre_native_ffi_async_init(
+    &async_, self, maplibre_native_ffi_map_update_dynamic_images_async,
+    callback, user_data, TRUE
+  );
+  mln_gpu_image_frame frame_native_;
+  maplibre_native_ffi_gpu_image_frame_to_native(
+    frame, &frame_native_, &async_.call
+  );
+  mln_dynamic_image_region* regions_native_ = maplibre_native_ffi_call_alloc(
+    &async_.call, region_count, sizeof *regions_native_
+  );
+  for (gsize index = 0; index < (gsize)region_count; index++) {
+    maplibre_native_ffi_dynamic_image_region_to_native(
+      regions[index], &regions_native_[index], &async_.call
+    );
+  }
+  if (!maplibre_native_ffi_async_begin(
+        &async_, maplibre_native_ffi_command_decode,
+        (GDestroyNotify)maplibre_native_ffi_command_completion_free
+      ))
+    return;
+  mln_status status_ = mln_map_update_dynamic_images(
+    self->handle, &frame_native_, regions_native_, (size_t)(region_count),
+    async_.completion_argument, &async_.diagnostic
+  );
+  maplibre_native_ffi_async_end(&async_, status_);
+}
+
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_dynamic_images_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+) {
+  g_return_val_if_fail(g_task_is_valid(result, self), NULL);
+  return g_task_propagate_pointer(G_TASK(result), error);
+}
+
 void maplibre_native_ffi_map_update_image_source_async(
   MaplibreNativeFfiMap* self, const char* source_id,
   MaplibreNativeFfiImageSourceOptions* options, GAsyncReadyCallback callback,
@@ -3114,6 +3335,42 @@ void maplibre_native_ffi_map_update_image_source_async(
 
 MaplibreNativeFfiCommandCompletion*
 maplibre_native_ffi_map_update_image_source_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+) {
+  g_return_val_if_fail(g_task_is_valid(result, self), NULL);
+  return g_task_propagate_pointer(G_TASK(result), error);
+}
+
+void maplibre_native_ffi_map_update_style_image_async(
+  MaplibreNativeFfiMap* self, const char* image_id,
+  MaplibreNativeFfiPremultipliedRgba8Image* image, GAsyncReadyCallback callback,
+  gpointer user_data
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PREMULTIPLIED_RGBA8_IMAGE(image));
+  MaplibreNativeFfiAsync async_;
+  maplibre_native_ffi_async_init(
+    &async_, self, maplibre_native_ffi_map_update_style_image_async, callback,
+    user_data, TRUE
+  );
+  mln_premultiplied_rgba8_image image_native_;
+  maplibre_native_ffi_premultiplied_rgba8_image_to_native(
+    image, &image_native_, &async_.call
+  );
+  if (!maplibre_native_ffi_async_begin(
+        &async_, maplibre_native_ffi_command_decode,
+        (GDestroyNotify)maplibre_native_ffi_command_completion_free
+      ))
+    return;
+  mln_status status_ = mln_map_update_style_image(
+    self->handle, maplibre_native_ffi_text_view(image_id), &image_native_,
+    async_.completion_argument, &async_.diagnostic
+  );
+  maplibre_native_ffi_async_end(&async_, status_);
+}
+
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_style_image_finish(
   MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
 ) {
   g_return_val_if_fail(g_task_is_valid(result, self), NULL);

@@ -125,6 +125,38 @@ internal actual object C {
   actual fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int =
     mln_kw_mln_gpu_device_wrap(word(descriptor), word(outDevice), word(outDiagnostic))
 
+  actual fun mln_gpu_texture_create(
+    device: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    outTexture: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_gpu_texture_create(
+      bigInt(device),
+      width,
+      height,
+      word(options),
+      word(outTexture),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_gpu_texture_get_info(
+    texture: Long,
+    kind: Int,
+    outInfo: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_gpu_texture_get_info(bigInt(texture), kind, word(outInfo), word(outDiagnostic))
+
+  actual fun mln_gpu_texture_view_begin(texture: Long, outScope: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_gpu_texture_view_begin(bigInt(texture), word(outScope), word(outDiagnostic))
+
+  actual fun mln_gpu_texture_view_end(scope: Long) {
+    mln_kw_mln_gpu_texture_view_end(word(scope))
+  }
+
   actual fun mln_handle_dispose(handle: Long, outDiagnostic: Long): Int =
     mln_kw_mln_handle_dispose(bigInt(handle), word(outDiagnostic))
 
@@ -698,6 +730,25 @@ internal actual object C {
   actual fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_service_driver_work(bigInt(map), word(outDiagnostic))
 
+  actual fun mln_map_set_dynamic_style_image(
+    map: Long,
+    imageId: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_set_dynamic_style_image(
+      bigInt(map),
+      word(imageId),
+      width,
+      height,
+      word(options),
+      word(completion),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_set_feature_state(
     map: Long,
     selector: Long,
@@ -850,6 +901,23 @@ internal actual object C {
   ): Int =
     mln_kw_mln_map_update_camera(bigInt(map), word(update), word(completion), word(outDiagnostic))
 
+  actual fun mln_map_update_dynamic_images(
+    map: Long,
+    frame: Long,
+    regions: Long,
+    regionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_update_dynamic_images(
+      bigInt(map),
+      word(frame),
+      word(regions),
+      word(regionCount),
+      word(completion),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_update_image_source(
     map: Long,
     sourceId: Long,
@@ -861,6 +929,21 @@ internal actual object C {
       bigInt(map),
       word(sourceId),
       word(options),
+      word(completion),
+      word(outDiagnostic),
+    )
+
+  actual fun mln_map_update_style_image(
+    map: Long,
+    imageId: Long,
+    image: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_update_style_image(
+      bigInt(map),
+      word(imageId),
+      word(image),
       word(completion),
       word(outDiagnostic),
     )
@@ -1290,6 +1373,27 @@ private fun mln_kw_mln_gpu_device_get_native_context(p0: JsBigInt, p1: Int, p2: 
 private fun mln_kw_mln_gpu_device_wrap(p0: Int, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_device_wrap(p0, p1, p2)")
 
+private fun mln_kw_mln_gpu_texture_create(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_texture_create(p0, p1, p2, p3, p4, p5)",
+  )
+
+private fun mln_kw_mln_gpu_texture_get_info(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_texture_get_info(p0, p1, p2, p3)")
+
+private fun mln_kw_mln_gpu_texture_view_begin(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_texture_view_begin(p0, p1, p2)")
+
+private fun mln_kw_mln_gpu_texture_view_end(p0: Int): Unit =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_gpu_texture_view_end(p0)")
+
 private fun mln_kw_mln_handle_dispose(p0: JsBigInt, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_handle_dispose(p0, p1)")
 
@@ -1638,6 +1742,19 @@ private fun mln_kw_mln_map_resize(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int 
 private fun mln_kw_mln_map_service_driver_work(p0: JsBigInt, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_service_driver_work(p0, p1)")
 
+private fun mln_kw_mln_map_set_dynamic_style_image(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+  p6: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_set_dynamic_style_image(p0, p1, p2, p3, p4, p5, p6)",
+  )
+
 private fun mln_kw_mln_map_set_feature_state(
   p0: JsBigInt,
   p1: Int,
@@ -1737,6 +1854,18 @@ private fun mln_kw_mln_map_set_target(p0: JsBigInt, p1: Int, p2: Int, p3: Int): 
 private fun mln_kw_mln_map_update_camera(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_camera(p0, p1, p2, p3)")
 
+private fun mln_kw_mln_map_update_dynamic_images(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+  p5: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_dynamic_images(p0, p1, p2, p3, p4, p5)",
+  )
+
 private fun mln_kw_mln_map_update_image_source(
   p0: JsBigInt,
   p1: Int,
@@ -1746,6 +1875,17 @@ private fun mln_kw_mln_map_update_image_source(
 ): Int =
   js(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_image_source(p0, p1, p2, p3, p4)",
+  )
+
+private fun mln_kw_mln_map_update_style_image(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_style_image(p0, p1, p2, p3, p4)",
   )
 
 private fun mln_kw_mln_map_world_points_for_lat_lngs(

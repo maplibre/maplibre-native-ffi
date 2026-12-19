@@ -34,6 +34,31 @@ typedef struct mln_world_point {
   double y;
 } mln_world_point;
 
+/**
+ * Where a coordinate lands on a view's screen, as
+ * mln_map_pixels_for_lat_lngs() reports it.
+ *
+ * The coordinate draws at `point` when `camera_distance` is positive and
+ * `occluded` is false. `point` can lie outside the map's bounds.
+ */
+typedef struct mln_projected_point {
+  /**
+   * Where the coordinate draws. Behind the camera, where nothing draws, it is
+   * the coordinate's mirror image through the camera: seen from another screen
+   * point, the coordinate lies in the direction away from `point`. It can be
+   * infinite or NaN where `camera_distance` is zero.
+   */
+  mln_screen_point point;
+  /**
+   * How far in front of the camera the coordinate lies along the camera's
+   * line of sight, over the camera's distance to its center: 1 at the center,
+   * more beyond it, and zero or less behind the camera.
+   */
+  double camera_distance;
+  /** Whether the globe hides the coordinate from the camera. */
+  bool occluded;
+} mln_projected_point;
+
 /** The fields that mln_map_get_location_info() computes. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
@@ -113,7 +138,7 @@ typedef struct mln_view_bearing_result {
 } mln_view_bearing_result;
 
 /**
- * Finds the screen points of coordinates in `view`, or in the map's current
+ * Finds where coordinates land on screen in `view`, or in the map's current
  * view when `view` is null.
  *
  * When `view` is null, converts in the map's view as of its latest snapshot
@@ -123,10 +148,9 @@ typedef struct mln_view_bearing_result {
  * convert on the ground that the map drew when the view shares its coordinate
  * system.
  *
- * Each point is in the copy of the world nearest the camera's center. On a
- * globe, a coordinate on the far side also gets a point;
- * mln_map_get_location_info() with MLN_VIEW_LOCATION_INFO_OCCLUDED says
- * whether the globe hides it.
+ * Each point is in the copy of the world nearest the camera's center. A
+ * coordinate behind the camera or on the far side of a globe also gets a
+ * point, which mln_projected_point tells apart from one that draws.
  *
  * Returns:
  * - MLN_STATUS_INVALID_STATE until mln_runtime_create_map() completes with
@@ -141,7 +165,7 @@ MLN_API mln_status mln_map_pixels_for_lat_lngs(
   mln_map map, const mln_map_view* view MLN_BINDING("nullable=true"),
   const mln_lat_lng* coordinates MLN_BINDING("length=coordinate_count"),
   size_t coordinate_count,
-  mln_screen_point* out_points
+  mln_projected_point* out_points
     MLN_BINDING("direction=out;length=coordinate_count"),
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;

@@ -30,6 +30,7 @@ import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapOptions;
 import org.maplibre.nativeffi.MapSnapshot;
 import org.maplibre.nativeffi.PointerKind;
+import org.maplibre.nativeffi.ProjectedPoint;
 import org.maplibre.nativeffi.ScreenPoint;
 
 public class CameraTest {
@@ -41,7 +42,7 @@ public class CameraTest {
     this.camera = camera;
   }
 
-  private void usePoint(ScreenPoint point) {}
+  private void usePoint(ProjectedPoint point) {}
 
   private void flyEnded(boolean completed) {
     flyCompleted.complete(completed);
@@ -184,7 +185,7 @@ public class CameraTest {
           map.latLngsForPixels(
                   null, List.of(new ScreenPoint(100.0, 200.0)), true)
               .get(0);
-      ScreenPoint point =
+      ProjectedPoint point =
           map.pixelsForLatLngs(null, List.of(coordinate)).get(0);
       // #endregion convert
       usePoint(point);

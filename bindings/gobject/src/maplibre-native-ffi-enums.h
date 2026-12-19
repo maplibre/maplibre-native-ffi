@@ -419,6 +419,30 @@ GType maplibre_native_ffi_depth_stencil_format_flag_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_depth_stencil_format_flag_get_type())
 
 /**
+ * MaplibreNativeFfiDynamicImageTargetKind:
+ * @MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE: A dynamic style
+ *   image registered with
+ *   `maplibre_native_ffi_map_set_dynamic_style_image_async()`.
+ * @MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE: An empty image
+ *   source (one with no `url` or static image), updated in place without
+ *   reloading the source.
+ *
+ * Whether a region of an `MaplibreNativeFfiGpuImageFrame` updates a dynamic
+ * style image or an empty image source.
+ *
+ * See `mln_dynamic_image_target_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE = 1,
+  MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE = 2,
+} MaplibreNativeFfiDynamicImageTargetKind;
+
+GType maplibre_native_ffi_dynamic_image_target_kind_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_DYNAMIC_IMAGE_TARGET_KIND \
+  (maplibre_native_ffi_dynamic_image_target_kind_get_type())
+
+/**
  * MaplibreNativeFfiFrameDemandFlag:
  * @MAPLIBRE_NATIVE_FFI_FRAME_DEMAND_FORCE: Draws a frame even when nothing
  *   changed since the last one. It can't be combined with
@@ -757,6 +781,44 @@ typedef enum {
 GType maplibre_native_ffi_gpu_sync_kind_flag_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GPU_SYNC_KIND_FLAG \
   (maplibre_native_ffi_gpu_sync_kind_flag_get_type())
+
+/**
+ * MaplibreNativeFfiGpuTextureKind:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_METAL:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_VULKAN:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_D3D12:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_OPEN_GL:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_WEB_GL:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_WEB_GPU:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_IO_SURFACE:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_DMA_BUF:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_OPAQUE_FD:
+ * @MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE:
+ *
+ * The native or exported backing that
+ * `maplibre_native_ffi_gpu_texture_get_info()` reports.
+ *
+ * See `mln_gpu_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_METAL = 1,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_VULKAN = 2,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_D3D12 = 3,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_OPEN_GL = 4,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_WEB_GL = 5,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_WEB_GPU = 6,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_IO_SURFACE = 7,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER = 8,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_DMA_BUF = 9,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_OPAQUE_FD = 10,
+  MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE = 11,
+} MaplibreNativeFfiGpuTextureKind;
+
+GType maplibre_native_ffi_gpu_texture_kind_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_KIND \
+  (maplibre_native_ffi_gpu_texture_kind_get_type())
 
 /**
  * MaplibreNativeFfiLogEvent:

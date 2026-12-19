@@ -288,13 +288,14 @@ test("a synchronous call fills a caller-sized output array in input order", asyn
     { latitude: 10, longitude: 20 },
     { latitude: -12, longitude: -30 },
   ];
-  const points = map.pixelsForLatLngs(undefined, coordinates);
+  const projected = map.pixelsForLatLngs(undefined, coordinates);
   assert.deepEqual(
-    points,
+    projected,
     coordinates.flatMap((coordinate) =>
       map.pixelsForLatLngs(undefined, [coordinate]),
     ),
   );
+  const points = projected.map(({ point }) => point);
   assert.deepEqual(
     map.latLngsForPixels(undefined, points, true),
     points.flatMap((point) => map.latLngsForPixels(undefined, [point], true)),

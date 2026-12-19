@@ -18,6 +18,7 @@ global using static Maplibre.NativeFfi.Internal.C.mln_gesture_pinch_option_field
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_tap_drag_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gesture_tap_zoom_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_gpu_device_option_field;
+global using static Maplibre.NativeFfi.Internal.C.mln_gpu_texture_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_image_source_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_map_create_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_map_option_field;

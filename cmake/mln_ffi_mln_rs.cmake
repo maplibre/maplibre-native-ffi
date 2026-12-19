@@ -503,12 +503,73 @@ function(mln_ffi_static_archive_commands out_var input output)
   set(${out_var} ${commands} PARENT_SCOPE)
 endfunction()
 
+# Compiles mln-rs's precompiled Vulkan SPIR-V packs (`.br`) if missing or out
+# of date, using mln-rs's own `deps:spirv` script. The packs are gitignored and
+# included unconditionally by `mln_gfx::include_spirv!`, so every native and
+# browser preset needs them before compiling `mln-rs-c`.
+function(mln_ffi_add_spirv_packs out_stamp)
+  set(script "${MLN_FFI_MLN_RS_DIR}/.config/mise/tasks/deps/spirv")
+  set(stamp "${MLN_FFI_MLN_RS_DIR}/tools/spirv/.generated")
+  if(NOT TARGET mln_ffi_spirv_packs)
+    find_program(MLN_FFI_BASH bash REQUIRED)
+    set(MLN_FFI_CARGO_TARGET_DIR "${PROJECT_SOURCE_DIR}/build/cargo"
+        CACHE PATH "Cargo target directory for mln-rs")
+    file(
+      GLOB_RECURSE
+      spirv_sources
+      CONFIGURE_DEPENDS
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/gfx/src/shaders/*.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/engine/src/shaders/*.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/engine/src/render/*/glsl.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/engine/src/render/*/programs.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/engine/src/render/*/ubo.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/shaders.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/conformance/*.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/glsl.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/programs.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/ubo.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/backends/glsl/src/*.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/glsl.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/program.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/shaders.rs"
+      "${MLN_FFI_MLN_RS_DIR}/examples/desktop/src/overlay.vert"
+      "${MLN_FFI_MLN_RS_DIR}/examples/desktop/src/overlay.frag"
+      "${MLN_FFI_MLN_RS_DIR}/ffi/plugin-c/examples/quad.vert"
+      "${MLN_FFI_MLN_RS_DIR}/ffi/plugin-c/examples/quad.frag"
+      "${MLN_FFI_MLN_RS_DIR}/tools/spirv/src/*.rs")
+    add_custom_command(
+      OUTPUT
+        "${stamp}"
+        "${MLN_FFI_MLN_RS_DIR}/crates/core/engine/src/spirv/SkyShader.br"
+        "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/spirv/FillShader.br"
+        "${MLN_FFI_MLN_RS_DIR}/crates/plugins/gltf/src/shader.br"
+      COMMAND
+        "${CMAKE_COMMAND}"
+        -E
+        env
+        --unset=RUSTFLAGS
+        "CARGO_TARGET_DIR=${MLN_FFI_CARGO_TARGET_DIR}"
+        "${MLN_FFI_BASH}"
+        "${script}"
+      DEPENDS
+        ${spirv_sources} "${script}" "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
+        "${MLN_FFI_MLN_RS_DIR}/Cargo.lock"
+      WORKING_DIRECTORY "${MLN_FFI_MLN_RS_DIR}"
+      COMMENT "Compiling mln-rs Vulkan SPIR-V packs"
+      USES_TERMINAL
+      VERBATIM)
+    add_custom_target(mln_ffi_spirv_packs DEPENDS "${stamp}")
+  endif()
+  set(${out_stamp} "${stamp}" PARENT_SCOPE)
+endfunction()
+
 # Adds `target`, the C library that the tests, the package, and consumers that
 # add this repository as a subdirectory link: an interface library that names
 # the shared library, or the static archive where the platform has no shared
 # libraries, and that builds them first.
 function(mln_ffi_add_c_api_library target)
   mln_ffi_check_mln_rs_headers()
+  mln_ffi_add_spirv_packs(spirv_stamp)
   find_program(CARGO_EXECUTABLE cargo REQUIRED)
 
   if(NOT MLN_FFI_RUST_TARGET)
@@ -569,7 +630,7 @@ function(mln_ffi_add_c_api_library target)
       ${rustc_arguments}
       "--print=native-static-libs=${native_libraries}"
     DEPENDS
-      ${rust_sources} "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
+      "${spirv_stamp}" ${rust_sources} "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
       "${MLN_FFI_MLN_RS_DIR}/Cargo.lock"
     WORKING_DIRECTORY "${MLN_FFI_MLN_RS_DIR}"
     COMMENT "Building mln-rs-c for ${MLN_FFI_RUST_TARGET} with Cargo"

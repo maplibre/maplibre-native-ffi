@@ -161,7 +161,7 @@ public extension MapHandle {
     } result: { value0.map { item in LatLng(raw: item) } }
   }
 
-  /// Finds the screen points of coordinates in `view`, or in the map's current
+  /// Finds where coordinates land on screen in `view`, or in the map's current
   /// view when `view` is null.
   ///
   /// When `view` is null, converts in the map's view as of its latest snapshot
@@ -171,10 +171,9 @@ public extension MapHandle {
   /// convert on the ground that the map drew when the view shares its
   /// coordinate system.
   ///
-  /// Each point is in the copy of the world nearest the camera's center. On a
-  /// globe, a coordinate on the far side also gets a point;
-  /// `MapHandle.getLocationInfo()` with `ViewLocationInfoField.occluded` says
-  /// whether the globe hides it.
+  /// Each point is in the copy of the world nearest the camera's center. A
+  /// coordinate behind the camera or on the far side of a globe also gets a
+  /// point, which `ProjectedPoint` tells apart from one that draws.
   ///
   /// See `mln_map_pixels_for_lat_lngs` in the
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -187,9 +186,9 @@ public extension MapHandle {
   func pixelsForLatLngs(
     view bindingArg0: MapView? = nil,
     coordinates bindingArg1: [LatLng]
-  ) throws -> [ScreenPoint] {
-    var value0: [mln_screen_point] = Array(
-      repeating: mln_screen_point(),
+  ) throws -> [ProjectedPoint] {
+    var value0: [mln_projected_point] = Array(
+      repeating: mln_projected_point(),
       count: bindingArg1.count
     )
     return try nativeInvoke { raw, arena, diagnostic in
@@ -201,7 +200,7 @@ public extension MapHandle {
         &value0,
         diagnostic
       )
-    } result: { value0.map { item in ScreenPoint(raw: item) } }
+    } result: { value0.map { item in ProjectedPoint(raw: item) } }
   }
 
   /// Finds the world-square points of coordinates in `view`'s projection, or in

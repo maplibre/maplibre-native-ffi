@@ -30,11 +30,12 @@ public sealed class GeneratedValueTests
         await using var fixture = await NativeFixture.CreateAsync();
         var map = fixture.Map;
         LatLng[] coordinates = [new(0, 0), new(10, 20), new(-12, -30)];
-        var points = map.PixelsForLatLngs(null, coordinates);
+        var projected = map.PixelsForLatLngs(null, coordinates);
         Assert.Equal(
             coordinates.Select(coordinate => map.PixelsForLatLngs(null, [coordinate])[0]),
-            points
+            projected
         );
+        var points = projected.Select(value => value.Point).ToArray();
         Assert.Equal(
             points.Select(point => map.LatLngsForPixels(null, [point], true)[0]),
             map.LatLngsForPixels(null, points, true)

@@ -99,6 +99,10 @@ internal actual object UpcallStubs {
     Upcalls.wakeCallback(userData.toLong())
   }
     .toLong()
+  actual val gpuImageReleaseCallback: Long = staticCFunction { userData: COpaquePointer? ->
+    Upcalls.gpuImageReleaseCallback(userData.toLong())
+  }
+    .toLong()
   actual val cameraTransitionHandlerCallback: Long =
     staticCFunction { userData: COpaquePointer?, end: CPointer<mln_camera_transition_end>? ->
       Upcalls.cameraTransitionHandlerCallback(userData.toLong(), end.toLong())

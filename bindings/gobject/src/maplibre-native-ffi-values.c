@@ -1166,6 +1166,130 @@ maplibre_native_ffi_acquired_frame_texture_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiAndroidHardwareBufferImageFrame {
+  GObject parent_instance;
+  gpointer buffer;
+};
+
+enum {
+  ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_0,
+  ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_BUFFER,
+  ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec* android_hardware_buffer_image_frame_properties
+  [ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame,
+  maplibre_native_ffi_android_hardware_buffer_image_frame, G_TYPE_OBJECT
+)
+
+static void
+maplibre_native_ffi_android_hardware_buffer_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME(object);
+  switch (id) {
+    case ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_BUFFER:
+      g_value_set_pointer(value, self->buffer);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void
+maplibre_native_ffi_android_hardware_buffer_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME(object);
+  switch (id) {
+    case ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_BUFFER:
+      maplibre_native_ffi_android_hardware_buffer_image_frame_set_buffer(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_android_hardware_buffer_image_frame_class_init(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_android_hardware_buffer_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_android_hardware_buffer_image_frame_set_property;
+  android_hardware_buffer_image_frame_properties
+    [ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_BUFFER] =
+      g_param_spec_pointer("buffer", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_N_PROPERTIES,
+    android_hardware_buffer_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_android_hardware_buffer_image_frame_init(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiAndroidHardwareBufferImageFrame*
+maplibre_native_ffi_android_hardware_buffer_image_frame_new(void) {
+  return g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME, NULL
+  );
+}
+
+gpointer maplibre_native_ffi_android_hardware_buffer_image_frame_get_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME(self), 0
+  );
+  return self->buffer;
+}
+
+void maplibre_native_ffi_android_hardware_buffer_image_frame_set_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self, gpointer value
+) {
+  g_return_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME(self)
+  );
+  gboolean changed = self->buffer != value;
+  self->buffer = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), android_hardware_buffer_image_frame_properties
+                        [ANDROID_HARDWARE_BUFFER_IMAGE_FRAME_PROP_BUFFER]
+    );
+}
+
+MaplibreNativeFfiAndroidHardwareBufferImageFrame*
+maplibre_native_ffi_android_hardware_buffer_image_frame_copy(
+  const MaplibreNativeFfiAndroidHardwareBufferImageFrame* self
+) {
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* copy =
+    maplibre_native_ffi_android_hardware_buffer_image_frame_new();
+  copy->buffer = self->buffer;
+  return copy;
+}
+
+void maplibre_native_ffi_android_hardware_buffer_image_frame_to_native(
+  const MaplibreNativeFfiAndroidHardwareBufferImageFrame* self,
+  mln_android_hardware_buffer_image_frame* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->buffer = (void*)(self->buffer);
+}
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiLogicalSize, maplibre_native_ffi_logical_size,
   maplibre_native_ffi_logical_size_copy, maplibre_native_ffi_logical_size_free
@@ -6352,6 +6476,50 @@ void maplibre_native_ffi_cluster_feature_selection_to_native(
 }
 
 G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiColor, maplibre_native_ffi_color,
+  maplibre_native_ffi_color_copy, maplibre_native_ffi_color_free
+)
+
+MaplibreNativeFfiColor* maplibre_native_ffi_color_copy(
+  const MaplibreNativeFfiColor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_color_free(MaplibreNativeFfiColor* self) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(sizeof(MaplibreNativeFfiColor) == sizeof(mln_color));
+SAME_MEMBER(MaplibreNativeFfiColor, mln_color, r);
+SAME_MEMBER(MaplibreNativeFfiColor, mln_color, g);
+SAME_MEMBER(MaplibreNativeFfiColor, mln_color, b);
+SAME_MEMBER(MaplibreNativeFfiColor, mln_color, a);
+
+void maplibre_native_ffi_color_to_native(
+  const MaplibreNativeFfiColor* self, mln_color* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+void maplibre_native_ffi_color_read(
+  MaplibreNativeFfiColor* out, const mln_color* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiColor* maplibre_native_ffi_color_from_native(
+  const mln_color* in
+) {
+  MaplibreNativeFfiColor* self = g_new0(MaplibreNativeFfiColor, 1);
+  maplibre_native_ffi_color_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiCrsPoint, maplibre_native_ffi_crs_point,
   maplibre_native_ffi_crs_point_copy, maplibre_native_ffi_crs_point_free
 )
@@ -7148,6 +7316,220 @@ maplibre_native_ffi_d3d12_device_descriptor_from_native(
   return self;
 }
 
+struct _MaplibreNativeFfiD3d12GpuTexture {
+  gpointer resource;
+  guint32 format;
+  guint32 initial_state;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiD3d12GpuTexture, maplibre_native_ffi_d3d12_gpu_texture,
+  maplibre_native_ffi_d3d12_gpu_texture_copy,
+  maplibre_native_ffi_d3d12_gpu_texture_free
+)
+
+MaplibreNativeFfiD3d12GpuTexture* maplibre_native_ffi_d3d12_gpu_texture_new(
+  void
+) {
+  MaplibreNativeFfiD3d12GpuTexture* self =
+    g_new0(MaplibreNativeFfiD3d12GpuTexture, 1);
+  return self;
+}
+
+MaplibreNativeFfiD3d12GpuTexture* maplibre_native_ffi_d3d12_gpu_texture_copy(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiD3d12GpuTexture* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_d3d12_gpu_texture_free(
+  MaplibreNativeFfiD3d12GpuTexture* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+gpointer maplibre_native_ffi_d3d12_gpu_texture_get_resource(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->resource;
+}
+
+guint32 maplibre_native_ffi_d3d12_gpu_texture_get_format(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->format;
+}
+
+guint32 maplibre_native_ffi_d3d12_gpu_texture_get_initial_state(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->initial_state;
+}
+
+MaplibreNativeFfiD3d12GpuTexture*
+maplibre_native_ffi_d3d12_gpu_texture_from_native(
+  const mln_d3d12_gpu_texture* in
+) {
+  MaplibreNativeFfiD3d12GpuTexture* self =
+    maplibre_native_ffi_d3d12_gpu_texture_new();
+  self->resource = (gpointer)(in->resource);
+  self->format = (guint32)(in->format);
+  self->initial_state = (guint32)(in->initial_state);
+  return self;
+}
+
+struct _MaplibreNativeFfiD3d12ImageFrame {
+  GObject parent_instance;
+  gpointer resource;
+  guint32 state;
+};
+
+enum {
+  D3D12_IMAGE_FRAME_PROP_0,
+  D3D12_IMAGE_FRAME_PROP_RESOURCE,
+  D3D12_IMAGE_FRAME_PROP_STATE,
+  D3D12_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec* d3d12_image_frame_properties[D3D12_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiD3d12ImageFrame, maplibre_native_ffi_d3d12_image_frame,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_d3d12_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiD3d12ImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_D3D12_IMAGE_FRAME(object);
+  switch (id) {
+    case D3D12_IMAGE_FRAME_PROP_RESOURCE:
+      g_value_set_pointer(value, self->resource);
+      break;
+    case D3D12_IMAGE_FRAME_PROP_STATE:
+      g_value_set_uint(value, self->state);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_d3d12_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiD3d12ImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_D3D12_IMAGE_FRAME(object);
+  switch (id) {
+    case D3D12_IMAGE_FRAME_PROP_RESOURCE:
+      maplibre_native_ffi_d3d12_image_frame_set_resource(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    case D3D12_IMAGE_FRAME_PROP_STATE:
+      maplibre_native_ffi_d3d12_image_frame_set_state(
+        self, g_value_get_uint(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_d3d12_image_frame_class_init(
+  MaplibreNativeFfiD3d12ImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_d3d12_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_d3d12_image_frame_set_property;
+  d3d12_image_frame_properties[D3D12_IMAGE_FRAME_PROP_RESOURCE] =
+    g_param_spec_pointer("resource", NULL, NULL, PROPERTY_FLAGS);
+  d3d12_image_frame_properties[D3D12_IMAGE_FRAME_PROP_STATE] =
+    g_param_spec_uint("state", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, D3D12_IMAGE_FRAME_N_PROPERTIES, d3d12_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_d3d12_image_frame_init(
+  MaplibreNativeFfiD3d12ImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiD3d12ImageFrame* maplibre_native_ffi_d3d12_image_frame_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_D3D12_IMAGE_FRAME, NULL);
+}
+
+gpointer maplibre_native_ffi_d3d12_image_frame_get_resource(
+  MaplibreNativeFfiD3d12ImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_IMAGE_FRAME(self), 0);
+  return self->resource;
+}
+
+void maplibre_native_ffi_d3d12_image_frame_set_resource(
+  MaplibreNativeFfiD3d12ImageFrame* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_IMAGE_FRAME(self));
+  gboolean changed = self->resource != value;
+  self->resource = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      d3d12_image_frame_properties[D3D12_IMAGE_FRAME_PROP_RESOURCE]
+    );
+}
+
+guint32 maplibre_native_ffi_d3d12_image_frame_get_state(
+  MaplibreNativeFfiD3d12ImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_IMAGE_FRAME(self), 0);
+  return self->state;
+}
+
+void maplibre_native_ffi_d3d12_image_frame_set_state(
+  MaplibreNativeFfiD3d12ImageFrame* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_IMAGE_FRAME(self));
+  gboolean changed = self->state != value;
+  self->state = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), d3d12_image_frame_properties[D3D12_IMAGE_FRAME_PROP_STATE]
+    );
+}
+
+MaplibreNativeFfiD3d12ImageFrame* maplibre_native_ffi_d3d12_image_frame_copy(
+  const MaplibreNativeFfiD3d12ImageFrame* self
+) {
+  MaplibreNativeFfiD3d12ImageFrame* copy =
+    maplibre_native_ffi_d3d12_image_frame_new();
+  copy->resource = self->resource;
+  copy->state = self->state;
+  return copy;
+}
+
+void maplibre_native_ffi_d3d12_image_frame_to_native(
+  const MaplibreNativeFfiD3d12ImageFrame* self, mln_d3d12_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->resource = (void*)(self->resource);
+  out->state = (uint32_t)(self->state);
+}
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiDmaBufFormat, maplibre_native_ffi_dma_buf_format,
   maplibre_native_ffi_dma_buf_format_copy,
@@ -7188,6 +7570,295 @@ void maplibre_native_ffi_dma_buf_format_to_native(
 ) {
   (void)call;
   memcpy(out, self, sizeof *out);
+}
+
+struct _MaplibreNativeFfiDynamicImageRegion {
+  GObject parent_instance;
+  MaplibreNativeFfiDynamicImageTargetKind kind;
+  char* id;
+  guint32 x;
+  guint32 y;
+  guint32 width;
+  guint32 height;
+};
+
+enum {
+  DYNAMIC_IMAGE_REGION_PROP_0,
+  DYNAMIC_IMAGE_REGION_PROP_KIND,
+  DYNAMIC_IMAGE_REGION_PROP_ID,
+  DYNAMIC_IMAGE_REGION_PROP_X,
+  DYNAMIC_IMAGE_REGION_PROP_Y,
+  DYNAMIC_IMAGE_REGION_PROP_WIDTH,
+  DYNAMIC_IMAGE_REGION_PROP_HEIGHT,
+  DYNAMIC_IMAGE_REGION_N_PROPERTIES
+};
+
+static GParamSpec*
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiDynamicImageRegion, maplibre_native_ffi_dynamic_image_region,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_dynamic_image_region_finalize(GObject* object) {
+  MaplibreNativeFfiDynamicImageRegion* self =
+    MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_REGION(object);
+  g_free(self->id);
+  G_OBJECT_CLASS(maplibre_native_ffi_dynamic_image_region_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_dynamic_image_region_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiDynamicImageRegion* self =
+    MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_REGION(object);
+  switch (id) {
+    case DYNAMIC_IMAGE_REGION_PROP_KIND:
+      g_value_set_enum(value, self->kind);
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_ID:
+      g_value_set_string(value, self->id);
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_X:
+      g_value_set_uint(value, self->x);
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_Y:
+      g_value_set_uint(value, self->y);
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_WIDTH:
+      g_value_set_uint(value, self->width);
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_HEIGHT:
+      g_value_set_uint(value, self->height);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_dynamic_image_region_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiDynamicImageRegion* self =
+    MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_REGION(object);
+  switch (id) {
+    case DYNAMIC_IMAGE_REGION_PROP_KIND:
+      maplibre_native_ffi_dynamic_image_region_set_kind(
+        self, g_value_get_enum(value)
+      );
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_ID:
+      maplibre_native_ffi_dynamic_image_region_set_id(
+        self, g_value_get_string(value)
+      );
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_X:
+      maplibre_native_ffi_dynamic_image_region_set_x(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_Y:
+      maplibre_native_ffi_dynamic_image_region_set_y(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_WIDTH:
+      maplibre_native_ffi_dynamic_image_region_set_width(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case DYNAMIC_IMAGE_REGION_PROP_HEIGHT:
+      maplibre_native_ffi_dynamic_image_region_set_height(
+        self, g_value_get_uint(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_dynamic_image_region_class_init(
+  MaplibreNativeFfiDynamicImageRegionClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_dynamic_image_region_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_dynamic_image_region_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_dynamic_image_region_set_property;
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_KIND] =
+    g_param_spec_enum(
+      "kind", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_DYNAMIC_IMAGE_TARGET_KIND,
+      MAPLIBRE_NATIVE_FFI_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE, PROPERTY_FLAGS
+    );
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_ID] =
+    g_param_spec_string("id", NULL, NULL, "", PROPERTY_FLAGS);
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_X] =
+    g_param_spec_uint("x", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_Y] =
+    g_param_spec_uint("y", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_WIDTH] =
+    g_param_spec_uint("width", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_HEIGHT] =
+    g_param_spec_uint("height", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, DYNAMIC_IMAGE_REGION_N_PROPERTIES,
+    dynamic_image_region_properties
+  );
+}
+
+static void maplibre_native_ffi_dynamic_image_region_init(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  self->id = g_strdup("");
+}
+
+MaplibreNativeFfiDynamicImageRegion*
+maplibre_native_ffi_dynamic_image_region_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_DYNAMIC_IMAGE_REGION, NULL);
+}
+
+MaplibreNativeFfiDynamicImageTargetKind
+maplibre_native_ffi_dynamic_image_region_get_kind(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self),
+    (MaplibreNativeFfiDynamicImageTargetKind)0
+  );
+  return self->kind;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_kind(
+  MaplibreNativeFfiDynamicImageRegion* self,
+  MaplibreNativeFfiDynamicImageTargetKind value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  gboolean changed = self->kind != value;
+  self->kind = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_KIND]
+    );
+}
+
+const char* maplibre_native_ffi_dynamic_image_region_get_id(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self), NULL);
+  return self->id;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_id(
+  MaplibreNativeFfiDynamicImageRegion* self, const char* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  char* previous = self->id;
+  self->id = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->id) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_ID]
+    );
+}
+
+guint32 maplibre_native_ffi_dynamic_image_region_get_x(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self), 0);
+  return self->x;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_x(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  gboolean changed = self->x != value;
+  self->x = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_X]
+    );
+}
+
+guint32 maplibre_native_ffi_dynamic_image_region_get_y(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self), 0);
+  return self->y;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_y(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  gboolean changed = self->y != value;
+  self->y = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_Y]
+    );
+}
+
+guint32 maplibre_native_ffi_dynamic_image_region_get_width(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self), 0);
+  return self->width;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_width(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  gboolean changed = self->width != value;
+  self->width = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_WIDTH]
+    );
+}
+
+guint32 maplibre_native_ffi_dynamic_image_region_get_height(
+  MaplibreNativeFfiDynamicImageRegion* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self), 0);
+  return self->height;
+}
+
+void maplibre_native_ffi_dynamic_image_region_set_height(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_DYNAMIC_IMAGE_REGION(self));
+  gboolean changed = self->height != value;
+  self->height = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      dynamic_image_region_properties[DYNAMIC_IMAGE_REGION_PROP_HEIGHT]
+    );
+}
+
+void maplibre_native_ffi_dynamic_image_region_to_native(
+  const MaplibreNativeFfiDynamicImageRegion* self,
+  mln_dynamic_image_region* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->kind = (mln_dynamic_image_target_kind)(self->kind);
+  out->id = maplibre_native_ffi_text_view(self->id);
+  out->x = (uint32_t)(self->x);
+  out->y = (uint32_t)(self->y);
+  out->width = (uint32_t)(self->width);
+  out->height = (uint32_t)(self->height);
 }
 
 struct _MaplibreNativeFfiEglContextDescriptor {
@@ -14341,6 +15012,43 @@ void maplibre_native_ffi_web_gl_context_descriptor_to_native(
   memcpy(out, self, sizeof *out);
 }
 
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGpuDeviceDescriptor,
+  maplibre_native_ffi_web_gpu_device_descriptor,
+  maplibre_native_ffi_web_gpu_device_descriptor_copy,
+  maplibre_native_ffi_web_gpu_device_descriptor_free
+)
+
+MaplibreNativeFfiWebGpuDeviceDescriptor*
+maplibre_native_ffi_web_gpu_device_descriptor_copy(
+  const MaplibreNativeFfiWebGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gpu_device_descriptor_free(
+  MaplibreNativeFfiWebGpuDeviceDescriptor* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGpuDeviceDescriptor) ==
+  sizeof(mln_web_gpu_device_descriptor)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiWebGpuDeviceDescriptor, mln_web_gpu_device_descriptor, device
+);
+
+void maplibre_native_ffi_web_gpu_device_descriptor_to_native(
+  const MaplibreNativeFfiWebGpuDeviceDescriptor* self,
+  mln_web_gpu_device_descriptor* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
 struct _MaplibreNativeFfiGpuDeviceDescriptor {
   gint64 tag;
   MaplibreNativeFfiVulkanDeviceDescriptor* vulkan;
@@ -14349,6 +15057,7 @@ struct _MaplibreNativeFfiGpuDeviceDescriptor {
   MaplibreNativeFfiWglContextDescriptor* wgl;
   MaplibreNativeFfiEglContextDescriptor* egl;
   MaplibreNativeFfiWebGlContextDescriptor web_gl;
+  MaplibreNativeFfiWebGpuDeviceDescriptor web_gpu;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -14590,6 +15299,34 @@ maplibre_native_ffi_gpu_device_descriptor_get_web_gl(
   return (MaplibreNativeFfiWebGlContextDescriptor*)&self->web_gl;
 }
 
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gpu(
+  const MaplibreNativeFfiWebGpuDeviceDescriptor* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuDeviceDescriptor* self =
+    g_new0(MaplibreNativeFfiGpuDeviceDescriptor, 1);
+  self->tag = MLN_GPU_DEVICE_KIND_WEB_GPU;
+  self->web_gpu = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_DEVICE_KIND_WEB_GPU;
+}
+
+MaplibreNativeFfiWebGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_DEVICE_KIND_WEB_GPU, NULL);
+  return (MaplibreNativeFfiWebGpuDeviceDescriptor*)&self->web_gpu;
+}
+
 void maplibre_native_ffi_gpu_device_descriptor_to_native(
   const MaplibreNativeFfiGpuDeviceDescriptor* self,
   mln_gpu_device_descriptor* out, MaplibreNativeFfiCall* call
@@ -14632,6 +15369,11 @@ void maplibre_native_ffi_gpu_device_descriptor_to_native(
     case MLN_GPU_DEVICE_KIND_WEB_GL:
       maplibre_native_ffi_web_gl_context_descriptor_to_native(
         &self->web_gl, &data->web_gl, call
+      );
+      break;
+    case MLN_GPU_DEVICE_KIND_WEB_GPU:
+      maplibre_native_ffi_web_gpu_device_descriptor_to_native(
+        &self->web_gpu, &data->web_gpu, call
       );
       break;
     default:
@@ -15197,6 +15939,1295 @@ void maplibre_native_ffi_gpu_device_options_to_native(
   out->power_preference = (mln_gpu_power_preference)(self->power_preference);
 }
 
+struct _MaplibreNativeFfiGpuTextureImageFrame {
+  GObject parent_instance;
+  MaplibreNativeFfiGpuTexture* texture;
+};
+
+enum {
+  GPU_TEXTURE_IMAGE_FRAME_PROP_0,
+  GPU_TEXTURE_IMAGE_FRAME_PROP_TEXTURE,
+  GPU_TEXTURE_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec*
+  gpu_texture_image_frame_properties[GPU_TEXTURE_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureImageFrame,
+  maplibre_native_ffi_gpu_texture_image_frame, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gpu_texture_image_frame_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiGpuTextureImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_IMAGE_FRAME(object);
+  g_clear_object(&self->texture);
+  G_OBJECT_CLASS(maplibre_native_ffi_gpu_texture_image_frame_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_gpu_texture_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuTextureImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_IMAGE_FRAME(object);
+  switch (id) {
+    case GPU_TEXTURE_IMAGE_FRAME_PROP_TEXTURE:
+      g_value_set_object(value, self->texture);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_texture_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuTextureImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_IMAGE_FRAME(object);
+  switch (id) {
+    case GPU_TEXTURE_IMAGE_FRAME_PROP_TEXTURE:
+      maplibre_native_ffi_gpu_texture_image_frame_set_texture(
+        self, g_value_get_object(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_texture_image_frame_class_init(
+  MaplibreNativeFfiGpuTextureImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_gpu_texture_image_frame_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_gpu_texture_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_gpu_texture_image_frame_set_property;
+  gpu_texture_image_frame_properties[GPU_TEXTURE_IMAGE_FRAME_PROP_TEXTURE] =
+    g_param_spec_object(
+      "texture", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE,
+      PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, GPU_TEXTURE_IMAGE_FRAME_N_PROPERTIES,
+    gpu_texture_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_gpu_texture_image_frame_init(
+  MaplibreNativeFfiGpuTextureImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiGpuTextureImageFrame*
+maplibre_native_ffi_gpu_texture_image_frame_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_IMAGE_FRAME, NULL);
+}
+
+MaplibreNativeFfiGpuTexture*
+maplibre_native_ffi_gpu_texture_image_frame_get_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_IMAGE_FRAME(self), NULL
+  );
+  return self->texture;
+}
+
+void maplibre_native_ffi_gpu_texture_image_frame_set_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* self,
+  MaplibreNativeFfiGpuTexture* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_IMAGE_FRAME(self));
+  g_return_if_fail(value == NULL || MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE(value));
+  MaplibreNativeFfiGpuTexture* previous = self->texture;
+  self->texture = value != NULL ? g_object_ref(value) : NULL;
+  gboolean changed = previous != self->texture;
+  if (previous != NULL) g_object_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gpu_texture_image_frame_properties[GPU_TEXTURE_IMAGE_FRAME_PROP_TEXTURE]
+    );
+}
+
+MaplibreNativeFfiGpuTextureImageFrame*
+maplibre_native_ffi_gpu_texture_image_frame_copy(
+  const MaplibreNativeFfiGpuTextureImageFrame* self
+) {
+  MaplibreNativeFfiGpuTextureImageFrame* copy =
+    maplibre_native_ffi_gpu_texture_image_frame_new();
+  copy->texture = self->texture != NULL ? g_object_ref(self->texture) : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_texture_image_frame_to_native(
+  const MaplibreNativeFfiGpuTextureImageFrame* self,
+  mln_gpu_texture_image_frame* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->texture =
+    self->texture != NULL
+      ? (mln_gpu_texture)maplibre_native_ffi_gpu_texture_get_id(self->texture)
+      : MLN_HANDLE_NULL;
+}
+
+struct _MaplibreNativeFfiMetalImageFrame {
+  GObject parent_instance;
+  gpointer texture;
+};
+
+enum {
+  METAL_IMAGE_FRAME_PROP_0,
+  METAL_IMAGE_FRAME_PROP_TEXTURE,
+  METAL_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec* metal_image_frame_properties[METAL_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiMetalImageFrame, maplibre_native_ffi_metal_image_frame,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_metal_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMetalImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_METAL_IMAGE_FRAME(object);
+  switch (id) {
+    case METAL_IMAGE_FRAME_PROP_TEXTURE:
+      g_value_set_pointer(value, self->texture);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_metal_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiMetalImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_METAL_IMAGE_FRAME(object);
+  switch (id) {
+    case METAL_IMAGE_FRAME_PROP_TEXTURE:
+      maplibre_native_ffi_metal_image_frame_set_texture(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_metal_image_frame_class_init(
+  MaplibreNativeFfiMetalImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_metal_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_metal_image_frame_set_property;
+  metal_image_frame_properties[METAL_IMAGE_FRAME_PROP_TEXTURE] =
+    g_param_spec_pointer("texture", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, METAL_IMAGE_FRAME_N_PROPERTIES, metal_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_metal_image_frame_init(
+  MaplibreNativeFfiMetalImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiMetalImageFrame* maplibre_native_ffi_metal_image_frame_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_METAL_IMAGE_FRAME, NULL);
+}
+
+gpointer maplibre_native_ffi_metal_image_frame_get_texture(
+  MaplibreNativeFfiMetalImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_IMAGE_FRAME(self), 0);
+  return self->texture;
+}
+
+void maplibre_native_ffi_metal_image_frame_set_texture(
+  MaplibreNativeFfiMetalImageFrame* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_IMAGE_FRAME(self));
+  gboolean changed = self->texture != value;
+  self->texture = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      metal_image_frame_properties[METAL_IMAGE_FRAME_PROP_TEXTURE]
+    );
+}
+
+MaplibreNativeFfiMetalImageFrame* maplibre_native_ffi_metal_image_frame_copy(
+  const MaplibreNativeFfiMetalImageFrame* self
+) {
+  MaplibreNativeFfiMetalImageFrame* copy =
+    maplibre_native_ffi_metal_image_frame_new();
+  copy->texture = self->texture;
+  return copy;
+}
+
+void maplibre_native_ffi_metal_image_frame_to_native(
+  const MaplibreNativeFfiMetalImageFrame* self, mln_metal_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->texture = (void*)(self->texture);
+}
+
+struct _MaplibreNativeFfiVulkanImageFrame {
+  GObject parent_instance;
+  MaplibreNativeFfiGpuDevice* device;
+  guint64 image;
+  guint32 width;
+  guint32 height;
+  guint32 layout;
+};
+
+enum {
+  VULKAN_IMAGE_FRAME_PROP_0,
+  VULKAN_IMAGE_FRAME_PROP_DEVICE,
+  VULKAN_IMAGE_FRAME_PROP_IMAGE,
+  VULKAN_IMAGE_FRAME_PROP_WIDTH,
+  VULKAN_IMAGE_FRAME_PROP_HEIGHT,
+  VULKAN_IMAGE_FRAME_PROP_LAYOUT,
+  VULKAN_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec*
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanImageFrame, maplibre_native_ffi_vulkan_image_frame,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_vulkan_image_frame_finalize(GObject* object) {
+  MaplibreNativeFfiVulkanImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_IMAGE_FRAME(object);
+  g_clear_object(&self->device);
+  G_OBJECT_CLASS(maplibre_native_ffi_vulkan_image_frame_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_vulkan_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_IMAGE_FRAME(object);
+  switch (id) {
+    case VULKAN_IMAGE_FRAME_PROP_DEVICE:
+      g_value_set_object(value, self->device);
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_IMAGE:
+      g_value_set_uint64(value, self->image);
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_WIDTH:
+      g_value_set_uint(value, self->width);
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_HEIGHT:
+      g_value_set_uint(value, self->height);
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_LAYOUT:
+      g_value_set_uint(value, self->layout);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVulkanImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_VULKAN_IMAGE_FRAME(object);
+  switch (id) {
+    case VULKAN_IMAGE_FRAME_PROP_DEVICE:
+      maplibre_native_ffi_vulkan_image_frame_set_device(
+        self, g_value_get_object(value)
+      );
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_IMAGE:
+      maplibre_native_ffi_vulkan_image_frame_set_image(
+        self, g_value_get_uint64(value)
+      );
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_WIDTH:
+      maplibre_native_ffi_vulkan_image_frame_set_width(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_HEIGHT:
+      maplibre_native_ffi_vulkan_image_frame_set_height(
+        self, g_value_get_uint(value)
+      );
+      break;
+    case VULKAN_IMAGE_FRAME_PROP_LAYOUT:
+      maplibre_native_ffi_vulkan_image_frame_set_layout(
+        self, g_value_get_uint(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_vulkan_image_frame_class_init(
+  MaplibreNativeFfiVulkanImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_vulkan_image_frame_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_vulkan_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_vulkan_image_frame_set_property;
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_DEVICE] =
+    g_param_spec_object(
+      "device", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_DEVICE, PROPERTY_FLAGS
+    );
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_IMAGE] =
+    g_param_spec_uint64("image", NULL, NULL, 0, G_MAXUINT64, 0, PROPERTY_FLAGS);
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_WIDTH] =
+    g_param_spec_uint("width", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_HEIGHT] =
+    g_param_spec_uint("height", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_LAYOUT] =
+    g_param_spec_uint("layout", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, VULKAN_IMAGE_FRAME_N_PROPERTIES, vulkan_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_vulkan_image_frame_init(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiVulkanImageFrame* maplibre_native_ffi_vulkan_image_frame_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_IMAGE_FRAME, NULL);
+}
+
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_vulkan_image_frame_get_device(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self), NULL);
+  return self->device;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_set_device(
+  MaplibreNativeFfiVulkanImageFrame* self, MaplibreNativeFfiGpuDevice* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self));
+  g_return_if_fail(value == NULL || MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE(value));
+  MaplibreNativeFfiGpuDevice* previous = self->device;
+  self->device = value != NULL ? g_object_ref(value) : NULL;
+  gboolean changed = previous != self->device;
+  if (previous != NULL) g_object_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_DEVICE]
+    );
+}
+
+guint64 maplibre_native_ffi_vulkan_image_frame_get_image(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self), 0);
+  return self->image;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_set_image(
+  MaplibreNativeFfiVulkanImageFrame* self, guint64 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self));
+  gboolean changed = self->image != value;
+  self->image = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_IMAGE]
+    );
+}
+
+guint32 maplibre_native_ffi_vulkan_image_frame_get_width(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self), 0);
+  return self->width;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_set_width(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self));
+  gboolean changed = self->width != value;
+  self->width = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_WIDTH]
+    );
+}
+
+guint32 maplibre_native_ffi_vulkan_image_frame_get_height(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self), 0);
+  return self->height;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_set_height(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self));
+  gboolean changed = self->height != value;
+  self->height = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_HEIGHT]
+    );
+}
+
+guint32 maplibre_native_ffi_vulkan_image_frame_get_layout(
+  MaplibreNativeFfiVulkanImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self), 0);
+  return self->layout;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_set_layout(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(self));
+  gboolean changed = self->layout != value;
+  self->layout = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      vulkan_image_frame_properties[VULKAN_IMAGE_FRAME_PROP_LAYOUT]
+    );
+}
+
+MaplibreNativeFfiVulkanImageFrame* maplibre_native_ffi_vulkan_image_frame_copy(
+  const MaplibreNativeFfiVulkanImageFrame* self
+) {
+  MaplibreNativeFfiVulkanImageFrame* copy =
+    maplibre_native_ffi_vulkan_image_frame_new();
+  copy->device = self->device != NULL ? g_object_ref(self->device) : NULL;
+  copy->image = self->image;
+  copy->width = self->width;
+  copy->height = self->height;
+  copy->layout = self->layout;
+  return copy;
+}
+
+void maplibre_native_ffi_vulkan_image_frame_to_native(
+  const MaplibreNativeFfiVulkanImageFrame* self, mln_vulkan_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->device =
+    self->device != NULL
+      ? (mln_gpu_device)maplibre_native_ffi_gpu_device_get_id(self->device)
+      : MLN_HANDLE_NULL;
+  out->image = (mln_vulkan_non_dispatchable_handle)(self->image);
+  out->width = (uint32_t)(self->width);
+  out->height = (uint32_t)(self->height);
+  out->layout = (uint32_t)(self->layout);
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiOpenGlImageFrame, maplibre_native_ffi_open_gl_image_frame,
+  maplibre_native_ffi_open_gl_image_frame_copy,
+  maplibre_native_ffi_open_gl_image_frame_free
+)
+
+MaplibreNativeFfiOpenGlImageFrame* maplibre_native_ffi_open_gl_image_frame_copy(
+  const MaplibreNativeFfiOpenGlImageFrame* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_open_gl_image_frame_free(
+  MaplibreNativeFfiOpenGlImageFrame* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiOpenGlImageFrame) == sizeof(mln_open_gl_image_frame)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiOpenGlImageFrame, mln_open_gl_image_frame, texture
+);
+SAME_MEMBER(MaplibreNativeFfiOpenGlImageFrame, mln_open_gl_image_frame, width);
+SAME_MEMBER(MaplibreNativeFfiOpenGlImageFrame, mln_open_gl_image_frame, height);
+
+void maplibre_native_ffi_open_gl_image_frame_to_native(
+  const MaplibreNativeFfiOpenGlImageFrame* self, mln_open_gl_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGlImageFrame, maplibre_native_ffi_web_gl_image_frame,
+  maplibre_native_ffi_web_gl_image_frame_copy,
+  maplibre_native_ffi_web_gl_image_frame_free
+)
+
+MaplibreNativeFfiWebGlImageFrame* maplibre_native_ffi_web_gl_image_frame_copy(
+  const MaplibreNativeFfiWebGlImageFrame* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gl_image_frame_free(
+  MaplibreNativeFfiWebGlImageFrame* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGlImageFrame) == sizeof(mln_web_gl_image_frame)
+);
+SAME_MEMBER(MaplibreNativeFfiWebGlImageFrame, mln_web_gl_image_frame, texture);
+SAME_MEMBER(MaplibreNativeFfiWebGlImageFrame, mln_web_gl_image_frame, width);
+SAME_MEMBER(MaplibreNativeFfiWebGlImageFrame, mln_web_gl_image_frame, height);
+
+void maplibre_native_ffi_web_gl_image_frame_to_native(
+  const MaplibreNativeFfiWebGlImageFrame* self, mln_web_gl_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+struct _MaplibreNativeFfiWebGpuImageFrame {
+  GObject parent_instance;
+  MaplibreNativeFfiGpuDevice* device;
+  guint32 texture;
+};
+
+enum {
+  WEB_GPU_IMAGE_FRAME_PROP_0,
+  WEB_GPU_IMAGE_FRAME_PROP_DEVICE,
+  WEB_GPU_IMAGE_FRAME_PROP_TEXTURE,
+  WEB_GPU_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec*
+  web_gpu_image_frame_properties[WEB_GPU_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiWebGpuImageFrame, maplibre_native_ffi_web_gpu_image_frame,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_web_gpu_image_frame_finalize(GObject* object) {
+  MaplibreNativeFfiWebGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_WEB_GPU_IMAGE_FRAME(object);
+  g_clear_object(&self->device);
+  G_OBJECT_CLASS(maplibre_native_ffi_web_gpu_image_frame_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_web_gpu_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiWebGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_WEB_GPU_IMAGE_FRAME(object);
+  switch (id) {
+    case WEB_GPU_IMAGE_FRAME_PROP_DEVICE:
+      g_value_set_object(value, self->device);
+      break;
+    case WEB_GPU_IMAGE_FRAME_PROP_TEXTURE:
+      g_value_set_uint(value, self->texture);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_web_gpu_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiWebGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_WEB_GPU_IMAGE_FRAME(object);
+  switch (id) {
+    case WEB_GPU_IMAGE_FRAME_PROP_DEVICE:
+      maplibre_native_ffi_web_gpu_image_frame_set_device(
+        self, g_value_get_object(value)
+      );
+      break;
+    case WEB_GPU_IMAGE_FRAME_PROP_TEXTURE:
+      maplibre_native_ffi_web_gpu_image_frame_set_texture(
+        self, g_value_get_uint(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_web_gpu_image_frame_class_init(
+  MaplibreNativeFfiWebGpuImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_web_gpu_image_frame_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_web_gpu_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_web_gpu_image_frame_set_property;
+  web_gpu_image_frame_properties[WEB_GPU_IMAGE_FRAME_PROP_DEVICE] =
+    g_param_spec_object(
+      "device", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_DEVICE, PROPERTY_FLAGS
+    );
+  web_gpu_image_frame_properties[WEB_GPU_IMAGE_FRAME_PROP_TEXTURE] =
+    g_param_spec_uint("texture", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, WEB_GPU_IMAGE_FRAME_N_PROPERTIES,
+    web_gpu_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_web_gpu_image_frame_init(
+  MaplibreNativeFfiWebGpuImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiWebGpuImageFrame* maplibre_native_ffi_web_gpu_image_frame_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_IMAGE_FRAME, NULL);
+}
+
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_web_gpu_image_frame_get_device(
+  MaplibreNativeFfiWebGpuImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WEB_GPU_IMAGE_FRAME(self), NULL);
+  return self->device;
+}
+
+void maplibre_native_ffi_web_gpu_image_frame_set_device(
+  MaplibreNativeFfiWebGpuImageFrame* self, MaplibreNativeFfiGpuDevice* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WEB_GPU_IMAGE_FRAME(self));
+  g_return_if_fail(value == NULL || MAPLIBRE_NATIVE_FFI_IS_GPU_DEVICE(value));
+  MaplibreNativeFfiGpuDevice* previous = self->device;
+  self->device = value != NULL ? g_object_ref(value) : NULL;
+  gboolean changed = previous != self->device;
+  if (previous != NULL) g_object_unref(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      web_gpu_image_frame_properties[WEB_GPU_IMAGE_FRAME_PROP_DEVICE]
+    );
+}
+
+guint32 maplibre_native_ffi_web_gpu_image_frame_get_texture(
+  MaplibreNativeFfiWebGpuImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WEB_GPU_IMAGE_FRAME(self), 0);
+  return self->texture;
+}
+
+void maplibre_native_ffi_web_gpu_image_frame_set_texture(
+  MaplibreNativeFfiWebGpuImageFrame* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_WEB_GPU_IMAGE_FRAME(self));
+  gboolean changed = self->texture != value;
+  self->texture = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      web_gpu_image_frame_properties[WEB_GPU_IMAGE_FRAME_PROP_TEXTURE]
+    );
+}
+
+MaplibreNativeFfiWebGpuImageFrame* maplibre_native_ffi_web_gpu_image_frame_copy(
+  const MaplibreNativeFfiWebGpuImageFrame* self
+) {
+  MaplibreNativeFfiWebGpuImageFrame* copy =
+    maplibre_native_ffi_web_gpu_image_frame_new();
+  copy->device = self->device != NULL ? g_object_ref(self->device) : NULL;
+  copy->texture = self->texture;
+  return copy;
+}
+
+void maplibre_native_ffi_web_gpu_image_frame_to_native(
+  const MaplibreNativeFfiWebGpuImageFrame* self, mln_web_gpu_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->device =
+    self->device != NULL
+      ? (mln_gpu_device)maplibre_native_ffi_gpu_device_get_id(self->device)
+      : MLN_HANDLE_NULL;
+  out->texture = (mln_web_object)(self->texture);
+}
+
+struct _MaplibreNativeFfiIoSurfaceImageFrame {
+  GObject parent_instance;
+  gpointer surface;
+};
+
+enum {
+  IO_SURFACE_IMAGE_FRAME_PROP_0,
+  IO_SURFACE_IMAGE_FRAME_PROP_SURFACE,
+  IO_SURFACE_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec*
+  io_surface_image_frame_properties[IO_SURFACE_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiIoSurfaceImageFrame,
+  maplibre_native_ffi_io_surface_image_frame, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_io_surface_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiIoSurfaceImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_IO_SURFACE_IMAGE_FRAME(object);
+  switch (id) {
+    case IO_SURFACE_IMAGE_FRAME_PROP_SURFACE:
+      g_value_set_pointer(value, self->surface);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_io_surface_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiIoSurfaceImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_IO_SURFACE_IMAGE_FRAME(object);
+  switch (id) {
+    case IO_SURFACE_IMAGE_FRAME_PROP_SURFACE:
+      maplibre_native_ffi_io_surface_image_frame_set_surface(
+        self, g_value_get_pointer(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_io_surface_image_frame_class_init(
+  MaplibreNativeFfiIoSurfaceImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->get_property =
+    maplibre_native_ffi_io_surface_image_frame_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_io_surface_image_frame_set_property;
+  io_surface_image_frame_properties[IO_SURFACE_IMAGE_FRAME_PROP_SURFACE] =
+    g_param_spec_pointer("surface", NULL, NULL, PROPERTY_FLAGS);
+  g_object_class_install_properties(
+    object_class, IO_SURFACE_IMAGE_FRAME_N_PROPERTIES,
+    io_surface_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_io_surface_image_frame_init(
+  MaplibreNativeFfiIoSurfaceImageFrame* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiIoSurfaceImageFrame*
+maplibre_native_ffi_io_surface_image_frame_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_IO_SURFACE_IMAGE_FRAME, NULL);
+}
+
+gpointer maplibre_native_ffi_io_surface_image_frame_get_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_IO_SURFACE_IMAGE_FRAME(self), 0);
+  return self->surface;
+}
+
+void maplibre_native_ffi_io_surface_image_frame_set_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* self, gpointer value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_IO_SURFACE_IMAGE_FRAME(self));
+  gboolean changed = self->surface != value;
+  self->surface = value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      io_surface_image_frame_properties[IO_SURFACE_IMAGE_FRAME_PROP_SURFACE]
+    );
+}
+
+MaplibreNativeFfiIoSurfaceImageFrame*
+maplibre_native_ffi_io_surface_image_frame_copy(
+  const MaplibreNativeFfiIoSurfaceImageFrame* self
+) {
+  MaplibreNativeFfiIoSurfaceImageFrame* copy =
+    maplibre_native_ffi_io_surface_image_frame_new();
+  copy->surface = self->surface;
+  return copy;
+}
+
+void maplibre_native_ffi_io_surface_image_frame_to_native(
+  const MaplibreNativeFfiIoSurfaceImageFrame* self,
+  mln_io_surface_image_frame* out, MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memset(out, 0, sizeof *out);
+  out->surface = (void*)(self->surface);
+}
+
+struct _MaplibreNativeFfiGpuImageFrameData {
+  gint64 tag;
+  MaplibreNativeFfiGpuTextureImageFrame* texture;
+  MaplibreNativeFfiMetalImageFrame* metal;
+  MaplibreNativeFfiVulkanImageFrame* vulkan;
+  MaplibreNativeFfiD3d12ImageFrame* d3d12;
+  MaplibreNativeFfiOpenGlImageFrame open_gl;
+  MaplibreNativeFfiWebGlImageFrame web_gl;
+  MaplibreNativeFfiWebGpuImageFrame* web_gpu;
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* android_hardware_buffer;
+  MaplibreNativeFfiIoSurfaceImageFrame* io_surface;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuImageFrameData, maplibre_native_ffi_gpu_image_frame_data,
+  maplibre_native_ffi_gpu_image_frame_data_copy,
+  maplibre_native_ffi_gpu_image_frame_data_free
+)
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_copy(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGpuImageFrameData* copy = g_memdup2(self, sizeof *self);
+  copy->texture =
+    self->texture != NULL
+      ? maplibre_native_ffi_gpu_texture_image_frame_copy(self->texture)
+      : NULL;
+  copy->metal = self->metal != NULL
+                  ? maplibre_native_ffi_metal_image_frame_copy(self->metal)
+                  : NULL;
+  copy->vulkan = self->vulkan != NULL
+                   ? maplibre_native_ffi_vulkan_image_frame_copy(self->vulkan)
+                   : NULL;
+  copy->d3d12 = self->d3d12 != NULL
+                  ? maplibre_native_ffi_d3d12_image_frame_copy(self->d3d12)
+                  : NULL;
+  copy->web_gpu =
+    self->web_gpu != NULL
+      ? maplibre_native_ffi_web_gpu_image_frame_copy(self->web_gpu)
+      : NULL;
+  copy->android_hardware_buffer =
+    self->android_hardware_buffer != NULL
+      ? maplibre_native_ffi_android_hardware_buffer_image_frame_copy(
+          self->android_hardware_buffer
+        )
+      : NULL;
+  copy->io_surface =
+    self->io_surface != NULL
+      ? maplibre_native_ffi_io_surface_image_frame_copy(self->io_surface)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_image_frame_data_free(
+  MaplibreNativeFfiGpuImageFrameData* self
+) {
+  if (self == NULL) return;
+  g_clear_object(&self->texture);
+  g_clear_object(&self->metal);
+  g_clear_object(&self->vulkan);
+  g_clear_object(&self->d3d12);
+  g_clear_object(&self->web_gpu);
+  g_clear_object(&self->android_hardware_buffer);
+  g_clear_object(&self->io_surface);
+  g_free(self);
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_IMAGE_FRAME(value), NULL
+  );
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_TEXTURE;
+  self->texture = maplibre_native_ffi_gpu_texture_image_frame_new();
+  MaplibreNativeFfiGpuTextureImageFrame* previous = self->texture;
+  self->texture = maplibre_native_ffi_gpu_texture_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_texture(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_TEXTURE;
+}
+
+MaplibreNativeFfiGpuTextureImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_texture(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_TEXTURE, NULL);
+  return self->texture;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_metal(
+  MaplibreNativeFfiMetalImageFrame* value
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_METAL_IMAGE_FRAME(value), NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_METAL;
+  self->metal = maplibre_native_ffi_metal_image_frame_new();
+  MaplibreNativeFfiMetalImageFrame* previous = self->metal;
+  self->metal = maplibre_native_ffi_metal_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_metal(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_METAL;
+}
+
+MaplibreNativeFfiMetalImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_metal(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_METAL, NULL);
+  return self->metal;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_vulkan(
+  MaplibreNativeFfiVulkanImageFrame* value
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VULKAN_IMAGE_FRAME(value), NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_VULKAN;
+  self->vulkan = maplibre_native_ffi_vulkan_image_frame_new();
+  MaplibreNativeFfiVulkanImageFrame* previous = self->vulkan;
+  self->vulkan = maplibre_native_ffi_vulkan_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_vulkan(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_VULKAN;
+}
+
+MaplibreNativeFfiVulkanImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_vulkan(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_VULKAN, NULL);
+  return self->vulkan;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_d3d12(
+  MaplibreNativeFfiD3d12ImageFrame* value
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_D3D12_IMAGE_FRAME(value), NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_D3D12;
+  self->d3d12 = maplibre_native_ffi_d3d12_image_frame_new();
+  MaplibreNativeFfiD3d12ImageFrame* previous = self->d3d12;
+  self->d3d12 = maplibre_native_ffi_d3d12_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_d3d12(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_D3D12;
+}
+
+MaplibreNativeFfiD3d12ImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_d3d12(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_D3D12, NULL);
+  return self->d3d12;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_open_gl(
+  const MaplibreNativeFfiOpenGlImageFrame* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL;
+  self->open_gl = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_open_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL;
+}
+
+MaplibreNativeFfiOpenGlImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_open_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL, NULL);
+  return (MaplibreNativeFfiOpenGlImageFrame*)&self->open_gl;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_web_gl(
+  const MaplibreNativeFfiWebGlImageFrame* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_WEB_GL;
+  self->web_gl = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_web_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_WEB_GL;
+}
+
+MaplibreNativeFfiWebGlImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_web_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_WEB_GL, NULL);
+  return (MaplibreNativeFfiWebGlImageFrame*)&self->web_gl;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_web_gpu(
+  MaplibreNativeFfiWebGpuImageFrame* value
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_WEB_GPU_IMAGE_FRAME(value), NULL);
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU;
+  self->web_gpu = maplibre_native_ffi_web_gpu_image_frame_new();
+  MaplibreNativeFfiWebGpuImageFrame* previous = self->web_gpu;
+  self->web_gpu = maplibre_native_ffi_web_gpu_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_web_gpu(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU;
+}
+
+MaplibreNativeFfiWebGpuImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_web_gpu(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU, NULL);
+  return self->web_gpu;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_android_hardware_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME(value), NULL
+  );
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER;
+  self->android_hardware_buffer =
+    maplibre_native_ffi_android_hardware_buffer_image_frame_new();
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* previous =
+    self->android_hardware_buffer;
+  self->android_hardware_buffer =
+    maplibre_native_ffi_android_hardware_buffer_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER;
+}
+
+MaplibreNativeFfiAndroidHardwareBufferImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(
+    self->tag == MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER, NULL
+  );
+  return self->android_hardware_buffer;
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_io_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_IO_SURFACE_IMAGE_FRAME(value), NULL
+  );
+  MaplibreNativeFfiGpuImageFrameData* self =
+    g_new0(MaplibreNativeFfiGpuImageFrameData, 1);
+  self->tag = MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE;
+  self->io_surface = maplibre_native_ffi_io_surface_image_frame_new();
+  MaplibreNativeFfiIoSurfaceImageFrame* previous = self->io_surface;
+  self->io_surface = maplibre_native_ffi_io_surface_image_frame_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_io_surface(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE;
+}
+
+MaplibreNativeFfiIoSurfaceImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_io_surface(
+  const MaplibreNativeFfiGpuImageFrameData* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE, NULL);
+  return self->io_surface;
+}
+
+void maplibre_native_ffi_gpu_image_frame_data_to_native(
+  const MaplibreNativeFfiGpuImageFrameData* self,
+  mln_gpu_image_frame_kind* out_tag, mln_gpu_image_frame_data* out,
+  MaplibreNativeFfiCall* call
+) {
+  mln_gpu_image_frame_data* data = out;
+  memset(data, 0, sizeof *data);
+  *out_tag = (mln_gpu_image_frame_kind)self->tag;
+  switch (self->tag) {
+    case MLN_GPU_IMAGE_FRAME_KIND_TEXTURE:
+      if (self->texture != NULL)
+        maplibre_native_ffi_gpu_texture_image_frame_to_native(
+          self->texture, &data->texture, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_METAL:
+      if (self->metal != NULL)
+        maplibre_native_ffi_metal_image_frame_to_native(
+          self->metal, &data->metal, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_VULKAN:
+      if (self->vulkan != NULL)
+        maplibre_native_ffi_vulkan_image_frame_to_native(
+          self->vulkan, &data->vulkan, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_D3D12:
+      if (self->d3d12 != NULL)
+        maplibre_native_ffi_d3d12_image_frame_to_native(
+          self->d3d12, &data->d3d12, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL:
+      maplibre_native_ffi_open_gl_image_frame_to_native(
+        &self->open_gl, &data->open_gl, call
+      );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_WEB_GL:
+      maplibre_native_ffi_web_gl_image_frame_to_native(
+        &self->web_gl, &data->web_gl, call
+      );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU:
+      if (self->web_gpu != NULL)
+        maplibre_native_ffi_web_gpu_image_frame_to_native(
+          self->web_gpu, &data->web_gpu, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER:
+      if (self->android_hardware_buffer != NULL)
+        maplibre_native_ffi_android_hardware_buffer_image_frame_to_native(
+          self->android_hardware_buffer, &data->android_hardware_buffer, call
+        );
+      break;
+    case MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE:
+      if (self->io_surface != NULL)
+        maplibre_native_ffi_io_surface_image_frame_to_native(
+          self->io_surface, &data->io_surface, call
+        );
+      break;
+    default:
+      break;
+  }
+}
+
 G_DEFINE_BOXED_TYPE(
   MaplibreNativeFfiGpuSync, maplibre_native_ffi_gpu_sync,
   maplibre_native_ffi_gpu_sync_copy, maplibre_native_ffi_gpu_sync_free
@@ -15239,6 +17270,1322 @@ MaplibreNativeFfiGpuSync* maplibre_native_ffi_gpu_sync_from_native(
   MaplibreNativeFfiGpuSync* self = g_new0(MaplibreNativeFfiGpuSync, 1);
   maplibre_native_ffi_gpu_sync_read(self, in);
   return self;
+}
+
+struct _MaplibreNativeFfiGpuImageRelease {
+  MaplibreNativeFfiClosure* callback;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuImageRelease, maplibre_native_ffi_gpu_image_release,
+  maplibre_native_ffi_gpu_image_release_copy,
+  maplibre_native_ffi_gpu_image_release_free
+)
+
+MaplibreNativeFfiGpuImageRelease* maplibre_native_ffi_gpu_image_release_new(
+  void
+) {
+  MaplibreNativeFfiGpuImageRelease* self =
+    g_new0(MaplibreNativeFfiGpuImageRelease, 1);
+  return self;
+}
+
+MaplibreNativeFfiGpuImageRelease* maplibre_native_ffi_gpu_image_release_copy(
+  const MaplibreNativeFfiGpuImageRelease* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGpuImageRelease* copy = g_memdup2(self, sizeof *self);
+  maplibre_native_ffi_closure_ref(copy->callback);
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_image_release_free(
+  MaplibreNativeFfiGpuImageRelease* self
+) {
+  if (self == NULL) return;
+  maplibre_native_ffi_closure_unref(self->callback);
+  g_free(self);
+}
+
+void maplibre_native_ffi_gpu_image_release_set_callback(
+  MaplibreNativeFfiGpuImageRelease* self,
+  MaplibreNativeFfiGpuImageReleaseCallback callback, gpointer user_data,
+  GDestroyNotify notify
+) {
+  g_return_if_fail(self != NULL);
+  MaplibreNativeFfiClosure* previous = self->callback;
+  self->callback =
+    callback != NULL
+      ? maplibre_native_ffi_closure_new((GCallback)callback, user_data, notify)
+      : NULL;
+  if (callback == NULL && notify != NULL) notify(user_data);
+  maplibre_native_ffi_closure_unref(previous);
+}
+
+static void gpu_image_release_callback_trampoline(void* user_data) {
+  MaplibreNativeFfiClosure* closure =
+    maplibre_native_ffi_registration_closure(user_data, 0);
+  if (closure == NULL) return;
+  ((MaplibreNativeFfiGpuImageReleaseCallback)(void (*)(void))closure->func)(
+    closure->user_data
+  );
+}
+
+void maplibre_native_ffi_gpu_image_release_to_native(
+  const MaplibreNativeFfiGpuImageRelease* self, mln_gpu_image_release* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  if (self->callback != NULL) {
+    MaplibreNativeFfiClosure* const closures[] = {self->callback};
+    out->user_data =
+      maplibre_native_ffi_call_register(call, closures, 1, &out->queue);
+    out->release_user_data = maplibre_native_ffi_registration_release;
+    out->callback =
+      self->callback != NULL ? gpu_image_release_callback_trampoline : NULL;
+  }
+}
+
+struct _MaplibreNativeFfiGpuImageFrame {
+  GObject parent_instance;
+  MaplibreNativeFfiGpuImageFrameData* data;
+  MaplibreNativeFfiGpuSync ready_sync;
+  MaplibreNativeFfiGpuImageRelease* on_release;
+};
+
+enum {
+  GPU_IMAGE_FRAME_PROP_0,
+  GPU_IMAGE_FRAME_PROP_DATA,
+  GPU_IMAGE_FRAME_PROP_READY_SYNC,
+  GPU_IMAGE_FRAME_PROP_ON_RELEASE,
+  GPU_IMAGE_FRAME_N_PROPERTIES
+};
+
+static GParamSpec* gpu_image_frame_properties[GPU_IMAGE_FRAME_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGpuImageFrame, maplibre_native_ffi_gpu_image_frame,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gpu_image_frame_finalize(GObject* object) {
+  MaplibreNativeFfiGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_IMAGE_FRAME(object);
+  g_clear_pointer(&self->data, maplibre_native_ffi_gpu_image_frame_data_free);
+  g_clear_pointer(
+    &self->on_release, maplibre_native_ffi_gpu_image_release_free
+  );
+  G_OBJECT_CLASS(maplibre_native_ffi_gpu_image_frame_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_gpu_image_frame_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_IMAGE_FRAME(object);
+  switch (id) {
+    case GPU_IMAGE_FRAME_PROP_DATA:
+      g_value_set_boxed(value, self->data);
+      break;
+    case GPU_IMAGE_FRAME_PROP_READY_SYNC:
+      g_value_set_boxed(value, &self->ready_sync);
+      break;
+    case GPU_IMAGE_FRAME_PROP_ON_RELEASE:
+      g_value_set_boxed(value, self->on_release);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_image_frame_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuImageFrame* self =
+    MAPLIBRE_NATIVE_FFI_GPU_IMAGE_FRAME(object);
+  switch (id) {
+    case GPU_IMAGE_FRAME_PROP_DATA:
+      maplibre_native_ffi_gpu_image_frame_set_data(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    case GPU_IMAGE_FRAME_PROP_READY_SYNC:
+      maplibre_native_ffi_gpu_image_frame_set_ready_sync(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    case GPU_IMAGE_FRAME_PROP_ON_RELEASE:
+      maplibre_native_ffi_gpu_image_frame_set_on_release(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_image_frame_class_init(
+  MaplibreNativeFfiGpuImageFrameClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_gpu_image_frame_finalize;
+  object_class->get_property = maplibre_native_ffi_gpu_image_frame_get_property;
+  object_class->set_property = maplibre_native_ffi_gpu_image_frame_set_property;
+  gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_DATA] = g_param_spec_boxed(
+    "data", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_FRAME_DATA,
+    PROPERTY_FLAGS
+  );
+  gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_READY_SYNC] =
+    g_param_spec_boxed(
+      "ready-sync", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_SYNC,
+      PROPERTY_FLAGS
+    );
+  gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_ON_RELEASE] =
+    g_param_spec_boxed(
+      "on-release", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_RELEASE,
+      PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, GPU_IMAGE_FRAME_N_PROPERTIES, gpu_image_frame_properties
+  );
+}
+
+static void maplibre_native_ffi_gpu_image_frame_init(
+  MaplibreNativeFfiGpuImageFrame* self
+) {
+  self->on_release = maplibre_native_ffi_gpu_image_release_new();
+}
+
+MaplibreNativeFfiGpuImageFrame* maplibre_native_ffi_gpu_image_frame_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_FRAME, NULL);
+}
+
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_get_data(
+  MaplibreNativeFfiGpuImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self), NULL);
+  return self->data;
+}
+
+void maplibre_native_ffi_gpu_image_frame_set_data(
+  MaplibreNativeFfiGpuImageFrame* self,
+  const MaplibreNativeFfiGpuImageFrameData* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiGpuImageFrameData* previous = self->data;
+  self->data = maplibre_native_ffi_gpu_image_frame_data_copy(value);
+  if (previous != NULL) maplibre_native_ffi_gpu_image_frame_data_free(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_DATA]
+  );
+}
+
+MaplibreNativeFfiGpuSync* maplibre_native_ffi_gpu_image_frame_get_ready_sync(
+  MaplibreNativeFfiGpuImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self), NULL);
+  return (MaplibreNativeFfiGpuSync*)&self->ready_sync;
+}
+
+void maplibre_native_ffi_gpu_image_frame_set_ready_sync(
+  MaplibreNativeFfiGpuImageFrame* self, const MaplibreNativeFfiGpuSync* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self));
+  g_return_if_fail(value != NULL);
+  gboolean changed =
+    memcmp(&self->ready_sync, value, sizeof self->ready_sync) != 0;
+  self->ready_sync = *value;
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_READY_SYNC]
+    );
+}
+
+MaplibreNativeFfiGpuImageRelease*
+maplibre_native_ffi_gpu_image_frame_get_on_release(
+  MaplibreNativeFfiGpuImageFrame* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self), NULL);
+  return self->on_release;
+}
+
+void maplibre_native_ffi_gpu_image_frame_set_on_release(
+  MaplibreNativeFfiGpuImageFrame* self,
+  const MaplibreNativeFfiGpuImageRelease* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_IMAGE_FRAME(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiGpuImageRelease* previous = self->on_release;
+  self->on_release = maplibre_native_ffi_gpu_image_release_copy(value);
+  if (previous != NULL) maplibre_native_ffi_gpu_image_release_free(previous);
+  g_object_notify_by_pspec(
+    G_OBJECT(self), gpu_image_frame_properties[GPU_IMAGE_FRAME_PROP_ON_RELEASE]
+  );
+}
+
+void maplibre_native_ffi_gpu_image_frame_to_native(
+  const MaplibreNativeFfiGpuImageFrame* self, mln_gpu_image_frame* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  if (self->data != NULL)
+    maplibre_native_ffi_gpu_image_frame_data_to_native(
+      self->data, &out->kind, &out->data, call
+    );
+  maplibre_native_ffi_gpu_sync_to_native(
+    &self->ready_sync, &out->ready_sync, call
+  );
+  if (self->on_release != NULL)
+    maplibre_native_ffi_gpu_image_release_to_native(
+      self->on_release, &out->on_release, call
+    );
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport,
+  maplibre_native_ffi_gpu_texture_android_hardware_buffer_export,
+  maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_copy,
+  maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_free
+)
+
+MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport*
+maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_copy(
+  const MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_free(
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport) ==
+  sizeof(mln_gpu_texture_android_hardware_buffer_export)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport,
+  mln_gpu_texture_android_hardware_buffer_export, usage
+);
+
+void maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_to_native(
+  const MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* self,
+  mln_gpu_texture_android_hardware_buffer_export* out,
+  MaplibreNativeFfiCall* call
+) {
+  (void)call;
+  memcpy(out, self, sizeof *out);
+}
+
+struct _MaplibreNativeFfiGpuTextureDmaBufExport {
+  GObject parent_instance;
+  GPtrArray* formats;
+};
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureDmaBufExport,
+  maplibre_native_ffi_gpu_texture_dma_buf_export, G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gpu_texture_dma_buf_export_finalize(
+  GObject* object
+) {
+  MaplibreNativeFfiGpuTextureDmaBufExport* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_DMA_BUF_EXPORT(object);
+  g_clear_pointer(&self->formats, g_ptr_array_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_gpu_texture_dma_buf_export_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_gpu_texture_dma_buf_export_class_init(
+  MaplibreNativeFfiGpuTextureDmaBufExportClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize =
+    maplibre_native_ffi_gpu_texture_dma_buf_export_finalize;
+}
+
+static void maplibre_native_ffi_gpu_texture_dma_buf_export_init(
+  MaplibreNativeFfiGpuTextureDmaBufExport* self
+) {
+  self->formats = g_ptr_array_new_with_free_func(
+    (GDestroyNotify)maplibre_native_ffi_dma_buf_format_free
+  );
+}
+
+MaplibreNativeFfiGpuTextureDmaBufExport*
+maplibre_native_ffi_gpu_texture_dma_buf_export_new(void) {
+  return g_object_new(
+    MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_DMA_BUF_EXPORT, NULL
+  );
+}
+
+GPtrArray* maplibre_native_ffi_gpu_texture_dma_buf_export_get_formats(
+  MaplibreNativeFfiGpuTextureDmaBufExport* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_DMA_BUF_EXPORT(self), NULL
+  );
+  return self->formats;
+}
+
+void maplibre_native_ffi_gpu_texture_dma_buf_export_set_formats(
+  MaplibreNativeFfiGpuTextureDmaBufExport* self,
+  const MaplibreNativeFfiDmaBufFormat* value, gsize value_count
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_DMA_BUF_EXPORT(self));
+  GPtrArray* previous = self->formats;
+  self->formats = g_ptr_array_new_full(
+    (guint)value_count, (GDestroyNotify)maplibre_native_ffi_dma_buf_format_free
+  );
+  for (gsize index = 0; index < value_count; index++) {
+    g_ptr_array_add(
+      self->formats, maplibre_native_ffi_dma_buf_format_copy(&value[index])
+    );
+  }
+  if (previous != NULL) g_ptr_array_unref(previous);
+}
+
+MaplibreNativeFfiGpuTextureDmaBufExport*
+maplibre_native_ffi_gpu_texture_dma_buf_export_copy(
+  const MaplibreNativeFfiGpuTextureDmaBufExport* self
+) {
+  MaplibreNativeFfiGpuTextureDmaBufExport* copy =
+    maplibre_native_ffi_gpu_texture_dma_buf_export_new();
+  g_clear_pointer(&copy->formats, g_ptr_array_unref);
+  copy->formats =
+    self->formats != NULL
+      ? g_ptr_array_copy(
+          self->formats, maplibre_native_ffi_dma_buf_format_copy_func, NULL
+        )
+      : NULL;
+  if (copy->formats != NULL)
+    g_ptr_array_set_free_func(
+      copy->formats, (GDestroyNotify)maplibre_native_ffi_dma_buf_format_free
+    );
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_texture_dma_buf_export_to_native(
+  const MaplibreNativeFfiGpuTextureDmaBufExport* self,
+  mln_gpu_texture_dma_buf_export* out, MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  if (self->formats != NULL && self->formats->len > 0) {
+    mln_dma_buf_format* items =
+      maplibre_native_ffi_call_alloc(call, self->formats->len, sizeof *items);
+    for (guint index = 0; index < self->formats->len; index++) {
+      maplibre_native_ffi_dma_buf_format_to_native(
+        self->formats->pdata[index], &items[index], call
+      );
+    }
+    out->formats = items;
+    out->format_count = self->formats->len;
+  }
+}
+
+struct _MaplibreNativeFfiGpuTextureExport {
+  gint64 tag;
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport
+    android_hardware_buffer;
+  MaplibreNativeFfiGpuTextureDmaBufExport* dma_buf;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuTextureExport, maplibre_native_ffi_gpu_texture_export,
+  maplibre_native_ffi_gpu_texture_export_copy,
+  maplibre_native_ffi_gpu_texture_export_free
+)
+
+MaplibreNativeFfiGpuTextureExport* maplibre_native_ffi_gpu_texture_export_copy(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGpuTextureExport* copy = g_memdup2(self, sizeof *self);
+  copy->dma_buf =
+    self->dma_buf != NULL
+      ? maplibre_native_ffi_gpu_texture_dma_buf_export_copy(self->dma_buf)
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_texture_export_free(
+  MaplibreNativeFfiGpuTextureExport* self
+) {
+  if (self == NULL) return;
+  g_clear_object(&self->dma_buf);
+  g_free(self);
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* value
+) {
+  g_return_val_if_fail(value != NULL, NULL);
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER;
+  self->android_hardware_buffer = *value;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER;
+}
+
+MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport*
+maplibre_native_ffi_gpu_texture_export_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(
+    self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER, NULL
+  );
+  return (
+           MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport*
+  )&self->android_hardware_buffer;
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_dma_buf(
+  MaplibreNativeFfiGpuTextureDmaBufExport* value
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_DMA_BUF_EXPORT(value), NULL
+  );
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF;
+  self->dma_buf = maplibre_native_ffi_gpu_texture_dma_buf_export_new();
+  MaplibreNativeFfiGpuTextureDmaBufExport* previous = self->dma_buf;
+  self->dma_buf = maplibre_native_ffi_gpu_texture_dma_buf_export_copy(value);
+  if (previous != NULL) g_object_unref(previous);
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_dma_buf(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF;
+}
+
+MaplibreNativeFfiGpuTextureDmaBufExport*
+maplibre_native_ffi_gpu_texture_export_get_dma_buf(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF, NULL);
+  return self->dma_buf;
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_none(void) {
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_NONE;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_none(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_NONE;
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_io_surface(void) {
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_io_surface(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE;
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_opaque_fd(void) {
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_opaque_fd(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD;
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_dxgi_shared_handle(void) {
+  MaplibreNativeFfiGpuTextureExport* self =
+    g_new0(MaplibreNativeFfiGpuTextureExport, 1);
+  self->tag = MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE;
+  return self;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_export_is_dxgi_shared_handle(
+  const MaplibreNativeFfiGpuTextureExport* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE;
+}
+
+void maplibre_native_ffi_gpu_texture_export_to_native(
+  const MaplibreNativeFfiGpuTextureExport* self, mln_gpu_texture_export* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->kind = (mln_gpu_texture_export_kind)self->tag;
+  mln_gpu_texture_export_data* data = &out->data;
+  switch (self->tag) {
+    case MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER:
+      maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_to_native(
+        &self->android_hardware_buffer, &data->android_hardware_buffer, call
+      );
+      break;
+    case MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF:
+      if (self->dma_buf != NULL)
+        maplibre_native_ffi_gpu_texture_dma_buf_export_to_native(
+          self->dma_buf, &data->dma_buf, call
+        );
+      break;
+    default:
+      break;
+  }
+}
+
+struct _MaplibreNativeFfiMetalGpuTexture {
+  gpointer texture;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiMetalGpuTexture, maplibre_native_ffi_metal_gpu_texture,
+  maplibre_native_ffi_metal_gpu_texture_copy,
+  maplibre_native_ffi_metal_gpu_texture_free
+)
+
+MaplibreNativeFfiMetalGpuTexture* maplibre_native_ffi_metal_gpu_texture_new(
+  void
+) {
+  MaplibreNativeFfiMetalGpuTexture* self =
+    g_new0(MaplibreNativeFfiMetalGpuTexture, 1);
+  return self;
+}
+
+MaplibreNativeFfiMetalGpuTexture* maplibre_native_ffi_metal_gpu_texture_copy(
+  const MaplibreNativeFfiMetalGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiMetalGpuTexture* copy = g_memdup2(self, sizeof *self);
+  return copy;
+}
+
+void maplibre_native_ffi_metal_gpu_texture_free(
+  MaplibreNativeFfiMetalGpuTexture* self
+) {
+  if (self == NULL) return;
+  g_free(self);
+}
+
+gpointer maplibre_native_ffi_metal_gpu_texture_get_texture(
+  const MaplibreNativeFfiMetalGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->texture;
+}
+
+MaplibreNativeFfiMetalGpuTexture*
+maplibre_native_ffi_metal_gpu_texture_from_native(
+  const mln_metal_gpu_texture* in
+) {
+  MaplibreNativeFfiMetalGpuTexture* self =
+    maplibre_native_ffi_metal_gpu_texture_new();
+  self->texture = (gpointer)(in->texture);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiVulkanGpuTexture, maplibre_native_ffi_vulkan_gpu_texture,
+  maplibre_native_ffi_vulkan_gpu_texture_copy,
+  maplibre_native_ffi_vulkan_gpu_texture_free
+)
+
+MaplibreNativeFfiVulkanGpuTexture* maplibre_native_ffi_vulkan_gpu_texture_copy(
+  const MaplibreNativeFfiVulkanGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_vulkan_gpu_texture_free(
+  MaplibreNativeFfiVulkanGpuTexture* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiVulkanGpuTexture) == sizeof(mln_vulkan_gpu_texture)
+);
+SAME_MEMBER(MaplibreNativeFfiVulkanGpuTexture, mln_vulkan_gpu_texture, image);
+SAME_MEMBER(
+  MaplibreNativeFfiVulkanGpuTexture, mln_vulkan_gpu_texture, image_view
+);
+SAME_MEMBER(MaplibreNativeFfiVulkanGpuTexture, mln_vulkan_gpu_texture, format);
+SAME_MEMBER(
+  MaplibreNativeFfiVulkanGpuTexture, mln_vulkan_gpu_texture, initial_layout
+);
+
+void maplibre_native_ffi_vulkan_gpu_texture_read(
+  MaplibreNativeFfiVulkanGpuTexture* out, const mln_vulkan_gpu_texture* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiVulkanGpuTexture*
+maplibre_native_ffi_vulkan_gpu_texture_from_native(
+  const mln_vulkan_gpu_texture* in
+) {
+  MaplibreNativeFfiVulkanGpuTexture* self =
+    g_new0(MaplibreNativeFfiVulkanGpuTexture, 1);
+  maplibre_native_ffi_vulkan_gpu_texture_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiOpenGlGpuTexture, maplibre_native_ffi_open_gl_gpu_texture,
+  maplibre_native_ffi_open_gl_gpu_texture_copy,
+  maplibre_native_ffi_open_gl_gpu_texture_free
+)
+
+MaplibreNativeFfiOpenGlGpuTexture* maplibre_native_ffi_open_gl_gpu_texture_copy(
+  const MaplibreNativeFfiOpenGlGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_open_gl_gpu_texture_free(
+  MaplibreNativeFfiOpenGlGpuTexture* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiOpenGlGpuTexture) == sizeof(mln_open_gl_gpu_texture)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiOpenGlGpuTexture, mln_open_gl_gpu_texture, texture
+);
+
+void maplibre_native_ffi_open_gl_gpu_texture_read(
+  MaplibreNativeFfiOpenGlGpuTexture* out, const mln_open_gl_gpu_texture* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiOpenGlGpuTexture*
+maplibre_native_ffi_open_gl_gpu_texture_from_native(
+  const mln_open_gl_gpu_texture* in
+) {
+  MaplibreNativeFfiOpenGlGpuTexture* self =
+    g_new0(MaplibreNativeFfiOpenGlGpuTexture, 1);
+  maplibre_native_ffi_open_gl_gpu_texture_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGlGpuTexture, maplibre_native_ffi_web_gl_gpu_texture,
+  maplibre_native_ffi_web_gl_gpu_texture_copy,
+  maplibre_native_ffi_web_gl_gpu_texture_free
+)
+
+MaplibreNativeFfiWebGlGpuTexture* maplibre_native_ffi_web_gl_gpu_texture_copy(
+  const MaplibreNativeFfiWebGlGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gl_gpu_texture_free(
+  MaplibreNativeFfiWebGlGpuTexture* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGlGpuTexture) == sizeof(mln_web_gl_gpu_texture)
+);
+SAME_MEMBER(MaplibreNativeFfiWebGlGpuTexture, mln_web_gl_gpu_texture, texture);
+
+void maplibre_native_ffi_web_gl_gpu_texture_read(
+  MaplibreNativeFfiWebGlGpuTexture* out, const mln_web_gl_gpu_texture* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiWebGlGpuTexture*
+maplibre_native_ffi_web_gl_gpu_texture_from_native(
+  const mln_web_gl_gpu_texture* in
+) {
+  MaplibreNativeFfiWebGlGpuTexture* self =
+    g_new0(MaplibreNativeFfiWebGlGpuTexture, 1);
+  maplibre_native_ffi_web_gl_gpu_texture_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiWebGpuGpuTexture, maplibre_native_ffi_web_gpu_gpu_texture,
+  maplibre_native_ffi_web_gpu_gpu_texture_copy,
+  maplibre_native_ffi_web_gpu_gpu_texture_free
+)
+
+MaplibreNativeFfiWebGpuGpuTexture* maplibre_native_ffi_web_gpu_gpu_texture_copy(
+  const MaplibreNativeFfiWebGpuGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_web_gpu_gpu_texture_free(
+  MaplibreNativeFfiWebGpuGpuTexture* self
+) {
+  g_free(self);
+}
+
+G_STATIC_ASSERT(
+  sizeof(MaplibreNativeFfiWebGpuGpuTexture) == sizeof(mln_web_gpu_gpu_texture)
+);
+SAME_MEMBER(
+  MaplibreNativeFfiWebGpuGpuTexture, mln_web_gpu_gpu_texture, texture
+);
+
+void maplibre_native_ffi_web_gpu_gpu_texture_read(
+  MaplibreNativeFfiWebGpuGpuTexture* out, const mln_web_gpu_gpu_texture* in
+) {
+  memcpy(out, in, sizeof *out);
+}
+
+MaplibreNativeFfiWebGpuGpuTexture*
+maplibre_native_ffi_web_gpu_gpu_texture_from_native(
+  const mln_web_gpu_gpu_texture* in
+) {
+  MaplibreNativeFfiWebGpuGpuTexture* self =
+    g_new0(MaplibreNativeFfiWebGpuGpuTexture, 1);
+  maplibre_native_ffi_web_gpu_gpu_texture_read(self, in);
+  return self;
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiOpaqueFdGpuTexture,
+  maplibre_native_ffi_opaque_fd_gpu_texture,
+  maplibre_native_ffi_opaque_fd_gpu_texture_copy,
+  maplibre_native_ffi_opaque_fd_gpu_texture_free
+)
+
+MaplibreNativeFfiOpaqueFdGpuTexture*
+maplibre_native_ffi_opaque_fd_gpu_texture_copy(
+  const MaplibreNativeFfiOpaqueFdGpuTexture* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_opaque_fd_gpu_texture_free(
+  MaplibreNativeFfiOpaqueFdGpuTexture* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_opaque_fd_gpu_texture_read(
+  MaplibreNativeFfiOpaqueFdGpuTexture* out, const mln_opaque_fd_gpu_texture* in
+) {
+  out->fd = (gint32)(in->fd);
+  out->allocation_size = (guint64)(in->allocation_size);
+  out->dedicated = (in->dedicated) ? TRUE : FALSE;
+  out->format = (guint32)(in->format);
+}
+
+MaplibreNativeFfiOpaqueFdGpuTexture*
+maplibre_native_ffi_opaque_fd_gpu_texture_from_native(
+  const mln_opaque_fd_gpu_texture* in
+) {
+  MaplibreNativeFfiOpaqueFdGpuTexture* self =
+    g_new0(MaplibreNativeFfiOpaqueFdGpuTexture, 1);
+  maplibre_native_ffi_opaque_fd_gpu_texture_read(self, in);
+  return self;
+}
+
+struct _MaplibreNativeFfiGpuTextureInfo {
+  gint64 tag;
+  MaplibreNativeFfiMetalGpuTexture* metal;
+  MaplibreNativeFfiVulkanGpuTexture vulkan;
+  MaplibreNativeFfiD3d12GpuTexture* d3d12;
+  MaplibreNativeFfiOpenGlGpuTexture open_gl;
+  MaplibreNativeFfiWebGlGpuTexture web_gl;
+  MaplibreNativeFfiWebGpuGpuTexture web_gpu;
+  MaplibreNativeFfiIoSurfaceFrame* io_surface;
+  MaplibreNativeFfiAndroidHardwareBufferFrame* android_hardware_buffer;
+  MaplibreNativeFfiDmaBufFrame* dma_buf;
+  MaplibreNativeFfiOpaqueFdGpuTexture opaque_fd;
+  MaplibreNativeFfiDxgiSharedTextureFrame* dxgi_shared_texture;
+};
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiGpuTextureInfo, maplibre_native_ffi_gpu_texture_info,
+  maplibre_native_ffi_gpu_texture_info_copy,
+  maplibre_native_ffi_gpu_texture_info_free
+)
+
+MaplibreNativeFfiGpuTextureInfo* maplibre_native_ffi_gpu_texture_info_copy(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  MaplibreNativeFfiGpuTextureInfo* copy = g_memdup2(self, sizeof *self);
+  copy->metal = self->metal != NULL
+                  ? maplibre_native_ffi_metal_gpu_texture_copy(self->metal)
+                  : NULL;
+  copy->d3d12 = self->d3d12 != NULL
+                  ? maplibre_native_ffi_d3d12_gpu_texture_copy(self->d3d12)
+                  : NULL;
+  copy->io_surface =
+    self->io_surface != NULL
+      ? maplibre_native_ffi_io_surface_frame_copy(self->io_surface)
+      : NULL;
+  copy->android_hardware_buffer =
+    self->android_hardware_buffer != NULL
+      ? maplibre_native_ffi_android_hardware_buffer_frame_copy(
+          self->android_hardware_buffer
+        )
+      : NULL;
+  copy->dma_buf = self->dma_buf != NULL
+                    ? maplibre_native_ffi_dma_buf_frame_copy(self->dma_buf)
+                    : NULL;
+  copy->dxgi_shared_texture =
+    self->dxgi_shared_texture != NULL
+      ? maplibre_native_ffi_dxgi_shared_texture_frame_copy(
+          self->dxgi_shared_texture
+        )
+      : NULL;
+  return copy;
+}
+
+void maplibre_native_ffi_gpu_texture_info_free(
+  MaplibreNativeFfiGpuTextureInfo* self
+) {
+  if (self == NULL) return;
+  g_clear_pointer(&self->metal, maplibre_native_ffi_metal_gpu_texture_free);
+  g_clear_pointer(&self->d3d12, maplibre_native_ffi_d3d12_gpu_texture_free);
+  g_clear_pointer(&self->io_surface, maplibre_native_ffi_io_surface_frame_free);
+  g_clear_pointer(
+    &self->android_hardware_buffer,
+    maplibre_native_ffi_android_hardware_buffer_frame_free
+  );
+  g_clear_pointer(&self->dma_buf, maplibre_native_ffi_dma_buf_frame_free);
+  g_clear_pointer(
+    &self->dxgi_shared_texture,
+    maplibre_native_ffi_dxgi_shared_texture_frame_free
+  );
+  g_free(self);
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_metal(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_METAL;
+}
+
+MaplibreNativeFfiMetalGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_metal(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_METAL, NULL);
+  return self->metal;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_vulkan(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_VULKAN;
+}
+
+MaplibreNativeFfiVulkanGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_vulkan(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_VULKAN, NULL);
+  return (MaplibreNativeFfiVulkanGpuTexture*)&self->vulkan;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_d3d12(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_D3D12;
+}
+
+MaplibreNativeFfiD3d12GpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_d3d12(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_D3D12, NULL);
+  return self->d3d12;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_open_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_OPEN_GL;
+}
+
+MaplibreNativeFfiOpenGlGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_open_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_OPEN_GL, NULL);
+  return (MaplibreNativeFfiOpenGlGpuTexture*)&self->open_gl;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_web_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_WEB_GL;
+}
+
+MaplibreNativeFfiWebGlGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_web_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_WEB_GL, NULL);
+  return (MaplibreNativeFfiWebGlGpuTexture*)&self->web_gl;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_web_gpu(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_WEB_GPU;
+}
+
+MaplibreNativeFfiWebGpuGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_web_gpu(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_WEB_GPU, NULL);
+  return (MaplibreNativeFfiWebGpuGpuTexture*)&self->web_gpu;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_io_surface(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_IO_SURFACE;
+}
+
+MaplibreNativeFfiIoSurfaceFrame*
+maplibre_native_ffi_gpu_texture_info_get_io_surface(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_IO_SURFACE, NULL);
+  return self->io_surface;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER;
+}
+
+MaplibreNativeFfiAndroidHardwareBufferFrame*
+maplibre_native_ffi_gpu_texture_info_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(
+    self->tag == MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER, NULL
+  );
+  return self->android_hardware_buffer;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_dma_buf(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_DMA_BUF;
+}
+
+MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_gpu_texture_info_get_dma_buf(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_DMA_BUF, NULL);
+  return self->dma_buf;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_opaque_fd(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_OPAQUE_FD;
+}
+
+MaplibreNativeFfiOpaqueFdGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_opaque_fd(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(self->tag == MLN_GPU_TEXTURE_KIND_OPAQUE_FD, NULL);
+  return (MaplibreNativeFfiOpaqueFdGpuTexture*)&self->opaque_fd;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_info_is_dxgi_shared_texture(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->tag == MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE;
+}
+
+MaplibreNativeFfiDxgiSharedTextureFrame*
+maplibre_native_ffi_gpu_texture_info_get_dxgi_shared_texture(
+  const MaplibreNativeFfiGpuTextureInfo* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  g_return_val_if_fail(
+    self->tag == MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE, NULL
+  );
+  return self->dxgi_shared_texture;
+}
+
+MaplibreNativeFfiGpuTextureInfo*
+maplibre_native_ffi_gpu_texture_info_from_native(
+  const mln_gpu_texture_info* in
+) {
+  gint64 tag = (gint64)in->kind;
+  const mln_gpu_texture_data* data = &in->data;
+  MaplibreNativeFfiGpuTextureInfo* self =
+    g_new0(MaplibreNativeFfiGpuTextureInfo, 1);
+  self->tag = tag;
+  switch (tag) {
+    case MLN_GPU_TEXTURE_KIND_METAL:
+      self->metal =
+        maplibre_native_ffi_metal_gpu_texture_from_native(&data->metal);
+      break;
+    case MLN_GPU_TEXTURE_KIND_VULKAN:
+      maplibre_native_ffi_vulkan_gpu_texture_read(&self->vulkan, &data->vulkan);
+      break;
+    case MLN_GPU_TEXTURE_KIND_D3D12:
+      self->d3d12 =
+        maplibre_native_ffi_d3d12_gpu_texture_from_native(&data->d3d12);
+      break;
+    case MLN_GPU_TEXTURE_KIND_OPEN_GL:
+      maplibre_native_ffi_open_gl_gpu_texture_read(
+        &self->open_gl, &data->open_gl
+      );
+      break;
+    case MLN_GPU_TEXTURE_KIND_WEB_GL:
+      maplibre_native_ffi_web_gl_gpu_texture_read(&self->web_gl, &data->web_gl);
+      break;
+    case MLN_GPU_TEXTURE_KIND_WEB_GPU:
+      maplibre_native_ffi_web_gpu_gpu_texture_read(
+        &self->web_gpu, &data->web_gpu
+      );
+      break;
+    case MLN_GPU_TEXTURE_KIND_IO_SURFACE:
+      self->io_surface =
+        maplibre_native_ffi_io_surface_frame_from_native(&data->io_surface);
+      break;
+    case MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER:
+      self->android_hardware_buffer =
+        maplibre_native_ffi_android_hardware_buffer_frame_from_native(
+          &data->android_hardware_buffer
+        );
+      break;
+    case MLN_GPU_TEXTURE_KIND_DMA_BUF:
+      self->dma_buf =
+        maplibre_native_ffi_dma_buf_frame_from_native(&data->dma_buf);
+      break;
+    case MLN_GPU_TEXTURE_KIND_OPAQUE_FD:
+      maplibre_native_ffi_opaque_fd_gpu_texture_read(
+        &self->opaque_fd, &data->opaque_fd
+      );
+      break;
+    case MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE:
+      self->dxgi_shared_texture =
+        maplibre_native_ffi_dxgi_shared_texture_frame_from_native(
+          &data->dxgi_shared_texture
+        );
+      break;
+    default:
+      break;
+  }
+  return self;
+}
+
+struct _MaplibreNativeFfiGpuTextureOptions {
+  GObject parent_instance;
+  guint64 fields;
+  MaplibreNativeFfiGpuTextureExport* export_mode;
+};
+
+enum {
+  GPU_TEXTURE_OPTIONS_PROP_0,
+  GPU_TEXTURE_OPTIONS_PROP_EXPORT_MODE,
+  GPU_TEXTURE_OPTIONS_N_PROPERTIES
+};
+
+static GParamSpec*
+  gpu_texture_options_properties[GPU_TEXTURE_OPTIONS_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureOptions, maplibre_native_ffi_gpu_texture_options,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_gpu_texture_options_finalize(GObject* object) {
+  MaplibreNativeFfiGpuTextureOptions* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_OPTIONS(object);
+  g_clear_pointer(
+    &self->export_mode, maplibre_native_ffi_gpu_texture_export_free
+  );
+  G_OBJECT_CLASS(maplibre_native_ffi_gpu_texture_options_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_gpu_texture_options_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuTextureOptions* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_OPTIONS(object);
+  switch (id) {
+    case GPU_TEXTURE_OPTIONS_PROP_EXPORT_MODE:
+      g_value_set_boxed(value, self->export_mode);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_texture_options_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiGpuTextureOptions* self =
+    MAPLIBRE_NATIVE_FFI_GPU_TEXTURE_OPTIONS(object);
+  switch (id) {
+    case GPU_TEXTURE_OPTIONS_PROP_EXPORT_MODE:
+      maplibre_native_ffi_gpu_texture_options_set_export_mode(
+        self, g_value_get_boxed(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_gpu_texture_options_class_init(
+  MaplibreNativeFfiGpuTextureOptionsClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_gpu_texture_options_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_gpu_texture_options_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_gpu_texture_options_set_property;
+  gpu_texture_options_properties[GPU_TEXTURE_OPTIONS_PROP_EXPORT_MODE] =
+    g_param_spec_boxed(
+      "export-mode", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_EXPORT,
+      PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, GPU_TEXTURE_OPTIONS_N_PROPERTIES,
+    gpu_texture_options_properties
+  );
+}
+
+static void maplibre_native_ffi_gpu_texture_options_init(
+  MaplibreNativeFfiGpuTextureOptions* self
+) {
+  (void)self;
+}
+
+MaplibreNativeFfiGpuTextureOptions* maplibre_native_ffi_gpu_texture_options_new(
+  void
+) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_OPTIONS, NULL);
+}
+
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_options_get_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_OPTIONS(self), NULL);
+  return self->export_mode;
+}
+
+gboolean maplibre_native_ffi_gpu_texture_options_has_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_OPTIONS(self), FALSE);
+  return (self->fields & MLN_GPU_TEXTURE_OPTION_EXPORT) != 0;
+}
+
+void maplibre_native_ffi_gpu_texture_options_set_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self,
+  const MaplibreNativeFfiGpuTextureExport* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_GPU_TEXTURE_OPTIONS(self));
+  g_return_if_fail(value != NULL);
+  MaplibreNativeFfiGpuTextureExport* previous = self->export_mode;
+  self->export_mode = maplibre_native_ffi_gpu_texture_export_copy(value);
+  if (previous != NULL) maplibre_native_ffi_gpu_texture_export_free(previous);
+  self->fields |= MLN_GPU_TEXTURE_OPTION_EXPORT;
+  g_object_notify_by_pspec(
+    G_OBJECT(self),
+    gpu_texture_options_properties[GPU_TEXTURE_OPTIONS_PROP_EXPORT_MODE]
+  );
+}
+
+void maplibre_native_ffi_gpu_texture_options_to_native(
+  const MaplibreNativeFfiGpuTextureOptions* self, mln_gpu_texture_options* out,
+  MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  out->fields = (mln_gpu_texture_option_fields)self->fields;
+  if (self->export_mode != NULL)
+    maplibre_native_ffi_gpu_texture_export_to_native(
+      self->export_mode, &out->export_mode, call
+    );
 }
 
 struct _MaplibreNativeFfiHttpHeader {
@@ -16880,6 +20227,7 @@ struct _MaplibreNativeFfiMapOptions {
   MaplibreNativeFfiCameraDetents detents;
   MaplibreNativeFfiCameraNotches* notches;
   MaplibreNativeFfiCameraMomentum* momentum;
+  MaplibreNativeFfiColor clear_color;
 };
 
 enum {
@@ -16909,6 +20257,7 @@ enum {
   MAP_OPTIONS_PROP_DETENTS,
   MAP_OPTIONS_PROP_NOTCHES,
   MAP_OPTIONS_PROP_MOMENTUM,
+  MAP_OPTIONS_PROP_CLEAR_COLOR,
   MAP_OPTIONS_N_PROPERTIES
 };
 
@@ -17011,6 +20360,9 @@ static void maplibre_native_ffi_map_options_get_property(
       break;
     case MAP_OPTIONS_PROP_MOMENTUM:
       g_value_set_object(value, self->momentum);
+      break;
+    case MAP_OPTIONS_PROP_CLEAR_COLOR:
+      g_value_set_boxed(value, &self->clear_color);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -17147,6 +20499,11 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_object(value)
       );
       break;
+    case MAP_OPTIONS_PROP_CLEAR_COLOR:
+      maplibre_native_ffi_map_options_set_clear_color(
+        self, g_value_get_boxed(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -17257,6 +20614,9 @@ static void maplibre_native_ffi_map_options_class_init(
   map_options_properties[MAP_OPTIONS_PROP_MOMENTUM] = g_param_spec_object(
     "momentum", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_MOMENTUM,
     PROPERTY_FLAGS
+  );
+  map_options_properties[MAP_OPTIONS_PROP_CLEAR_COLOR] = g_param_spec_boxed(
+    "clear-color", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_COLOR, PROPERTY_FLAGS
   );
   g_object_class_install_properties(
     object_class, MAP_OPTIONS_N_PROPERTIES, map_options_properties
@@ -18014,6 +21374,36 @@ void maplibre_native_ffi_map_options_set_momentum(
   );
 }
 
+MaplibreNativeFfiColor* maplibre_native_ffi_map_options_get_clear_color(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), NULL);
+  return (MaplibreNativeFfiColor*)&self->clear_color;
+}
+
+gboolean maplibre_native_ffi_map_options_has_clear_color(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_OPTION_CLEAR_COLOR) != 0;
+}
+
+void maplibre_native_ffi_map_options_set_clear_color(
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiColor* value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  g_return_if_fail(value != NULL);
+  gboolean was_set = (self->fields & MLN_MAP_OPTION_CLEAR_COLOR) != 0;
+  gboolean changed =
+    memcmp(&self->clear_color, value, sizeof self->clear_color) != 0;
+  self->clear_color = *value;
+  self->fields |= MLN_MAP_OPTION_CLEAR_COLOR;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_options_properties[MAP_OPTIONS_PROP_CLEAR_COLOR]
+    );
+}
+
 void maplibre_native_ffi_map_options_to_native(
   const MaplibreNativeFfiMapOptions* self, mln_map_options* out,
   MaplibreNativeFfiCall* call
@@ -18077,6 +21467,9 @@ void maplibre_native_ffi_map_options_to_native(
     maplibre_native_ffi_camera_momentum_to_native(
       self->momentum, &out->momentum, call
     );
+  maplibre_native_ffi_color_to_native(
+    &self->clear_color, &out->clear_color, call
+  );
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -19039,6 +22432,7 @@ struct _MaplibreNativeFfiMapSnapshot {
   gboolean globe_rendering;
   MaplibreNativeFfiMapTransitionSettings transitions;
   MaplibreNativeFfiNorthDirection* north_direction;
+  MaplibreNativeFfiColor clear_color;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -19178,6 +22572,13 @@ maplibre_native_ffi_map_snapshot_get_north_direction(
   return self->north_direction;
 }
 
+MaplibreNativeFfiColor* maplibre_native_ffi_map_snapshot_get_clear_color(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return (MaplibreNativeFfiColor*)&self->clear_color;
+}
+
 MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_from_native(
   const mln_map_snapshot* in
 ) {
@@ -19207,6 +22608,7 @@ MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_from_native(
   );
   self->north_direction =
     maplibre_native_ffi_north_direction_from_native(&in->north_direction);
+  maplibre_native_ffi_color_read(&self->clear_color, &in->clear_color);
   return self;
 }
 
@@ -24480,6 +27882,41 @@ void maplibre_native_ffi_plugin_tile_response_to_native(
     default:
       break;
   }
+}
+
+G_DEFINE_BOXED_TYPE(
+  MaplibreNativeFfiProjectedPoint, maplibre_native_ffi_projected_point,
+  maplibre_native_ffi_projected_point_copy,
+  maplibre_native_ffi_projected_point_free
+)
+
+MaplibreNativeFfiProjectedPoint* maplibre_native_ffi_projected_point_copy(
+  const MaplibreNativeFfiProjectedPoint* self
+) {
+  g_return_val_if_fail(self != NULL, NULL);
+  return g_memdup2(self, sizeof *self);
+}
+
+void maplibre_native_ffi_projected_point_free(
+  MaplibreNativeFfiProjectedPoint* self
+) {
+  g_free(self);
+}
+
+void maplibre_native_ffi_projected_point_read(
+  MaplibreNativeFfiProjectedPoint* out, const mln_projected_point* in
+) {
+  maplibre_native_ffi_screen_point_read(&out->point, &in->point);
+  out->camera_distance = (gdouble)(in->camera_distance);
+  out->occluded = (in->occluded) ? TRUE : FALSE;
+}
+
+MaplibreNativeFfiProjectedPoint*
+maplibre_native_ffi_projected_point_from_native(const mln_projected_point* in) {
+  MaplibreNativeFfiProjectedPoint* self =
+    g_new0(MaplibreNativeFfiProjectedPoint, 1);
+  maplibre_native_ffi_projected_point_read(self, in);
+  return self;
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -32453,6 +35890,7 @@ struct _MaplibreNativeFfiStyleImageInfo {
   gfloat pixel_ratio;
   gboolean sdf;
   gboolean keep_unused;
+  gboolean dynamic;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -32614,6 +36052,13 @@ gboolean maplibre_native_ffi_style_image_info_get_keep_unused(
   return self->keep_unused;
 }
 
+gboolean maplibre_native_ffi_style_image_info_get_dynamic(
+  const MaplibreNativeFfiStyleImageInfo* self
+) {
+  g_return_val_if_fail(self != NULL, FALSE);
+  return self->dynamic;
+}
+
 MaplibreNativeFfiStyleImageInfo*
 maplibre_native_ffi_style_image_info_from_native(
   const mln_style_image_info* in
@@ -32662,6 +36107,7 @@ maplibre_native_ffi_style_image_info_from_native(
   self->pixel_ratio = (gfloat)(in->pixel_ratio);
   self->sdf = (in->sdf) ? TRUE : FALSE;
   self->keep_unused = (in->keep_unused) ? TRUE : FALSE;
+  self->dynamic = (in->dynamic) ? TRUE : FALSE;
   return self;
 }
 

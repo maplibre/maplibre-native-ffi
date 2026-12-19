@@ -766,6 +766,54 @@ public class DepthStencilFormatFlag(@get:JvmName("getRawValue") public val rawVa
 }
 
 /**
+ * Whether a region of an `GpuImageFrame` updates a dynamic style image or an empty image source.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_dynamic_image_target_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public class DynamicImageTargetKind(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      1u -> "STYLE_IMAGE"
+      2u -> "IMAGE_SOURCE"
+      else -> "DynamicImageTargetKind($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean =
+    other is DynamicImageTargetKind && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    /** A dynamic style image registered with `MapHandle.setDynamicStyleImage()`. */
+    @JvmField
+    public val STYLE_IMAGE: DynamicImageTargetKind = DynamicImageTargetKind(STYLE_IMAGE_VALUE)
+    /** The `rawValue` of [STYLE_IMAGE]. */
+    public const val STYLE_IMAGE_VALUE: UInt = 1u
+    /**
+     * An empty image source (one with no `url` or static image), updated in place without reloading
+     * the source.
+     */
+    @JvmField
+    public val IMAGE_SOURCE: DynamicImageTargetKind = DynamicImageTargetKind(IMAGE_SOURCE_VALUE)
+    /** The `rawValue` of [IMAGE_SOURCE]. */
+    public const val IMAGE_SOURCE_VALUE: UInt = 2u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): DynamicImageTargetKind =
+      when (rawValue) {
+        STYLE_IMAGE_VALUE -> STYLE_IMAGE
+        IMAGE_SOURCE_VALUE -> IMAGE_SOURCE
+        else -> DynamicImageTargetKind(rawValue)
+      }
+  }
+}
+
+/**
  * How a frame demand behaves.
  *
  * Without flags, a demand draws a frame when the map changed since the last one, and otherwise
@@ -1521,6 +1569,94 @@ public class GpuSyncKindFlag(@get:JvmName("getRawValue") public val rawValue: UI
         METAL_SHARED_EVENT_VALUE -> METAL_SHARED_EVENT
         D3D12_FENCE_VALUE -> D3D12_FENCE
         else -> GpuSyncKindFlag(rawValue)
+      }
+  }
+}
+
+/**
+ * The native or exported backing that `GpuTextureHandle.withInfo()` reports.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_gpu_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class GpuTextureKind(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      1u -> "METAL"
+      2u -> "VULKAN"
+      3u -> "D3D12"
+      4u -> "OPEN_GL"
+      5u -> "WEB_GL"
+      6u -> "WEB_GPU"
+      7u -> "IO_SURFACE"
+      8u -> "ANDROID_HARDWARE_BUFFER"
+      9u -> "DMA_BUF"
+      10u -> "OPAQUE_FD"
+      11u -> "DXGI_SHARED_TEXTURE"
+      else -> "GpuTextureKind($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean = other is GpuTextureKind && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val METAL: GpuTextureKind = GpuTextureKind(METAL_VALUE)
+    /** The `rawValue` of [METAL]. */
+    public const val METAL_VALUE: UInt = 1u
+    @JvmField public val VULKAN: GpuTextureKind = GpuTextureKind(VULKAN_VALUE)
+    /** The `rawValue` of [VULKAN]. */
+    public const val VULKAN_VALUE: UInt = 2u
+    @JvmField public val D3D12: GpuTextureKind = GpuTextureKind(D3D12_VALUE)
+    /** The `rawValue` of [D3D12]. */
+    public const val D3D12_VALUE: UInt = 3u
+    @JvmField public val OPEN_GL: GpuTextureKind = GpuTextureKind(OPEN_GL_VALUE)
+    /** The `rawValue` of [OPEN_GL]. */
+    public const val OPEN_GL_VALUE: UInt = 4u
+    @JvmField public val WEB_GL: GpuTextureKind = GpuTextureKind(WEB_GL_VALUE)
+    /** The `rawValue` of [WEB_GL]. */
+    public const val WEB_GL_VALUE: UInt = 5u
+    @JvmField public val WEB_GPU: GpuTextureKind = GpuTextureKind(WEB_GPU_VALUE)
+    /** The `rawValue` of [WEB_GPU]. */
+    public const val WEB_GPU_VALUE: UInt = 6u
+    @JvmField public val IO_SURFACE: GpuTextureKind = GpuTextureKind(IO_SURFACE_VALUE)
+    /** The `rawValue` of [IO_SURFACE]. */
+    public const val IO_SURFACE_VALUE: UInt = 7u
+    @JvmField
+    public val ANDROID_HARDWARE_BUFFER: GpuTextureKind =
+      GpuTextureKind(ANDROID_HARDWARE_BUFFER_VALUE)
+    /** The `rawValue` of [ANDROID_HARDWARE_BUFFER]. */
+    public const val ANDROID_HARDWARE_BUFFER_VALUE: UInt = 8u
+    @JvmField public val DMA_BUF: GpuTextureKind = GpuTextureKind(DMA_BUF_VALUE)
+    /** The `rawValue` of [DMA_BUF]. */
+    public const val DMA_BUF_VALUE: UInt = 9u
+    @JvmField public val OPAQUE_FD: GpuTextureKind = GpuTextureKind(OPAQUE_FD_VALUE)
+    /** The `rawValue` of [OPAQUE_FD]. */
+    public const val OPAQUE_FD_VALUE: UInt = 10u
+    @JvmField
+    public val DXGI_SHARED_TEXTURE: GpuTextureKind = GpuTextureKind(DXGI_SHARED_TEXTURE_VALUE)
+    /** The `rawValue` of [DXGI_SHARED_TEXTURE]. */
+    public const val DXGI_SHARED_TEXTURE_VALUE: UInt = 11u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): GpuTextureKind =
+      when (rawValue) {
+        METAL_VALUE -> METAL
+        VULKAN_VALUE -> VULKAN
+        D3D12_VALUE -> D3D12
+        OPEN_GL_VALUE -> OPEN_GL
+        WEB_GL_VALUE -> WEB_GL
+        WEB_GPU_VALUE -> WEB_GPU
+        IO_SURFACE_VALUE -> IO_SURFACE
+        ANDROID_HARDWARE_BUFFER_VALUE -> ANDROID_HARDWARE_BUFFER
+        DMA_BUF_VALUE -> DMA_BUF
+        OPAQUE_FD_VALUE -> OPAQUE_FD
+        DXGI_SHARED_TEXTURE_VALUE -> DXGI_SHARED_TEXTURE
+        else -> GpuTextureKind(rawValue)
       }
   }
 }
@@ -6706,6 +6842,25 @@ public data class WebGlContextDescriptor(
 }
 
 /**
+ * The browser WebGPU device that a WebGPU device wraps.
+ *
+ * See `mln_web_gpu_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+public data class WebGpuDeviceDescriptor(
+  /** Your `GPUDevice`. */
+  @get:JvmName("getDevice") public val device: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(device: Int): WebGpuDeviceDescriptor =
+      WebGpuDeviceDescriptor(device = device.toUInt())
+  }
+}
+
+/**
  * Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind of device, and its
  * descriptor.
  *
@@ -6724,6 +6879,8 @@ public sealed interface GpuDeviceDescriptor {
   public data class Egl(public val value: EglContextDescriptor) : GpuDeviceDescriptor
 
   public data class WebGl(public val value: WebGlContextDescriptor) : GpuDeviceDescriptor
+
+  public data class WebGpu(public val value: WebGpuDeviceDescriptor) : GpuDeviceDescriptor
 }
 
 /**
@@ -9334,6 +9491,36 @@ public data class MapTransitionSettings(
 )
 
 /**
+ * A straight (non-premultiplied) sRGB color. Each channel is finite and in `[0, 1]`. Zeroed is
+ * transparent.
+ *
+ * See `mln_color` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+public data class Color(
+  public val r: Float = 0f,
+  public val g: Float = 0f,
+  public val b: Float = 0f,
+  public val a: Float = 0f,
+) {
+  @PublishedApi internal fun withR(r: Float): Color = copy(r = r)
+
+  @PublishedApi internal fun withG(g: Float): Color = copy(g = g)
+
+  @PublishedApi internal fun withB(b: Float): Color = copy(b = b)
+
+  @PublishedApi internal fun withA(a: Float): Color = copy(a = a)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): Color = Color()
+  }
+}
+
+/**
  * A map's state, as `MapHandle.getSnapshot()` reads it.
  *
  * See `mln_map_snapshot` in the
@@ -9362,6 +9549,8 @@ public data class MapSnapshot(
    * perspective.
    */
   public val northDirection: NorthDirection,
+  /** The color the frame clears to before drawing the sky and layers. */
+  public val clearColor: Color,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
@@ -9381,6 +9570,7 @@ public data class MapSnapshot(
       globeRendering: Boolean,
       transitions: MapTransitionSettings,
       northDirection: NorthDirection,
+      clearColor: Color,
     ): MapSnapshot =
       MapSnapshot(
         generation = generation.toULong(),
@@ -9396,6 +9586,7 @@ public data class MapSnapshot(
         globeRendering = globeRendering,
         transitions = transitions,
         northDirection = northDirection,
+        clearColor = clearColor,
       )
   }
 }
@@ -9461,7 +9652,10 @@ public data class ImageContent(
 public data class StyleImageInfo(
   @get:JvmName("getWidth") public val width: UInt,
   @get:JvmName("getHeight") public val height: UInt,
-  /** The premultiplied RGBA pixels, in rows of `width` &#42; 4 bytes, from the top row down. */
+  /**
+   * The premultiplied RGBA pixels, in rows of `width` &#42; 4 bytes, from the top row down. Empty
+   * when `dynamic` is true.
+   */
   public val pixels: ByteArray,
   public val stretchX: List<ImageStretch>,
   public val stretchY: List<ImageStretch>,
@@ -9471,6 +9665,8 @@ public data class StyleImageInfo(
   public val pixelRatio: Float,
   public val sdf: Boolean,
   public val keepUnused: Boolean,
+  /** Whether frames are published independently of style updates. */
+  public val dynamic: Boolean,
 ) {
   private fun contentFields(): Array<Any?> =
     arrayOf(
@@ -9485,6 +9681,7 @@ public data class StyleImageInfo(
       pixelRatio,
       sdf,
       keepUnused,
+      dynamic,
     )
 
   override fun equals(other: Any?): Boolean =
@@ -9509,6 +9706,7 @@ public data class StyleImageInfo(
       pixelRatio: Float,
       sdf: Boolean,
       keepUnused: Boolean,
+      dynamic: Boolean,
     ): StyleImageInfo =
       StyleImageInfo(
         width = width.toUInt(),
@@ -9522,6 +9720,7 @@ public data class StyleImageInfo(
         pixelRatio = pixelRatio,
         sdf = sdf,
         keepUnused = keepUnused,
+        dynamic = dynamic,
       )
   }
 }
@@ -9624,6 +9823,32 @@ public data class StyleLayerInfo(
   /** The zoom level where the layer stops showing, or infinity when the layer doesn't set one. */
   public val maxZoom: Double,
   public val visibility: StyleLayerVisibility,
+)
+
+/**
+ * Where a coordinate lands on a view's screen, as `MapHandle.pixelsForLatLngs()` reports it.
+ *
+ * The coordinate draws at `point` when `camera_distance` is positive and `occluded` is false.
+ * `point` can lie outside the map's bounds.
+ *
+ * See `mln_projected_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+ */
+public data class ProjectedPoint(
+  /**
+   * Where the coordinate draws. Behind the camera, where nothing draws, it is the coordinate's
+   * mirror image through the camera: seen from another screen point, the coordinate lies in the
+   * direction away from `point`. It can be infinite or NaN where `camera_distance` is zero.
+   */
+  public val point: ScreenPoint,
+  /**
+   * How far in front of the camera the coordinate lies along the camera's line of sight, over the
+   * camera's distance to its center: 1 at the center, more beyond it, and zero or less behind the
+   * camera.
+   */
+  public val cameraDistance: Double,
+  /** Whether the globe hides the coordinate from the camera. */
+  public val occluded: Boolean,
 )
 
 /**
@@ -9832,6 +10057,66 @@ public data class TextureReadbackResult(
 }
 
 /**
+ * Options for a style image, as the
+ * &#91;sprite&#93;(https://maplibre.org/maplibre-style-spec/sprite/) spec describes them.
+ *
+ * See `mln_style_image_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class StyleImageOptions(
+  /** The ranges of columns that stretch, in increasing order without overlap. */
+  public val stretchX: List<ImageStretch>? = null,
+  /** The ranges of rows that stretch, in increasing order without overlap. */
+  public val stretchY: List<ImageStretch>? = null,
+  public val content: ImageContent? = null,
+  public val textFitWidth: StyleImageTextFit? = null,
+  public val textFitHeight: StyleImageTextFit? = null,
+  public val pixelRatio: Float? = null,
+  public val sdf: Boolean? = null,
+  /**
+   * Keeps the image after no layer uses it. Without this, the map can remove an image that it asked
+   * for through `RuntimeEventType.MAP_STYLE_IMAGE_MISSING`.
+   */
+  public val keepUnused: Boolean? = null,
+) {
+  @PublishedApi
+  internal fun withStretchX(stretchX: List<ImageStretch>): StyleImageOptions =
+    copy(stretchX = stretchX)
+
+  @PublishedApi
+  internal fun withStretchY(stretchY: List<ImageStretch>): StyleImageOptions =
+    copy(stretchY = stretchY)
+
+  @PublishedApi
+  internal fun withContent(content: ImageContent): StyleImageOptions = copy(content = content)
+
+  @PublishedApi
+  internal fun withTextFitWidth(textFitWidth: StyleImageTextFit): StyleImageOptions =
+    copy(textFitWidth = textFitWidth)
+
+  @PublishedApi
+  internal fun withTextFitHeight(textFitHeight: StyleImageTextFit): StyleImageOptions =
+    copy(textFitHeight = textFitHeight)
+
+  @PublishedApi
+  internal fun withPixelRatio(pixelRatio: Float): StyleImageOptions = copy(pixelRatio = pixelRatio)
+
+  @PublishedApi internal fun withSdf(sdf: Boolean): StyleImageOptions = copy(sdf = sdf)
+
+  @PublishedApi
+  internal fun withKeepUnused(keepUnused: Boolean): StyleImageOptions =
+    copy(keepUnused = keepUnused)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): StyleImageOptions = StyleImageOptions()
+  }
+}
+
+/**
  * Options for `MapHandle.setFramePacing()`.
  *
  * See `mln_frame_pacing_options` in the
@@ -10010,6 +10295,11 @@ public data class MapOptions(
   public val notches: CameraNotches? = null,
   /** Post-release glide rules per axis. */
   public val momentum: CameraMomentum? = null,
+  /**
+   * The color the frame clears to before drawing the sky and layers, such as behind the globe or
+   * past the horizon. Transparent by default.
+   */
+  public val clearColor: Color? = null,
   /** Removes the area that limits the camera's center. */
   public val unbounded: Boolean = false,
 ) {
@@ -10103,6 +10393,9 @@ public data class MapOptions(
   internal fun withMomentum(momentum: CameraMomentum): MapOptions = copy(momentum = momentum)
 
   @PublishedApi
+  internal fun withClearColor(clearColor: Color): MapOptions = copy(clearColor = clearColor)
+
+  @PublishedApi
   internal fun withUnbounded(unbounded: Boolean): MapOptions = copy(unbounded = unbounded)
 
   public companion object {
@@ -10155,66 +10448,6 @@ public data class PremultipliedRgba8Image(
         stride = stride.toUInt(),
         pixels = pixels,
       )
-  }
-}
-
-/**
- * Options for a style image, as the
- * &#91;sprite&#93;(https://maplibre.org/maplibre-style-spec/sprite/) spec describes them.
- *
- * See `mln_style_image_options` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
- */
-public data class StyleImageOptions(
-  /** The ranges of columns that stretch, in increasing order without overlap. */
-  public val stretchX: List<ImageStretch>? = null,
-  /** The ranges of rows that stretch, in increasing order without overlap. */
-  public val stretchY: List<ImageStretch>? = null,
-  public val content: ImageContent? = null,
-  public val textFitWidth: StyleImageTextFit? = null,
-  public val textFitHeight: StyleImageTextFit? = null,
-  public val pixelRatio: Float? = null,
-  public val sdf: Boolean? = null,
-  /**
-   * Keeps the image after no layer uses it. Without this, the map can remove an image that it asked
-   * for through `RuntimeEventType.MAP_STYLE_IMAGE_MISSING`.
-   */
-  public val keepUnused: Boolean? = null,
-) {
-  @PublishedApi
-  internal fun withStretchX(stretchX: List<ImageStretch>): StyleImageOptions =
-    copy(stretchX = stretchX)
-
-  @PublishedApi
-  internal fun withStretchY(stretchY: List<ImageStretch>): StyleImageOptions =
-    copy(stretchY = stretchY)
-
-  @PublishedApi
-  internal fun withContent(content: ImageContent): StyleImageOptions = copy(content = content)
-
-  @PublishedApi
-  internal fun withTextFitWidth(textFitWidth: StyleImageTextFit): StyleImageOptions =
-    copy(textFitWidth = textFitWidth)
-
-  @PublishedApi
-  internal fun withTextFitHeight(textFitHeight: StyleImageTextFit): StyleImageOptions =
-    copy(textFitHeight = textFitHeight)
-
-  @PublishedApi
-  internal fun withPixelRatio(pixelRatio: Float): StyleImageOptions = copy(pixelRatio = pixelRatio)
-
-  @PublishedApi internal fun withSdf(sdf: Boolean): StyleImageOptions = copy(sdf = sdf)
-
-  @PublishedApi
-  internal fun withKeepUnused(keepUnused: Boolean): StyleImageOptions =
-    copy(keepUnused = keepUnused)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic @PublishedApi internal fun of(): StyleImageOptions = StyleImageOptions()
   }
 }
 
@@ -10283,6 +10516,309 @@ public data class CameraUpdate(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): CameraUpdate = CameraUpdate()
+  }
+}
+
+/**
+ * An engine-allocated `GpuTextureHandle` published as a dynamic frame.
+ *
+ * See `mln_gpu_texture_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class GpuTextureImageFrame(
+  public val texture: GpuTextureHandle,
+)
+
+/**
+ * A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+ *
+ * See `mln_metal_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class MetalImageFrame(
+  /** A copyable, single-sample 2D RGBA8Unorm `MTLTexture`. */
+  public val texture: NativePointer,
+)
+
+/**
+ * A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device` with
+ * `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+ *
+ * See `mln_vulkan_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class VulkanImageFrame(
+  /** The Vulkan `GpuDeviceHandle` that owns `image`. */
+  public val device: GpuDeviceHandle,
+  /** The `VkImage`. */
+  @get:JvmName("getImage") public val image: ULong,
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+  /**
+   * The `VkImageLayout` that `image` is in on entry and returns to after copy. Must not be
+   * `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+   */
+  @get:JvmName("getLayout") public val layout: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      device: GpuDeviceHandle,
+      image: Long,
+      width: Int,
+      height: Int,
+      layout: Int,
+    ): VulkanImageFrame =
+      VulkanImageFrame(
+        device = device,
+        image = image.toULong(),
+        width = width.toUInt(),
+        height = height.toUInt(),
+        layout = layout.toUInt(),
+      )
+  }
+}
+
+/**
+ * A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on the map's device with
+ * row zero at the top.
+ *
+ * See `mln_d3d12_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class D3d12ImageFrame(
+  /** The `ID3D12Resource`. */
+  public val resource: NativePointer,
+  /**
+   * The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and returns to after copy (0
+   * is `D3D12_RESOURCE_STATE_COMMON`).
+   */
+  @get:JvmName("getState") public val state: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(resource: NativePointer, state: Int): D3d12ImageFrame =
+      D3d12ImageFrame(resource = resource, state = state.toUInt())
+  }
+}
+
+/**
+ * A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the map's OpenGL share group,
+ * with row zero at the top.
+ *
+ * See `mln_open_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class OpenGlImageFrame(
+  @get:JvmName("getTexture") public val texture: UInt,
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(texture: Int, width: Int, height: Int): OpenGlImageFrame =
+      OpenGlImageFrame(texture = texture.toUInt(), width = width.toUInt(), height = height.toUInt())
+  }
+}
+
+/**
+ * A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the map's shared WebGL2
+ * context, with row zero at the top.
+ *
+ * See `mln_web_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class WebGlImageFrame(
+  /** The `WebGLTexture`. */
+  @get:JvmName("getTexture") public val texture: UInt,
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(texture: Int, width: Int, height: Int): WebGlImageFrame =
+      WebGlImageFrame(texture = texture.toUInt(), width = width.toUInt(), height = height.toUInt())
+  }
+}
+
+/**
+ * A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture` with `COPY_SRC` usage
+ * on `device`.
+ *
+ * See `mln_web_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class WebGpuImageFrame(
+  /** The WebGPU `GpuDeviceHandle` that owns `texture`. */
+  public val device: GpuDeviceHandle,
+  /** The `GPUTexture`. */
+  @get:JvmName("getTexture") public val texture: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(device: GpuDeviceHandle, texture: Int): WebGpuImageFrame =
+      WebGpuImageFrame(device = device, texture = texture.toUInt())
+  }
+}
+
+/**
+ * A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage and row zero at the
+ * top, consumable on both Vulkan and OpenGL ES without requiring a shared `GpuDeviceHandle`.
+ *
+ * See `mln_android_hardware_buffer_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class AndroidHardwareBufferImageFrame(
+  /** The `AHardwareBuffer*`, retained by the library for the frame's life. */
+  public val buffer: NativePointer,
+)
+
+/**
+ * A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the top, imported onto the
+ * map's Metal device on copy.
+ *
+ * See `mln_io_surface_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class IoSurfaceImageFrame(
+  /** The `IOSurfaceRef`, retained by the library for the frame's life. */
+  public val surface: NativePointer,
+)
+
+/**
+ * The texture of each kind that `MapHandle.updateDynamicImages()` accepts.
+ *
+ * See `mln_gpu_image_frame_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public sealed interface GpuImageFrameData {
+  public data class Texture(public val value: GpuTextureImageFrame) : GpuImageFrameData
+
+  public data class Metal(public val value: MetalImageFrame) : GpuImageFrameData
+
+  public data class Vulkan(public val value: VulkanImageFrame) : GpuImageFrameData
+
+  public data class D3d12(public val value: D3d12ImageFrame) : GpuImageFrameData
+
+  public data class OpenGl(public val value: OpenGlImageFrame) : GpuImageFrameData
+
+  public data class WebGl(public val value: WebGlImageFrame) : GpuImageFrameData
+
+  public data class WebGpu(public val value: WebGpuImageFrame) : GpuImageFrameData
+
+  public data class AndroidHardwareBuffer(public val value: AndroidHardwareBufferImageFrame) :
+    GpuImageFrameData
+
+  public data class IoSurface(public val value: IoSurfaceImageFrame) : GpuImageFrameData
+}
+
+/**
+ * A GPU texture holding frames for one or more dynamic style images and/or image sources, for
+ * `MapHandle.updateDynamicImages()`.
+ *
+ * See `mln_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class GpuImageFrame(
+  public val data: GpuImageFrameData,
+  /**
+   * Synchronization the renderer waits on before copying from the texture. Zero
+   * (`GpuSyncKind.CPU_COMPLETE`) or `GpuSyncKind.QUEUE_ORDER` needs no wait object. Unlike
+   * `AcquiredFrameHandle.release()`, the library never consumes `ready_sync` objects: it duplicates
+   * `GpuSyncKind.SYNC_FD` descriptors during this call, and the caller keeps any other wait object
+   * (such as `GpuSyncKind.OPEN_GL_FENCE` or timeline semaphore) alive until `on_release` runs.
+   */
+  public val readySync: GpuSync = GpuSync(),
+  /**
+   * Optional callback invoked once no renderer can read any of the regions again, including when
+   * frames are skipped, superseded, rejected asynchronously, or cleared on style reload, target
+   * detach, or device loss.
+   */
+  public val onRelease: GpuImageRelease = GpuImageRelease(),
+) {
+  @PublishedApi
+  internal fun withReadySync(readySync: GpuSync): GpuImageFrame = copy(readySync = readySync)
+
+  @PublishedApi
+  internal fun withOnRelease(onRelease: GpuImageRelease): GpuImageFrame =
+    copy(onRelease = onRelease)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(data: GpuImageFrameData): GpuImageFrame = GpuImageFrame(data = data)
+  }
+}
+
+/**
+ * One target and source rectangle inside an `GpuImageFrame`.
+ *
+ * See `mln_dynamic_image_region` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class DynamicImageRegion(
+  public val kind: DynamicImageTargetKind,
+  /** The style image ID or image source ID. */
+  public val id: String,
+  /** The rectangle's left edge, in pixels from the texture's left. */
+  @get:JvmName("getX") public val x: UInt = 0u,
+  /** The rectangle's top edge, in pixels from the texture's top row. */
+  @get:JvmName("getY") public val y: UInt = 0u,
+  @get:JvmName("getWidth") public val width: UInt,
+  @get:JvmName("getHeight") public val height: UInt,
+) {
+  @PublishedApi internal fun withX(x: Int): DynamicImageRegion = copy(x = x.toUInt())
+
+  @PublishedApi internal fun withY(y: Int): DynamicImageRegion = copy(y = y.toUInt())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      kind: DynamicImageTargetKind,
+      id: String,
+      width: Int,
+      height: Int,
+    ): DynamicImageRegion =
+      DynamicImageRegion(kind = kind, id = id, width = width.toUInt(), height = height.toUInt())
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      kind: DynamicImageTargetKind,
+      id: String,
+      x: Int,
+      y: Int,
+      width: Int,
+      height: Int,
+    ): DynamicImageRegion =
+      DynamicImageRegion(
+        kind = kind,
+        id = id,
+        x = x.toUInt(),
+        y = y.toUInt(),
+        width = width.toUInt(),
+        height = height.toUInt(),
+      )
   }
 }
 
@@ -10803,6 +11339,356 @@ public sealed interface GpuDeviceNativeContext {
     @get:JvmName("getTag") public val tag: UInt,
     public val bytes: ByteArray,
   ) : GpuDeviceNativeContext {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
+ * Android hardware buffer export settings for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_android_hardware_buffer_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class GpuTextureAndroidHardwareBufferExport(
+  /** Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled. */
+  @get:JvmName("getUsage") public val usage: ULong = 0uL,
+) {
+  @PublishedApi
+  internal fun withUsage(usage: Long): GpuTextureAndroidHardwareBufferExport =
+    copy(usage = usage.toULong())
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(): GpuTextureAndroidHardwareBufferExport =
+      GpuTextureAndroidHardwareBufferExport()
+
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(usage: Long): GpuTextureAndroidHardwareBufferExport =
+      GpuTextureAndroidHardwareBufferExport(usage = usage.toULong())
+  }
+}
+
+/**
+ * Linux/FreeBSD DMA-BUF export settings for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_dma_buf_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class GpuTextureDmaBufExport(
+  /**
+   * Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to let the library pick a
+   * linear RGBA8 modifier.
+   */
+  public val formats: List<DmaBufFormat> = emptyList(),
+) {
+  @PublishedApi
+  internal fun withFormats(formats: List<DmaBufFormat>): GpuTextureDmaBufExport =
+    copy(formats = formats)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): GpuTextureDmaBufExport = GpuTextureDmaBufExport()
+  }
+}
+
+/**
+ * Cross-API sharing configuration for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public sealed interface GpuTextureExport {
+  public data class AndroidHardwareBuffer(public val value: GpuTextureAndroidHardwareBufferExport) :
+    GpuTextureExport
+
+  public data class DmaBuf(public val value: GpuTextureDmaBufExport) : GpuTextureExport
+
+  /** No cross-API export; use the device's own API. */
+  public data object None : GpuTextureExport
+
+  public data object IoSurface : GpuTextureExport
+
+  public data object OpaqueFd : GpuTextureExport
+
+  public data object DxgiSharedHandle : GpuTextureExport
+}
+
+/**
+ * Options for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class GpuTextureOptions(
+  /** Cross-API sharing mode, defaulting to `GpuTextureExport.None` when omitted. */
+  public val exportMode: GpuTextureExport? = null,
+) {
+  @PublishedApi
+  internal fun withExportMode(exportMode: GpuTextureExport): GpuTextureOptions =
+    copy(exportMode = exportMode)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): GpuTextureOptions = GpuTextureOptions()
+  }
+}
+
+/**
+ * A Metal `MTLTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_metal_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class MetalGpuTexture(
+  /** The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`). */
+  texture: NativePointer,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: NativePointer = texture
+  public val texture: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+}
+
+/**
+ * A Vulkan `VkImage` backing an `GpuTextureHandle`.
+ *
+ * See `mln_vulkan_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class VulkanGpuTexture(
+  @get:JvmName("getImage") public val image: ULong,
+  @get:JvmName("getImageView") public val imageView: ULong,
+  /** The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`). */
+  @get:JvmName("getFormat") public val format: UInt,
+  /** The image's layout immediately after creation (`VK_IMAGE_LAYOUT_UNDEFINED`). */
+  @get:JvmName("getInitialLayout") public val initialLayout: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      image: Long,
+      imageView: Long,
+      format: Int,
+      initialLayout: Int,
+    ): VulkanGpuTexture =
+      VulkanGpuTexture(
+        image = image.toULong(),
+        imageView = imageView.toULong(),
+        format = format.toUInt(),
+        initialLayout = initialLayout.toUInt(),
+      )
+  }
+}
+
+/**
+ * A D3D12 `ID3D12Resource` backing an `GpuTextureHandle`.
+ *
+ * See `mln_d3d12_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class D3d12GpuTexture(
+  /** The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`). */
+  resource: NativePointer,
+  /** The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`). */
+  @get:JvmName("getFormat") public val format: UInt,
+  /** The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`). */
+  @get:JvmName("getInitialState") public val initialState: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedResource: NativePointer = resource
+  public val resource: NativePointer
+    get() {
+      bindingScope?.ensureActive()
+      return storedResource
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(resource: NativePointer, format: Int, initialState: Int): D3d12GpuTexture =
+      D3d12GpuTexture(
+        resource = resource,
+        format = format.toUInt(),
+        initialState = initialState.toUInt(),
+      )
+  }
+}
+
+/**
+ * An OpenGL `GL_TEXTURE_2D` name backing an `GpuTextureHandle`.
+ *
+ * See `mln_open_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public data class OpenGlGpuTexture(
+  @get:JvmName("getTexture") public val texture: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(texture: Int): OpenGlGpuTexture = OpenGlGpuTexture(texture = texture.toUInt())
+  }
+}
+
+/**
+ * A browser `WebGLTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_web_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class WebGlGpuTexture(
+  texture: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: UInt = texture
+  @get:JvmName("getTexture")
+  public val texture: UInt
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(texture: Int): WebGlGpuTexture = WebGlGpuTexture(texture = texture.toUInt())
+  }
+}
+
+/**
+ * A browser WebGPU `GPUTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_web_gpu_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class WebGpuGpuTexture(
+  texture: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: UInt = texture
+  @get:JvmName("getTexture")
+  public val texture: UInt
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(texture: Int): WebGpuGpuTexture = WebGpuGpuTexture(texture = texture.toUInt())
+  }
+}
+
+/**
+ * An opaque file descriptor backing an exported `GpuTextureHandle`.
+ *
+ * See `mln_opaque_fd_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public class OpaqueFdGpuTexture(
+  fd: Int,
+  @get:JvmName("getAllocationSize") public val allocationSize: ULong,
+  public val dedicated: Boolean,
+  /** The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`). */
+  @get:JvmName("getFormat") public val format: UInt,
+) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedFd: Int = fd
+  public val fd: Int
+    get() {
+      bindingScope?.ensureActive()
+      return storedFd
+    }
+
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(
+      fd: Int,
+      allocationSize: Long,
+      dedicated: Boolean,
+      format: Int,
+    ): OpaqueFdGpuTexture =
+      OpaqueFdGpuTexture(
+        fd = fd,
+        allocationSize = allocationSize.toULong(),
+        dedicated = dedicated,
+        format = format.toUInt(),
+      )
+  }
+}
+
+/**
+ * Native or exported backing of an `GpuTextureHandle`, from `GpuTextureHandle.withInfo()`.
+ *
+ * See `mln_gpu_texture_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+public sealed interface GpuTextureInfo {
+  public data class Metal(public val value: MetalGpuTexture) : GpuTextureInfo
+
+  public data class Vulkan(public val value: VulkanGpuTexture) : GpuTextureInfo
+
+  public data class D3d12(public val value: D3d12GpuTexture) : GpuTextureInfo
+
+  public data class OpenGl(public val value: OpenGlGpuTexture) : GpuTextureInfo
+
+  public data class WebGl(public val value: WebGlGpuTexture) : GpuTextureInfo
+
+  public data class WebGpu(public val value: WebGpuGpuTexture) : GpuTextureInfo
+
+  public data class IoSurface(public val value: IoSurfaceFrame) : GpuTextureInfo
+
+  public data class AndroidHardwareBuffer(public val value: AndroidHardwareBufferFrame) :
+    GpuTextureInfo
+
+  public data class DmaBuf(public val value: DmaBufFrame) : GpuTextureInfo
+
+  public data class OpaqueFd(public val value: OpaqueFdGpuTexture) : GpuTextureInfo
+
+  public data class DxgiSharedTexture(public val value: DxgiSharedTextureFrame) : GpuTextureInfo
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : GpuTextureInfo {
     private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
 
     override fun equals(other: Any?): Boolean =
@@ -12643,6 +13529,60 @@ private constructor(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/wake_8h.html).
  */
 public fun interface WakeCallback {
+  public operator fun invoke()
+}
+
+/**
+ * Optional callback registration invoked when a published GPU texture is free.
+ *
+ * Without a `queue`, runs on a library or GPU completion thread, or on your own thread during
+ * teardown. Return quickly and don't block.
+ *
+ * The JVM, Android, and Kotlin/Native also create one from the host's native functions with
+ * `GpuImageRelease.native`.
+ *
+ * See `mln_gpu_image_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+@ConsistentCopyVisibility
+public data class GpuImageRelease
+private constructor(
+  /** Null when the host does not need a CPU release callback. */
+  public val callback: GpuImageReleaseCallback?,
+  private val nativeRegistration: NativeRegistration?,
+) {
+  /** A registration of Kotlin callbacks. */
+  public constructor(callback: GpuImageReleaseCallback? = null) : this(callback, null)
+
+  /**
+   * A registration that does nothing, for Java, which can't leave out the constructor's arguments.
+   */
+  @PublishedApi internal constructor() : this(null, null)
+
+  @get:JvmSynthetic
+  internal val bindingNative: NativeRegistration?
+    get() = nativeRegistration
+
+  public companion object {
+    /** A registration of native functions, which only `native` creates. */
+    @JvmSynthetic
+    internal fun wrap(native: NativeRegistration): GpuImageRelease = GpuImageRelease(null, native)
+  }
+}
+
+/**
+ * Notifies the host that no renderer can read a published GPU texture again, so the host may write
+ * to, recycle, or destroy it.
+ *
+ * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
+ * browser, the page calls it when it dispatches the binding's delivery queue.
+ *
+ * If it throws, the binding reports it as a `CallbackException`.
+ *
+ * See `mln_gpu_image_release_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public fun interface GpuImageReleaseCallback {
   public operator fun invoke()
 }
 

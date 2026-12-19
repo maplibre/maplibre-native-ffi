@@ -191,6 +191,44 @@ static jint mln_gpu_device_wrap_jni(
   );
 }
 
+static jint mln_gpu_texture_create_jni(
+  JNIEnv* env, jclass type, jlong device, jint width, jint height,
+  jlong options, jlong out_texture, jlong out_diagnostic
+) {
+  return (jint)mln_gpu_texture_create(
+    (mln_gpu_device)device, (uint32_t)width, (uint32_t)height,
+    MLN_JNI_POINTER(const mln_gpu_texture_options*, options),
+    MLN_JNI_POINTER(mln_gpu_texture*, out_texture),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_gpu_texture_get_info_jni(
+  JNIEnv* env, jclass type, jlong texture, jint kind, jlong out_info,
+  jlong out_diagnostic
+) {
+  return (jint)mln_gpu_texture_get_info(
+    (mln_gpu_texture)texture, (mln_gpu_texture_kind)kind,
+    MLN_JNI_POINTER(mln_gpu_texture_info*, out_info),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_gpu_texture_view_begin_jni(
+  JNIEnv* env, jclass type, jlong texture, jlong out_scope, jlong out_diagnostic
+) {
+  return (jint)mln_gpu_texture_view_begin(
+    (mln_gpu_texture)texture, MLN_JNI_POINTER(void**, out_scope),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static void mln_gpu_texture_view_end_jni(
+  JNIEnv* env, jclass type, jlong scope
+) {
+  mln_gpu_texture_view_end(MLN_JNI_POINTER(void*, scope));
+}
+
 static jint mln_handle_dispose_jni(
   JNIEnv* env, jclass type, jlong handle, jlong out_diagnostic
 ) {
@@ -731,7 +769,7 @@ static jint mln_map_pixels_for_lat_lngs_critical(
   return (jint)mln_map_pixels_for_lat_lngs(
     (mln_map)map, MLN_JNI_POINTER(const mln_map_view*, view),
     MLN_JNI_POINTER(const mln_lat_lng*, coordinates), (size_t)coordinate_count,
-    MLN_JNI_POINTER(mln_screen_point*, out_points),
+    MLN_JNI_POINTER(mln_projected_point*, out_points),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
 }
@@ -895,6 +933,18 @@ static jint mln_map_service_driver_work_jni(
   );
 }
 
+static jint mln_map_set_dynamic_style_image_jni(
+  JNIEnv* env, jclass type, jlong map, jlong image_id, jint width, jint height,
+  jlong options, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_set_dynamic_style_image(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, image_id), (uint32_t)width,
+    (uint32_t)height, MLN_JNI_POINTER(const mln_style_image_options*, options),
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_set_feature_state_jni(
   JNIEnv* env, jclass type, jlong map, jlong selector, jlong state,
   jlong completion, jlong out_diagnostic
@@ -1045,6 +1095,18 @@ static jint mln_map_update_camera_jni(
   );
 }
 
+static jint mln_map_update_dynamic_images_jni(
+  JNIEnv* env, jclass type, jlong map, jlong frame, jlong regions,
+  jlong region_count, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_update_dynamic_images(
+    (mln_map)map, MLN_JNI_POINTER(const mln_gpu_image_frame*, frame),
+    MLN_JNI_POINTER(const mln_dynamic_image_region*, regions),
+    (size_t)region_count, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_update_image_source_jni(
   JNIEnv* env, jclass type, jlong map, jlong source_id, jlong options,
   jlong completion, jlong out_diagnostic
@@ -1052,6 +1114,18 @@ static jint mln_map_update_image_source_jni(
   return (jint)mln_map_update_image_source(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
     MLN_JNI_POINTER(const mln_image_source_options*, options),
+    MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
+static jint mln_map_update_style_image_jni(
+  JNIEnv* env, jclass type, jlong map, jlong image_id, jlong image,
+  jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_update_style_image(
+    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, image_id),
+    MLN_JNI_POINTER(const mln_premultiplied_rgba8_image*, image),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -1467,6 +1541,11 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_gpu_device_get_native_context", "(JJJ)I",
    (void*)mln_gpu_device_get_native_context_jni},
   {"mln_gpu_device_wrap", "(JJJ)I", (void*)mln_gpu_device_wrap_jni},
+  {"mln_gpu_texture_create", "(JIIJJJ)I", (void*)mln_gpu_texture_create_jni},
+  {"mln_gpu_texture_get_info", "(JIJJ)I", (void*)mln_gpu_texture_get_info_jni},
+  {"mln_gpu_texture_view_begin", "(JJJ)I",
+   (void*)mln_gpu_texture_view_begin_jni},
+  {"mln_gpu_texture_view_end", "(J)V", (void*)mln_gpu_texture_view_end_jni},
   {"mln_handle_dispose", "(JJ)I", (void*)mln_handle_dispose_jni},
   {"mln_library_get_capabilities", "(JJ)I",
    (void*)mln_library_get_capabilities_jni},
@@ -1564,6 +1643,8 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
   {"mln_map_service_driver_work", "(JJ)I",
    (void*)mln_map_service_driver_work_jni},
+  {"mln_map_set_dynamic_style_image", "(JJIIJJJ)I",
+   (void*)mln_map_set_dynamic_style_image_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
   {"mln_map_set_frame_pacing", "(JJJ)I", (void*)mln_map_set_frame_pacing_jni},
@@ -1584,8 +1665,12 @@ const JNINativeMethod mln_jni_methods[] = {
    (void*)mln_map_set_style_source_options_jni},
   {"mln_map_set_target", "(JJJJ)I", (void*)mln_map_set_target_jni},
   {"mln_map_update_camera", "(JJJJ)I", (void*)mln_map_update_camera_jni},
+  {"mln_map_update_dynamic_images", "(JJJJJJ)I",
+   (void*)mln_map_update_dynamic_images_jni},
   {"mln_map_update_image_source", "(JJJJJ)I",
    (void*)mln_map_update_image_source_jni},
+  {"mln_map_update_style_image", "(JJJJJ)I",
+   (void*)mln_map_update_style_image_jni},
   {"mln_map_world_points_for_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_world_points_for_lat_lngs_jni},
   {"mln_network_get_state", "(JJ)I", (void*)mln_network_get_state_jni},
@@ -1685,6 +1770,11 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_gpu_device_get_native_context", "(JJJ)I",
    (void*)mln_gpu_device_get_native_context_jni},
   {"mln_gpu_device_wrap", "(JJJ)I", (void*)mln_gpu_device_wrap_jni},
+  {"mln_gpu_texture_create", "(JIIJJJ)I", (void*)mln_gpu_texture_create_jni},
+  {"mln_gpu_texture_get_info", "(JIJJ)I", (void*)mln_gpu_texture_get_info_jni},
+  {"mln_gpu_texture_view_begin", "(JJJ)I",
+   (void*)mln_gpu_texture_view_begin_jni},
+  {"mln_gpu_texture_view_end", "(J)V", (void*)mln_gpu_texture_view_end_jni},
   {"mln_handle_dispose", "(JJ)I", (void*)mln_handle_dispose_jni},
   {"mln_library_get_capabilities", "(JJ)I",
    (void*)mln_library_get_capabilities_jni},
@@ -1782,6 +1872,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_resize", "(JJJJ)I", (void*)mln_map_resize_jni},
   {"mln_map_service_driver_work", "(JJ)I",
    (void*)mln_map_service_driver_work_jni},
+  {"mln_map_set_dynamic_style_image", "(JJIIJJJ)I",
+   (void*)mln_map_set_dynamic_style_image_jni},
   {"mln_map_set_feature_state", "(JJJJJ)I",
    (void*)mln_map_set_feature_state_jni},
   {"mln_map_set_frame_pacing", "(JJJ)I", (void*)mln_map_set_frame_pacing_jni},
@@ -1802,8 +1894,12 @@ const JNINativeMethod mln_jni_critical_methods[] = {
    (void*)mln_map_set_style_source_options_jni},
   {"mln_map_set_target", "(JJJJ)I", (void*)mln_map_set_target_jni},
   {"mln_map_update_camera", "(JJJJ)I", (void*)mln_map_update_camera_jni},
+  {"mln_map_update_dynamic_images", "(JJJJJJ)I",
+   (void*)mln_map_update_dynamic_images_jni},
   {"mln_map_update_image_source", "(JJJJJ)I",
    (void*)mln_map_update_image_source_jni},
+  {"mln_map_update_style_image", "(JJJJJ)I",
+   (void*)mln_map_update_style_image_jni},
   {"mln_map_world_points_for_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_world_points_for_lat_lngs_critical},
   {"mln_network_get_state", "(JJ)I", (void*)mln_network_get_state_jni},
@@ -1912,6 +2008,10 @@ static mln_jni_upcall mln_jni_queueLockUnlock_upcall = {
 };
 static mln_jni_upcall mln_jni_wakeCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "wakeCallback", "(J)V", NULL
+};
+static mln_jni_upcall mln_jni_gpuImageReleaseCallback_upcall = {
+  "org/maplibre/nativeffi/internal/c/Upcalls", "gpuImageReleaseCallback",
+  "(J)V", NULL
 };
 static mln_jni_upcall mln_jni_cameraTransitionHandlerCallback_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls",
@@ -2042,6 +2142,11 @@ static void mln_jni_wakeCallback(void* userData) {
   mln_jni_upcall_void(&mln_jni_wakeCallback_upcall, arguments);
 }
 
+static void mln_jni_gpuImageReleaseCallback(void* userData) {
+  jvalue arguments[] = {{.j = MLN_JNI_ADDRESS(userData)}};
+  mln_jni_upcall_void(&mln_jni_gpuImageReleaseCallback_upcall, arguments);
+}
+
 static void mln_jni_cameraTransitionHandlerCallback(
   void* userData, const mln_camera_transition_end* end
 ) {
@@ -2067,6 +2172,7 @@ mln_jni_upcall* const mln_jni_upcalls[] = {
   &mln_jni_queueLockLock_upcall,
   &mln_jni_queueLockUnlock_upcall,
   &mln_jni_wakeCallback_upcall,
+  &mln_jni_gpuImageReleaseCallback_upcall,
   &mln_jni_cameraTransitionHandlerCallback_upcall,
 };
 
@@ -2084,6 +2190,7 @@ void* const mln_jni_upcall_stubs[] = {
   (void*)mln_jni_queueLockLock,
   (void*)mln_jni_queueLockUnlock,
   (void*)mln_jni_wakeCallback,
+  (void*)mln_jni_gpuImageReleaseCallback,
   (void*)mln_jni_cameraTransitionHandlerCallback,
 };
 const size_t mln_jni_upcall_count =

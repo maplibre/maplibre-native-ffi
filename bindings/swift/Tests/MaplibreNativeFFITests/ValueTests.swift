@@ -132,10 +132,11 @@ import Testing
       LatLng(latitude: 10, longitude: 20),
       LatLng(latitude: -12, longitude: -30),
     ]
-    let points = try map.pixelsForLatLngs(coordinates: coordinates)
-    #expect(try points ==
+    let projected = try map.pixelsForLatLngs(coordinates: coordinates)
+    #expect(try projected ==
       (coordinates
         .flatMap { try map.pixelsForLatLngs(coordinates: [$0]) }))
+    let points = projected.map(\.point)
     #expect(try map
       .latLngsForPixels(points: points, wrapped: true) == points
       .flatMap { try map.latLngsForPixels(points: [$0], wrapped: true) })

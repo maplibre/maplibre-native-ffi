@@ -3,6 +3,30 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage
+/// and row zero at the top, consumable on both Vulkan and OpenGL ES without
+/// requiring a shared `GpuDeviceHandle`.
+///
+/// See `mln_android_hardware_buffer_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct AndroidHardwareBufferImageFrame: Equatable, Hashable, Sendable {
+  /// The `AHardwareBuffer*`, retained by the library for the frame's life.
+  public var buffer: NativePointer
+  public init(buffer: NativePointer) {
+    self.buffer = buffer
+  }
+
+  init(raw: mln_android_hardware_buffer_image_frame) {
+    buffer = NativePointer(bitPattern: unsafeBitCast(raw.buffer, to: UInt.self))
+  }
+
+  func nativeValue() -> mln_android_hardware_buffer_image_frame {
+    var raw = mln_android_hardware_buffer_image_frame()
+    raw.buffer = buffer.unsafeMutableRawPointer
+    return raw
+  }
+}
+
 /// A tile's zoom level `z`, column `x`, and row `y`, with row 0 at the north.
 ///
 /// See `mln_canonical_tile_id` in the
@@ -28,6 +52,244 @@ public struct CanonicalTileId: Equatable, Hashable, Sendable {
     raw.z = z
     raw.x = x
     raw.y = y
+    return raw
+  }
+}
+
+/// A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on
+/// the map's device with row zero at the top.
+///
+/// See `mln_d3d12_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct D3d12ImageFrame: Equatable, Hashable, Sendable {
+  /// The `ID3D12Resource`.
+  public var resource: NativePointer
+  /// The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+  /// returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+  public var state: UInt32
+  public init(resource: NativePointer, state: UInt32) {
+    self.resource = resource
+    self.state = state
+  }
+
+  init(raw: mln_d3d12_image_frame) {
+    resource = NativePointer(bitPattern: unsafeBitCast(
+      raw.resource,
+      to: UInt.self
+    ))
+    state = raw.state
+  }
+
+  func nativeValue() -> mln_d3d12_image_frame {
+    var raw = mln_d3d12_image_frame()
+    raw.resource = resource.unsafeMutableRawPointer
+    raw.state = state
+    return raw
+  }
+}
+
+/// One target and source rectangle inside an `GpuImageFrame`.
+///
+/// See `mln_dynamic_image_region` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct DynamicImageRegion: Equatable, Hashable, Sendable {
+  public var kind: DynamicImageTargetKind
+  /// The style image ID or image source ID.
+  public var id: String
+  /// The rectangle's left edge, in pixels from the texture's left.
+  public var x: UInt32
+  /// The rectangle's top edge, in pixels from the texture's top row.
+  public var y: UInt32
+  public var width: UInt32
+  public var height: UInt32
+  public init(
+    kind: DynamicImageTargetKind,
+    id: String,
+    x: UInt32 = 0,
+    y: UInt32 = 0,
+    width: UInt32,
+    height: UInt32
+  ) {
+    self.kind = kind
+    self.id = id
+    self.x = x
+    self.y = y
+    self.width = width
+    self.height = height
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_dynamic_image_region {
+    var raw = mln_dynamic_image_region()
+    raw.kind = mln_dynamic_image_target_kind(rawValue: kind.rawValue)
+    raw.id = arena.view(id)
+    raw.x = x
+    raw.y = y
+    raw.width = width
+    raw.height = height
+    return raw
+  }
+}
+
+/// Whether a region of an `GpuImageFrame` updates a dynamic style image or an
+/// empty image source.
+///
+/// See `mln_dynamic_image_target_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct DynamicImageTargetKind: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  /// A dynamic style image registered with `MapHandle.setDynamicStyleImage()`.
+  public static let styleImage: DynamicImageTargetKind = .init(rawValue: 1)
+  /// An empty image source (one with no `url` or static image), updated in
+  /// place without reloading the source.
+  public static let imageSource: DynamicImageTargetKind = .init(rawValue: 2)
+  public var description: String {
+    switch rawValue {
+    case 1: return "styleImage"
+    case 2: return "imageSource"
+    default: return "DynamicImageTargetKind(\(rawValue))"
+    }
+  }
+}
+
+/// A GPU texture holding frames for one or more dynamic style images and/or
+/// image sources, for `MapHandle.updateDynamicImages()`.
+///
+/// See `mln_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct GpuImageFrame: Sendable {
+  public var data: GpuImageFrameData
+  /// Synchronization the renderer waits on before copying from the texture.
+  /// Zero (`GpuSyncKind.cpuComplete`) or `GpuSyncKind.queueOrder` needs no wait
+  /// object. Unlike `AcquiredFrameHandle.release()`, the library never consumes
+  /// `ready_sync` objects: it duplicates `GpuSyncKind.syncFd` descriptors
+  /// during this call, and the caller keeps any other wait object (such as
+  /// `GpuSyncKind.openGlFence` or timeline semaphore) alive until `on_release`
+  /// runs.
+  public var readySync: GpuSync
+  /// Optional callback invoked once no renderer can read any of the regions
+  /// again, including when frames are skipped, superseded, rejected
+  /// asynchronously, or cleared on style reload, target detach, or device loss.
+  public var onRelease: GpuImageRelease
+  public init(
+    data: GpuImageFrameData,
+    readySync: GpuSync = .init(),
+    onRelease: GpuImageRelease = .init()
+  ) {
+    self.data = data
+    self.readySync = readySync
+    self.onRelease = onRelease
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_gpu_image_frame {
+    var raw = mln_gpu_image_frame()
+    raw.size = UInt32(MemoryLayout<mln_gpu_image_frame>.size)
+    switch data {
+    case let .texture(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_TEXTURE; raw
+      .data.texture = try item.nativeValue(arena: arena)
+    case let .metal(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_METAL; raw.data
+      .metal = item.nativeValue()
+    case let .vulkan(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_VULKAN; raw.data
+      .vulkan = try item.nativeValue(arena: arena)
+    case let .d3d12(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_D3D12; raw.data
+      .d3d12 = item.nativeValue()
+    case let .openGl(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL; raw
+      .data.open_gl = item.nativeValue()
+    case let .webGl(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_WEB_GL; raw.data
+      .web_gl = item.nativeValue()
+    case let .webGpu(item): raw.kind = MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU; raw
+      .data.web_gpu = try item.nativeValue(arena: arena)
+    case let .androidHardwareBuffer(item): raw
+      .kind = MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER; raw.data
+      .android_hardware_buffer = item.nativeValue()
+    case let .ioSurface(item): raw
+      .kind = MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE; raw.data.io_surface = item
+      .nativeValue()
+    }
+    raw.ready_sync = readySync.nativeValue()
+    raw.on_release = try onRelease.nativeValue(arena: arena)
+    return raw
+  }
+}
+
+/// The texture of each kind that `MapHandle.updateDynamicImages()` accepts.
+///
+/// See `mln_gpu_image_frame_data` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public enum GpuImageFrameData: Equatable, Hashable, Sendable {
+  case texture(GpuTextureImageFrame)
+  case metal(MetalImageFrame)
+  case vulkan(VulkanImageFrame)
+  case d3d12(D3d12ImageFrame)
+  case openGl(OpenGlImageFrame)
+  case webGl(WebGlImageFrame)
+  case webGpu(WebGpuImageFrame)
+  case androidHardwareBuffer(AndroidHardwareBufferImageFrame)
+  case ioSurface(IoSurfaceImageFrame)
+}
+
+/// Optional callback registration invoked when a published GPU texture is free.
+///
+/// Without a `queue`, runs on a library or GPU completion thread, or on your
+/// own thread during teardown. Return quickly and don't block.
+///
+/// See `mln_gpu_image_release` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct GpuImageRelease: Sendable {
+  /// Null when the host does not need a CPU release callback.
+  public var callback: GpuImageReleaseCallback?
+  public init(callback: GpuImageReleaseCallback? = nil) {
+    self.callback = callback
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_gpu_image_release {
+    var raw = mln_gpu_image_release()
+    raw.callback = callback == nil ? nil : invokeGpuImageReleaseCallback
+    if callback != nil {
+      raw.user_data = arena.callback(self)
+      raw.release_user_data = releaseGeneratedCallback
+    }
+    return raw
+  }
+}
+
+private func invokeGpuImageReleaseCallback(user_data: UnsafeMutableRawPointer?) {
+  guard let user_data else { return }
+  let box = Unmanaged<GeneratedCallbackBox<GpuImageRelease>>
+    .fromOpaque(user_data).takeUnretainedValue()
+  box.value.callback?()
+}
+
+/// Notifies the host that no renderer can read a published GPU texture again,
+/// so the host may write to, recycle, or destroy it.
+///
+/// Without a `queue`, runs on a library or GPU completion thread, or on your
+/// own thread during teardown. Return quickly and don't block.
+///
+/// See `mln_gpu_image_release_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public typealias GpuImageReleaseCallback = @Sendable () -> Void
+
+/// An engine-allocated `GpuTextureHandle` published as a dynamic frame.
+///
+/// See `mln_gpu_texture_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct GpuTextureImageFrame: Equatable, Hashable, Sendable {
+  public var texture: GpuTextureHandle
+  public init(texture: GpuTextureHandle) {
+    self.texture = texture
+  }
+
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_gpu_texture_image_frame
+  {
+    var raw = mln_gpu_texture_image_frame()
+    raw.texture = arena.use(texture.handle)
     return raw
   }
 }
@@ -138,6 +400,87 @@ public struct ImageStretch: Equatable, Hashable, Sendable {
   }
 }
 
+/// A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the
+/// top, imported onto the map's Metal device on copy.
+///
+/// See `mln_io_surface_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct IoSurfaceImageFrame: Equatable, Hashable, Sendable {
+  /// The `IOSurfaceRef`, retained by the library for the frame's life.
+  public var surface: NativePointer
+  public init(surface: NativePointer) {
+    self.surface = surface
+  }
+
+  init(raw: mln_io_surface_image_frame) {
+    surface = NativePointer(bitPattern: unsafeBitCast(
+      raw.surface,
+      to: UInt.self
+    ))
+  }
+
+  func nativeValue() -> mln_io_surface_image_frame {
+    var raw = mln_io_surface_image_frame()
+    raw.surface = surface.unsafeMutableRawPointer
+    return raw
+  }
+}
+
+/// A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+///
+/// See `mln_metal_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct MetalImageFrame: Equatable, Hashable, Sendable {
+  /// A copyable, single-sample 2D RGBA8Unorm `MTLTexture`.
+  public var texture: NativePointer
+  public init(texture: NativePointer) {
+    self.texture = texture
+  }
+
+  init(raw: mln_metal_image_frame) {
+    texture = NativePointer(bitPattern: unsafeBitCast(
+      raw.texture,
+      to: UInt.self
+    ))
+  }
+
+  func nativeValue() -> mln_metal_image_frame {
+    var raw = mln_metal_image_frame()
+    raw.texture = texture.unsafeMutableRawPointer
+    return raw
+  }
+}
+
+/// A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the
+/// map's OpenGL share group, with row zero at the top.
+///
+/// See `mln_open_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct OpenGlImageFrame: Equatable, Hashable, Sendable {
+  public var texture: UInt32
+  public var width: UInt32
+  public var height: UInt32
+  public init(texture: UInt32, width: UInt32, height: UInt32) {
+    self.texture = texture
+    self.width = width
+    self.height = height
+  }
+
+  init(raw: mln_open_gl_image_frame) {
+    texture = raw.texture
+    width = raw.width
+    height = raw.height
+  }
+
+  func nativeValue() -> mln_open_gl_image_frame {
+    var raw = mln_open_gl_image_frame()
+    raw.texture = texture
+    raw.width = width
+    raw.height = height
+    return raw
+  }
+}
+
 /// An image of 8-bit RGBA pixels whose colors are multiplied by their alpha.
 ///
 /// See `mln_premultiplied_rgba8_image` in the
@@ -179,7 +522,7 @@ public struct StyleImageInfo: Equatable, Hashable, Sendable {
   public var width: UInt32
   public var height: UInt32
   /// The premultiplied RGBA pixels, in rows of `width` \* 4 bytes, from the top
-  /// row down.
+  /// row down. Empty when `dynamic` is true.
   public var pixels: Data
   public var stretchX: [ImageStretch]
   public var stretchY: [ImageStretch]
@@ -189,6 +532,8 @@ public struct StyleImageInfo: Equatable, Hashable, Sendable {
   public var pixelRatio: Float
   public var sdf: Bool
   public var keepUnused: Bool
+  /// Whether frames are published independently of style updates.
+  public var dynamic: Bool
   public init(
     width: UInt32 = 0,
     height: UInt32 = 0,
@@ -200,7 +545,8 @@ public struct StyleImageInfo: Equatable, Hashable, Sendable {
     textFitHeight: StyleImageTextFit? = nil,
     pixelRatio: Float = 0,
     sdf: Bool = false,
-    keepUnused: Bool = false
+    keepUnused: Bool = false,
+    dynamic: Bool = false
   ) {
     self.width = width
     self.height = height
@@ -213,6 +559,7 @@ public struct StyleImageInfo: Equatable, Hashable, Sendable {
     self.pixelRatio = pixelRatio
     self.sdf = sdf
     self.keepUnused = keepUnused
+    self.dynamic = dynamic
   }
 
   init(
@@ -246,6 +593,7 @@ public struct StyleImageInfo: Equatable, Hashable, Sendable {
     pixelRatio = raw.pixel_ratio
     sdf = raw.sdf
     keepUnused = raw.keep_unused
+    dynamic = raw.dynamic
   }
 }
 
@@ -472,6 +820,100 @@ public struct StyleSourceOptions: Equatable, Hashable, Sendable {
       raw.fields |= MLN_STYLE_SOURCE_OPTION_SYNCHRONOUS_TILING.rawValue; raw
         .synchronous_tiling = item
     }
+    return raw
+  }
+}
+
+/// A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
+/// with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+///
+/// See `mln_vulkan_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct VulkanImageFrame: Equatable, Hashable, Sendable {
+  /// The Vulkan `GpuDeviceHandle` that owns `image`.
+  public var device: GpuDeviceHandle
+  /// The `VkImage`.
+  public var image: UInt64
+  public var width: UInt32
+  public var height: UInt32
+  /// The `VkImageLayout` that `image` is in on entry and returns to after copy.
+  /// Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+  public var layout: UInt32
+  public init(
+    device: GpuDeviceHandle,
+    image: UInt64,
+    width: UInt32,
+    height: UInt32,
+    layout: UInt32
+  ) {
+    self.device = device
+    self.image = image
+    self.width = width
+    self.height = height
+    self.layout = layout
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_vulkan_image_frame {
+    var raw = mln_vulkan_image_frame()
+    raw.device = arena.use(device.handle)
+    raw.image = image
+    raw.width = width
+    raw.height = height
+    raw.layout = layout
+    return raw
+  }
+}
+
+/// A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+/// map's shared WebGL2 context, with row zero at the top.
+///
+/// See `mln_web_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct WebGlImageFrame: Equatable, Hashable, Sendable {
+  /// The `WebGLTexture`.
+  public var texture: UInt32
+  public var width: UInt32
+  public var height: UInt32
+  public init(texture: UInt32, width: UInt32, height: UInt32) {
+    self.texture = texture
+    self.width = width
+    self.height = height
+  }
+
+  init(raw: mln_web_gl_image_frame) {
+    texture = raw.texture
+    width = raw.width
+    height = raw.height
+  }
+
+  func nativeValue() -> mln_web_gl_image_frame {
+    var raw = mln_web_gl_image_frame()
+    raw.texture = texture
+    raw.width = width
+    raw.height = height
+    return raw
+  }
+}
+
+/// A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture`
+/// with `COPY_SRC` usage on `device`.
+///
+/// See `mln_web_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct WebGpuImageFrame: Equatable, Hashable, Sendable {
+  /// The WebGPU `GpuDeviceHandle` that owns `texture`.
+  public var device: GpuDeviceHandle
+  /// The `GPUTexture`.
+  public var texture: UInt32
+  public init(device: GpuDeviceHandle, texture: UInt32) {
+    self.device = device
+    self.texture = texture
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_web_gpu_image_frame {
+    var raw = mln_web_gpu_image_frame()
+    raw.device = arena.use(device.handle)
+    raw.texture = texture
     return raw
   }
 }
