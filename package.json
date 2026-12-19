@@ -4,5 +4,5 @@
   "devDependencies": {
     "vite-plus": "^1.9.0"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.30.1"
 }

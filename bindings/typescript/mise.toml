@@ -2,7 +2,7 @@
 # Node, Bun, and Deno run the same addon and the same suite. Bun and Deno are
 # declared here because only this binding uses them.
 "core:bun" = "1.4.5"
-"core:deno" = "2.9.8"
+"core:deno" = "2.9.9"
 
 [tasks.api]
 description = "Generate the TypeScript API reference HTML with TypeDoc."

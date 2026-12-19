@@ -119,10 +119,7 @@ public struct D3d12CompositionKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// An `IDCompositionVisual`, whose content the session sets to its swap
   /// chain.
   public static let visual: D3d12CompositionKind = .init(rawValue: 1)
@@ -192,10 +189,7 @@ public struct DepthStencilFormatFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// 24-bit normalized depth and 8-bit stencil: VK_FORMAT_D24_UNORM_S8_UINT,
   /// MTLPixelFormatDepth24Unorm_Stencil8, GL_DEPTH24_STENCIL8, or
   /// WGPUTextureFormat_Depth24PlusStencil8 (`depth24plus-stencil8`).
@@ -377,10 +371,7 @@ public struct FrameDemandFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Draws a frame even when nothing changed since the last one. It can't be
   /// combined with `FrameDemandFlag.waitForUpdate`.
   public static let force: FrameDemandFlag = .init(rawValue: 1)
@@ -446,10 +437,7 @@ public struct GpuExportKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The texture isn't shared.
   public static let none: GpuExportKind = .init(rawValue: 0)
   /// An `IOSurfaceRef`.
@@ -484,10 +472,7 @@ public struct GpuExportKindFlag: OptionSet, NativeOpenValue, Equatable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let ioSurface: GpuExportKindFlag = .init(rawValue: 1)
   public static let dmaBuf: GpuExportKindFlag = .init(rawValue: 2)
   public static let androidHardwareBuffer: GpuExportKindFlag =
@@ -545,10 +530,7 @@ public struct GpuSyncKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The work has already finished, so there is nothing to wait for.
   public static let cpuComplete: GpuSyncKind = .init(rawValue: 0)
   /// `handle` is a `GLsync` in the session's share group.
@@ -589,10 +571,7 @@ public struct GpuSyncKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let cpuComplete: GpuSyncKindFlag = .init(rawValue: 1)
   public static let openGlFence: GpuSyncKindFlag = .init(rawValue: 2)
   public static let queueOrder: GpuSyncKindFlag = .init(rawValue: 4)
@@ -808,10 +787,7 @@ public struct OpenGlClientApi: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let unspecified: OpenGlClientApi = .init(rawValue: 0)
   public static let gl: OpenGlClientApi = .init(rawValue: 1)
   public static let gles: OpenGlClientApi = .init(rawValue: 2)
@@ -926,10 +902,7 @@ public struct RenderAbandonDisposition: RawRepresentable,
   CustomStringConvertible, NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let clean: RenderAbandonDisposition = .init(rawValue: 0)
   /// It kept some objects that it couldn't destroy safely. They stay allocated
   /// until the process exits.
@@ -1102,10 +1075,7 @@ public struct RenderCapabilityFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// `MapHandle.acquireFrame()` can take the frames it renders.
   public static let frameAcquisition: RenderCapabilityFlag = .init(rawValue: 1)
   /// `MapHandle.readTexture()` can copy its texture to memory.
@@ -1122,10 +1092,7 @@ public struct RenderDriverKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// A library thread.
   public static let coreWorker: RenderDriverKind = .init(rawValue: 1)
   /// Your thread, when it calls `MapHandle.serviceDriverWork()`.
@@ -1208,10 +1175,7 @@ public struct RenderResult: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let rendered: RenderResult = .init(rawValue: 0)
   /// The map had nothing new to draw.
   public static let noUpdate: RenderResult = .init(rawValue: 1)
@@ -1295,10 +1259,7 @@ public struct RenderState: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let attaching: RenderState = .init(rawValue: 1)
   public static let attached: RenderState = .init(rawValue: 2)
   public static let detaching: RenderState = .init(rawValue: 3)
@@ -1417,10 +1378,7 @@ public struct RenderTargetKindFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let offscreen: RenderTargetKindFlag = .init(rawValue: 1)
   public static let metalLayer: RenderTargetKindFlag = .init(rawValue: 2)
   public static let win32Window: RenderTargetKindFlag = .init(rawValue: 4)
@@ -1564,10 +1522,7 @@ public struct VulkanImageOwner: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The image stays with the queue family of the device's queue.
   public static let graphicsQueue: VulkanImageOwner = .init(rawValue: 0)
   /// Each frame releases the image to VK_QUEUE_FAMILY_EXTERNAL.

@@ -114,10 +114,7 @@ public struct AcquiredFrameTextureKind: RawRepresentable,
   CustomStringConvertible, NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let metal: AcquiredFrameTextureKind = .init(rawValue: 1)
   public static let vulkan: AcquiredFrameTextureKind = .init(rawValue: 2)
   public static let openGl: AcquiredFrameTextureKind = .init(rawValue: 3)
@@ -510,10 +507,7 @@ public struct GpuTextureKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let metal: GpuTextureKind = .init(rawValue: 1)
   public static let vulkan: GpuTextureKind = .init(rawValue: 2)
   public static let d3d12: GpuTextureKind = .init(rawValue: 3)

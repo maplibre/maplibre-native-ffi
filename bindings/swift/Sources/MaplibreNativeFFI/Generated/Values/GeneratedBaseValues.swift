@@ -35,10 +35,7 @@ public struct OpenGlContextProviderFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let wgl: OpenGlContextProviderFlag = .init(rawValue: 1)
   public static let egl: OpenGlContextProviderFlag = .init(rawValue: 2)
   public static let webGl: OpenGlContextProviderFlag = .init(rawValue: 4)
@@ -52,10 +49,7 @@ public struct RenderBackend: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let metal: RenderBackend = .init(rawValue: 1)
   public static let vulkan: RenderBackend = .init(rawValue: 2)
   public static let openGl: RenderBackend = .init(rawValue: 3)
@@ -86,10 +80,7 @@ public struct RenderBackendFlag: OptionSet, NativeOpenValue, Equatable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let metal: RenderBackendFlag = .init(rawValue: 1)
   public static let vulkan: RenderBackendFlag = .init(rawValue: 2)
   public static let openGl: RenderBackendFlag = .init(rawValue: 4)
@@ -106,10 +97,7 @@ public struct Status: RawRepresentable, CustomStringConvertible,
   Equatable, Hashable, Sendable
 {
   public let rawValue: Int32
-  public init(rawValue: Int32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: Int32) { self.rawValue = rawValue }
   public static let ok: Status = .init(rawValue: 0)
   /// An argument is invalid, such as malformed JSON or a value out of range.
   public static let invalidArgument: Status = .init(rawValue: -1)
