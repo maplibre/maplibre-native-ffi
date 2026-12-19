@@ -129,6 +129,14 @@ sccache = "0.20.1"
 # any architecture. See cmake/toolchains/zig.cmake.
 "core:rust" = { version = "1.100.1", profile = "minimal", components = "rustfmt,clippy,llvm-tools", targets = "x86_64-apple-darwin,aarch64-apple-tvos,aarch64-apple-tvos-sim,aarch64-apple-visionos,aarch64-apple-visionos-sim,aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-ios-macabi,armv7-linux-androideabi,aarch64-linux-android,i686-linux-android,x86_64-linux-android,aarch64-unknown-linux-musl,x86_64-unknown-linux-musl,riscv64gc-unknown-linux-gnu,riscv64gc-unknown-linux-musl,loongarch64-unknown-linux-gnu,loongarch64-unknown-linux-musl,x86_64-unknown-freebsd,aarch64-unknown-linux-ohos,x86_64-unknown-linux-ohos,x86_64-pc-windows-msvc,x86_64-pc-windows-gnu,aarch64-pc-windows-msvc,aarch64-pc-windows-gnullvm,wasm32-unknown-unknown" }
 
+# Precompiled Vulkan SPIR-V packs (`glslc`, `spirv-opt`, `spirv-val`) for
+# mln-rs's shader compiler (`mln_ffi_add_spirv_packs` in cmake/mln_ffi_mln_rs.cmake).
+# Pinned here on Linux and macOS so every host gets a `spirv-opt` that supports
+# `--canonicalize-ids` (older distro packages such as Ubuntu 24.04's
+# `apt:spirv-tools` do not). Windows uses the Vulkan SDK's tools.
+"conda:shaderc" = { version = "2026.5", os = ["linux", "macos"] }
+"conda:spirv-tools" = { version = "2026.5", os = ["linux", "macos"] }
+
 # The native CMake build compiles the Linux and FreeBSD targets with `zig cc`,
 # so Zig joins the native toolchain there. See cmake/toolchains/zig.cmake. The
 # Zig binding and the docs use this same install.

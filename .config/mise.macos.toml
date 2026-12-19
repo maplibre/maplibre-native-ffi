@@ -4,8 +4,6 @@ host_native_preset = "macos-arm64"
 # GLib, gobject-introspection, Vala, and GJS build and test the GObject library.
 # The Vulkan loader and MoltenVK stand in for a host's in the Vulkan suites,
 # which tools/env/test-backend.sh points at them; the package carries neither.
-# shaderc (glslc) and spirv-tools (spirv-opt, spirv-val) compile mln-rs's
-# Vulkan SPIR-V packs.
 [bootstrap.packages]
 "brew:docker-buildx" = "latest"
 "brew:gjs" = "latest"
@@ -15,7 +13,5 @@ host_native_preset = "macos-arm64"
 "brew:molten-vk" = "latest"
 "brew:pkgconf" = "latest"
 "brew:qemu" = "latest"
-"brew:shaderc" = "latest"
-"brew:spirv-tools" = "latest"
 "brew:vala" = "latest"
 "brew:vulkan-loader" = "latest"
