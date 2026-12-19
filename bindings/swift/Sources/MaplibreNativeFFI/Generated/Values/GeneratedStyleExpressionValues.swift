@@ -260,10 +260,7 @@ public struct StyleExpressionTypeKind: RawRepresentable,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Any type.
   public static let value: StyleExpressionTypeKind = .init(rawValue: 0)
   public static let number: StyleExpressionTypeKind = .init(rawValue: 1)

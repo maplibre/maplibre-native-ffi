@@ -15,10 +15,7 @@ public struct CacheDatabaseOperation: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Deletes the ambient cache's resources and frees the space they used.
   /// Offline regions keep their resources.
   public static let clear: CacheDatabaseOperation = .init(rawValue: 1)
@@ -52,10 +49,7 @@ public struct CameraAxis: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let zoom: CameraAxis = .init(rawValue: 0)
   public static let bearing: CameraAxis = .init(rawValue: 1)
   public static let pitch: CameraAxis = .init(rawValue: 2)
@@ -77,10 +71,7 @@ public struct CameraChangeMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let immediate: CameraChangeMode = .init(rawValue: 0)
   public static let animated: CameraChangeMode = .init(rawValue: 1)
   public var description: String {
@@ -105,10 +96,7 @@ public struct CameraChangePartFlag: OptionSet, NativeOpenValue, Equatable,
   Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The center moves with the map's content, as a drag moves it.
   public static let pan: CameraChangePartFlag = .init(rawValue: 1)
   public static let zoom: CameraChangePartFlag = .init(rawValue: 2)
@@ -124,10 +112,7 @@ public struct CameraChangeSource: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// A camera command outside a gesture, or the map itself, as when a resize
   /// keeps the camera within its bounds.
   public static let command: CameraChangeSource = .init(rawValue: 0)
@@ -153,10 +138,7 @@ public struct CameraNotchSource: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Active gesture input, including a wheel or key step.
   public static let active: CameraNotchSource = .init(rawValue: 0)
   /// A glide, spring or snap after release.
@@ -198,10 +180,7 @@ public struct MapLoadError: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let unknown: MapLoadError = .init(rawValue: 0)
   /// The style document isn't a valid style.
   public static let styleParse: MapLoadError = .init(rawValue: 1)
@@ -225,10 +204,7 @@ public struct NetworkMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Follows operating-system network reachability while a runtime is alive,
   /// assuming online when the platform cannot report it.
   public static let automatic: NetworkMode = .init(rawValue: 1)
@@ -278,10 +254,7 @@ public struct NetworkStatus: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let online: NetworkStatus = .init(rawValue: 1)
   public static let offline: NetworkStatus = .init(rawValue: 2)
   public var description: String {
@@ -301,10 +274,7 @@ public struct OfflineRegionDownloadState: RawRepresentable,
   CustomStringConvertible, NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let inactive: OfflineRegionDownloadState = .init(rawValue: 0)
   public static let active: OfflineRegionDownloadState = .init(rawValue: 1)
   public var description: String {
@@ -381,10 +351,7 @@ public struct RenderMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let partial: RenderMode = .init(rawValue: 0)
   public static let full: RenderMode = .init(rawValue: 1)
   public var description: String {
@@ -442,10 +409,7 @@ public struct ResourceErrorReason: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// A reason that no other value names.
   public static let other: ResourceErrorReason = .init(rawValue: 0)
   public static let notFound: ResourceErrorReason = .init(rawValue: 1)
@@ -474,10 +438,7 @@ public struct ResourceKind: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let unknown: ResourceKind = .init(rawValue: 0)
   public static let style: ResourceKind = .init(rawValue: 1)
   public static let source: ResourceKind = .init(rawValue: 2)
@@ -512,10 +473,7 @@ public struct ResourceKindFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let unknown: ResourceKindFlag = .init(rawValue: 1)
   public static let style: ResourceKindFlag = .init(rawValue: 2)
   public static let source: ResourceKindFlag = .init(rawValue: 4)
@@ -536,10 +494,7 @@ public struct ResourceLoadingMethod: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The cache or the network.
   public static let all: ResourceLoadingMethod = .init(rawValue: 0)
   public static let cacheOnly: ResourceLoadingMethod = .init(rawValue: 1)
@@ -562,10 +517,7 @@ public struct ResourcePriority: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let regular: ResourcePriority = .init(rawValue: 0)
   public static let low: ResourcePriority = .init(rawValue: 1)
   public var description: String {
@@ -868,10 +820,7 @@ public struct ResourceResponseStatus: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let ok: ResourceResponseStatus = .init(rawValue: 0)
   public static let error: ResourceResponseStatus = .init(rawValue: 1)
   /// The resource exists and is empty.
@@ -928,10 +877,7 @@ public struct ResourceStoragePolicy: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let permanent: ResourceStoragePolicy = .init(rawValue: 0)
   public static let volatile: ResourceStoragePolicy = .init(rawValue: 1)
   public var description: String {
@@ -1092,10 +1038,7 @@ public struct ResourceUsage: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let online: ResourceUsage = .init(rawValue: 0)
   public static let offline: ResourceUsage = .init(rawValue: 1)
   public var description: String {
@@ -1331,10 +1274,7 @@ public struct RuntimeEventFlag: OptionSet, NativeOpenValue, Equatable, Hashable,
   Sendable
 {
   public let rawValue: UInt64
-  public init(rawValue: UInt64) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt64) { self.rawValue = rawValue }
   public static let none: RuntimeEventFlag = []
   public static let mapCameraWillChange: RuntimeEventFlag = .init(rawValue: 2)
   public static let mapCameraIsChanging: RuntimeEventFlag = .init(rawValue: 4)
@@ -1600,10 +1540,7 @@ public struct RuntimeEventSourceType: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let runtime: RuntimeEventSourceType = .init(rawValue: 0)
   public static let map: RuntimeEventSourceType = .init(rawValue: 1)
   public var description: String {
@@ -1704,10 +1641,7 @@ public struct RuntimeEventType: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let mapCameraWillChange: RuntimeEventType = .init(rawValue: 1)
   public static let mapCameraIsChanging: RuntimeEventType = .init(rawValue: 2)
   public static let mapCameraDidChange: RuntimeEventType = .init(rawValue: 3)
@@ -1874,10 +1808,7 @@ public struct TileOperation: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let requestedFromCache: TileOperation = .init(rawValue: 0)
   public static let requestedFromNetwork: TileOperation = .init(rawValue: 1)
   public static let loadFromNetwork: TileOperation = .init(rawValue: 2)

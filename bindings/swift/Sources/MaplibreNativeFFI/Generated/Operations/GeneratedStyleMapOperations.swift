@@ -96,10 +96,7 @@ public extension MapHandle {
     try await nativeStart(convert: { result in
       if result.pointee
         .value_count ==
-        0
-      {
-        return nil
-      }; return try StyleImageInfo(raw: NativeCompletion.value(
+        0 { return nil }; return try StyleImageInfo(raw: NativeCompletion.value(
         result,
         as: mln_style_image_info.self
       ))
@@ -121,11 +118,8 @@ public extension MapHandle {
   func getStyleLayerJson(_ bindingArg0: String) async throws -> String? {
     try await nativeStart(convert: { result in
       if result.pointee
-        .value_count == 0
-      {
-        return nil
-      }; return try NativeCompletion
-        .string(result)
+        .value_count == 0 { return nil }; return try NativeCompletion
+              .string(result)
     }) { raw, arena, completion, diagnostic in mln_map_get_style_layer_json(
       raw,
       arena.view(bindingArg0),
@@ -153,11 +147,8 @@ public extension MapHandle {
   ) async throws -> String? {
     try await nativeStart(convert: { result in
       if result.pointee
-        .value_count == 0
-      {
-        return nil
-      }; return try NativeCompletion
-        .string(result)
+        .value_count == 0 { return nil }; return try NativeCompletion
+              .string(result)
     }) { raw, arena, completion, diagnostic in
       mln_map_get_style_layer_property(
         raw,
@@ -189,11 +180,8 @@ public extension MapHandle {
   func getStyleRootProperty(_ bindingArg0: String) async throws -> String? {
     try await nativeStart(convert: { result in
       if result.pointee
-        .value_count == 0
-      {
-        return nil
-      }; return try NativeCompletion
-        .string(result)
+        .value_count == 0 { return nil }; return try NativeCompletion
+              .string(result)
     }) { raw, arena, completion, diagnostic in
       mln_map_get_style_root_property(
         raw,
@@ -226,11 +214,8 @@ public extension MapHandle {
   func getStyleSourceJson(_ bindingArg0: String) async throws -> String? {
     try await nativeStart(convert: { result in
       if result.pointee
-        .value_count == 0
-      {
-        return nil
-      }; return try NativeCompletion
-        .string(result)
+        .value_count == 0 { return nil }; return try NativeCompletion
+              .string(result)
     }) { raw, arena, completion, diagnostic in mln_map_get_style_source_json(
       raw,
       arena.view(bindingArg0),
