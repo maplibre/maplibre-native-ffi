@@ -3,7 +3,7 @@
 # repository tasks.
 
 monorepo_root = true
-min_version = "2026.12.3"
+min_version = "2026.12.12"
 
 [settings]
 lockfile = true
@@ -66,8 +66,8 @@ android_ndk_version = "30.0.16248370"
 # devices-cli installs one architecture of this image on demand. The AOSP image
 # carries no Google APIs and is the smallest image with a full graphics stack.
 android_system_image_api = "36"
-dart_version = "3.14.2"
-dotnet_version = "10.0.404"
+dart_version = "3.14.4"
+dotnet_version = "10.0.405"
 # DXC, whose dxcompiler.dll each Windows package carries beside the library
 # (cmake/platform/windows.cmake): the release that mln-rs tests D3D12 with.
 # mise.windows.toml installs it on a Windows host, and mise.msvc.toml for a
@@ -75,19 +75,19 @@ dotnet_version = "10.0.404"
 dxc_version = "1.9.2609"
 dxc_archive = "dxc_2026_09_29.zip"
 dxc_checksum = "sha256:ad31b1fc8443175d204f77a611fdb3ef2ec42759bdc2f1167368de24a4a7e7f1"
-go_version = "1.27.4"
+go_version = "1.27.5"
 java_version = "zulu-25.38.201.0"
 ohos_sdk_version = "7.0"
-python_version = "3.15.2"
+python_version = "3.15.3"
 swift_version = "6.4.2"
-wrangler_version = "4.171.0"
+wrangler_version = "4.176.0"
 
 [tools]
 # hk.pkl beside this config pins hk's Pkl package and executable together.
 "aqua:jdx/hk" = "{{ read_file(path='hk.pkl') | split(pat='/hk@') | nth(n=1) | split(pat='#') | first }}" # Linter orchestration
-"aqua:dprint/dprint" = "0.66.1" # Formatter orchestration
+"aqua:dprint/dprint" = "0.67.1" # Formatter orchestration
 "github:sargunv/jvl" = "2026.05.03" # JSON validator
-"aqua:jdx/jactionlint" = "2.7.0" # GH Actions linter
+"aqua:jdx/jactionlint" = "2.7.2" # GH Actions linter
 "aqua:koalaman/shellcheck" = "0.12.0" # Shell script linter (used by jactionlint)
 "aqua:jqlang/jq" = "1.8.2" # Reads JSON in shell tasks, such as artifact descriptors
 "aqua:Kitware/CMake" = "4.5.1"
@@ -97,30 +97,30 @@ ninja = "1.13.2"
 # Go, which the Go binding uses too. devices-cli runs on Linux and
 # macOS only.
 "core:go" = "{{vars.go_version}}"
-"go:github.com/sargunv/devices-cli" = { version = "v0.0.0-20261124175957-b99ab1cc3bc6", os = [
+"go:github.com/sargunv/devices-cli" = { version = "v0.0.0-20261214211339-b6c17de10ea7", os = [
   "linux",
   "macos",
 ] }
 sccache = "0.20.1"
 # The FreeBSD suites run in a FreeBSD virtual machine that this QEMU launcher
 # boots on a Linux host. See tools/devices/freebsd-host.
-"http:anyvm" = { version = "0.7.8", url = "https://github.com/anyvm-org/anyvm/releases/download/v{{ version }}/anyvm.py", checksum = "sha256:a6160c81469c5bbc97c76f2ddbc60b1b82757636cd1f637e64e3610e051d6899", os = [
+"http:anyvm" = { version = "0.7.9", url = "https://github.com/anyvm-org/anyvm/releases/download/v{{ version }}/anyvm.py", checksum = "sha256:19568a5cb63f1231e37b15c565712d12980910d8e8174424c69bc5a2b00d2c92", os = [
   "linux",
 ] }
 
-"core:node" = "26.14.0"
-"aqua:pnpm/pnpm" = "12.26.0"
+"core:node" = "26.15.1"
+"aqua:pnpm/pnpm" = "12.30.1"
 
 # dprint formats Dart with the SDK's `dart format`, and the Dart binding builds
 # and tests with this same install.
 "core:dart" = "{{vars.dart_version}}"
 
 "core:python" = "{{vars.python_version}}"
-"aqua:astral-sh/uv" = "0.13.13"
+"aqua:astral-sh/uv" = "0.13.17"
 
 # SwiftFormat is a standalone repository formatter and does not require the
 # Swift compiler.
-"github:nicklockwood/SwiftFormat" = { version = "0.64.7", no_app = true, rename_exe = "swiftformat" }
+"github:nicklockwood/SwiftFormat" = { version = "0.64.8", no_app = true, rename_exe = "swiftformat" }
 
 # The native build compiles mln-rs, which implements the C library, with Cargo
 # for each preset's Rust target, so Rust is part of the repository-wide native

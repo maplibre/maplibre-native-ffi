@@ -141,7 +141,12 @@ function cellLabel(
                 const target = [platform.label, row.arch, row.variant]
                   .filter(Boolean)
                   .join(" ");
-                const label = cellLabel(bindings[index].label, target, row.backends, status);
+                const label = cellLabel(
+                  bindings[index].label,
+                  target,
+                  row.backends,
+                  status,
+                );
                 return (
                   <td class={`col-${index}`}>
                     <span
@@ -175,130 +180,130 @@ function cellLabel(
 </div>
 
 <style>
-.support-matrix {
-  margin-block: 1.5rem;
-  font-size: var(--sl-text-sm);
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  color: var(--sl-color-gray-3);
-}
-.legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-.scroll {
-  overflow-x: auto;
-  margin-block: 0.75rem;
-}
-table {
-  border-collapse: collapse;
-}
-th {
-  font-weight: 600;
-  text-align: start;
-  white-space: nowrap;
-  padding: 1px 0.5rem 1px 0;
-  vertical-align: top;
-  line-height: 1.375rem;
-}
-th.secondary {
-  color: var(--sl-color-gray-3);
-  font-weight: 400;
-}
-/* Fits two backends on a line, and wraps a third. */
-th.backend {
-  white-space: normal;
-  min-width: 7rem;
-}
-.variant {
-  display: block;
-  color: var(--sl-color-gray-3);
-  font-size: var(--sl-text-xs);
-  font-weight: 400;
-  line-height: 1rem;
-}
-thead th {
-  vertical-align: bottom;
-  color: var(--sl-color-gray-3);
-  font-weight: 400;
-}
-th.binding {
-  padding: 0;
-  height: 6rem;
-  border-radius: 0.25rem 0.25rem 0 0;
-}
-th.binding a {
-  display: block;
-  margin-inline: auto;
-  padding-inline: 0.25rem;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  color: var(--sl-color-white);
-  font-weight: 600;
-  text-decoration: none;
-}
-tbody {
-  border-top: 1px solid var(--sl-color-hairline);
-}
-tbody > tr:first-child > * {
-  padding-top: 0.25rem;
-}
-tbody > tr:last-child > * {
-  padding-bottom: 0.25rem;
-}
-td {
-  /* Lets a cell's badge fill the row's height. */
-  height: 1px;
-  padding: 1px;
-}
-td > .cell {
-  display: flex;
-  height: 100%;
-  min-height: 1.25rem;
-}
-tr:hover > *,
-tbody:hover > tr > th.platform,
-tbody:has(th.platform:hover) > tr > * {
-  background: var(--sl-color-gray-6);
-}
-tbody:hover > tr > th.platform {
-  color: var(--sl-color-text-accent);
-}
-.cell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.25rem;
-  border: 1px solid transparent;
-  border-radius: 0.25rem;
-  font-size: var(--sl-text-xs);
-  font-weight: 700;
-  line-height: 1;
-}
-.tested {
-  background: var(--sl-color-green-low);
-  border-color: var(--sl-color-green);
-  color: var(--sl-color-green-high);
-}
-.build-only {
-  background: var(--sl-color-gray-6);
-  border-color: var(--sl-color-gray-5);
-  color: var(--sl-color-white);
-}
-.unsupported {
-  background: var(--sl-color-red-low);
-  border-color: var(--sl-color-red);
-  color: var(--sl-color-red-high);
-}
-.note {
-  color: var(--sl-color-gray-3);
-}
-.note a {
-  color: var(--sl-color-text-accent);
-}
+  .support-matrix {
+    margin-block: 1.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: var(--sl-color-gray-3);
+  }
+  .legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .scroll {
+    overflow-x: auto;
+    margin-block: 0.75rem;
+  }
+  table {
+    border-collapse: collapse;
+  }
+  th {
+    font-weight: 600;
+    text-align: start;
+    white-space: nowrap;
+    padding: 1px 0.5rem 1px 0;
+    vertical-align: top;
+    line-height: 1.375rem;
+  }
+  th.secondary {
+    color: var(--sl-color-gray-3);
+    font-weight: 400;
+  }
+  /* Fits two backends on a line, and wraps a third. */
+  th.backend {
+    white-space: normal;
+    min-width: 7rem;
+  }
+  .variant {
+    display: block;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    font-weight: 400;
+    line-height: 1rem;
+  }
+  thead th {
+    vertical-align: bottom;
+    color: var(--sl-color-gray-3);
+    font-weight: 400;
+  }
+  th.binding {
+    padding: 0;
+    height: 6rem;
+    border-radius: 0.25rem 0.25rem 0 0;
+  }
+  th.binding a {
+    display: block;
+    margin-inline: auto;
+    padding-inline: 0.25rem;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--sl-color-white);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  tbody {
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  tbody > tr:first-child > * {
+    padding-top: 0.25rem;
+  }
+  tbody > tr:last-child > * {
+    padding-bottom: 0.25rem;
+  }
+  td {
+    /* Lets a cell's badge fill the row's height. */
+    height: 1px;
+    padding: 1px;
+  }
+  td > .cell {
+    display: flex;
+    height: 100%;
+    min-height: 1.25rem;
+  }
+  tr:hover > *,
+  tbody:hover > tr > th.platform,
+  tbody:has(th.platform:hover) > tr > * {
+    background: var(--sl-color-gray-6);
+  }
+  tbody:hover > tr > th.platform {
+    color: var(--sl-color-text-accent);
+  }
+  .cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .tested {
+    background: var(--sl-color-green-low);
+    border-color: var(--sl-color-green);
+    color: var(--sl-color-green-high);
+  }
+  .build-only {
+    background: var(--sl-color-gray-6);
+    border-color: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+  }
+  .unsupported {
+    background: var(--sl-color-red-low);
+    border-color: var(--sl-color-red);
+    color: var(--sl-color-red-high);
+  }
+  .note {
+    color: var(--sl-color-gray-3);
+  }
+  .note a {
+    color: var(--sl-color-text-accent);
+  }
 </style>
