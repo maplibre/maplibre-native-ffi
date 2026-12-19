@@ -11361,7 +11361,34 @@ type GPUTextureInfoViewMetalVariant struct{ Value MetalGPUTextureView }
 
 func (GPUTextureInfoViewMetalVariant) isGPUTextureInfoView() {}
 
-type GPUTextureInfoViewVulkanVariant struct{ Value VulkanGPUTexture }
+type VulkanGPUTextureView struct {
+	value VulkanGPUTexture
+	scope *bindingScope
+}
+
+func (view VulkanGPUTextureView) Image() (uint64, error) {
+	return bindingCall(func() uint64 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Image
+	})
+}
+
+func (view VulkanGPUTextureView) ImageView() (uint64, error) {
+	return bindingCall(func() uint64 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.ImageView
+	})
+}
+
+func (view VulkanGPUTextureView) Format() uint32 { return view.value.Format }
+
+func (view VulkanGPUTextureView) InitialLayout() uint32 { return view.value.InitialLayout }
+
+type GPUTextureInfoViewVulkanVariant struct{ Value VulkanGPUTextureView }
 
 func (GPUTextureInfoViewVulkanVariant) isGPUTextureInfoView() {}
 
@@ -11387,7 +11414,21 @@ type GPUTextureInfoViewD3d12Variant struct{ Value D3d12GPUTextureView }
 
 func (GPUTextureInfoViewD3d12Variant) isGPUTextureInfoView() {}
 
-type GPUTextureInfoViewOpenGLVariant struct{ Value OpenGLGPUTexture }
+type OpenGLGPUTextureView struct {
+	value OpenGLGPUTexture
+	scope *bindingScope
+}
+
+func (view OpenGLGPUTextureView) Texture() (uint32, error) {
+	return bindingCall(func() uint32 {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		view.scope.check()
+		return view.value.Texture
+	})
+}
+
+type GPUTextureInfoViewOpenGLVariant struct{ Value OpenGLGPUTextureView }
 
 func (GPUTextureInfoViewOpenGLVariant) isGPUTextureInfoView() {}
 
@@ -11474,11 +11515,11 @@ func wrapGPUTextureInfoView(value GPUTextureInfo, scope *bindingScope) GPUTextur
 	case GPUTextureInfoMetalVariant:
 		return GPUTextureInfoViewMetalVariant{Value: MetalGPUTextureView{value: variant.Value, scope: scope}}
 	case GPUTextureInfoVulkanVariant:
-		return GPUTextureInfoViewVulkanVariant{Value: variant.Value}
+		return GPUTextureInfoViewVulkanVariant{Value: VulkanGPUTextureView{value: variant.Value, scope: scope}}
 	case GPUTextureInfoD3d12Variant:
 		return GPUTextureInfoViewD3d12Variant{Value: D3d12GPUTextureView{value: variant.Value, scope: scope}}
 	case GPUTextureInfoOpenGLVariant:
-		return GPUTextureInfoViewOpenGLVariant{Value: variant.Value}
+		return GPUTextureInfoViewOpenGLVariant{Value: OpenGLGPUTextureView{value: variant.Value, scope: scope}}
 	case GPUTextureInfoWebGLVariant:
 		return GPUTextureInfoViewWebGLVariant{Value: WebGLGPUTextureView{value: variant.Value, scope: scope}}
 	case GPUTextureInfoWebGPUVariant:

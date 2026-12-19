@@ -353,11 +353,11 @@ public final class VulkanGpuTextureView {
   }
 
   public var image: UInt64 {
-    snapshot.image
+    get throws { try scope.check(); return snapshot.image }
   }
 
   public var imageView: UInt64 {
-    snapshot.imageView
+    get throws { try scope.check(); return snapshot.imageView }
   }
 
   public var format: UInt32 {
@@ -397,7 +397,7 @@ public final class OpenGlGpuTextureView {
   }
 
   public var texture: UInt32 {
-    snapshot.texture
+    get throws { try scope.check(); return snapshot.texture }
   }
 }
 

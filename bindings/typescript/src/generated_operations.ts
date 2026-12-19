@@ -5233,7 +5233,7 @@ export class ScopedOpenGlGpuTexture {
   }
 
   get texture(): OpenGlGpuTexture["texture"] {
-    return this.#value.texture;
+    return this.#scope.active(this.#value).texture;
   }
 }
 
@@ -5295,11 +5295,11 @@ export class ScopedVulkanGpuTexture {
   }
 
   get image(): VulkanGpuTexture["image"] {
-    return this.#value.image;
+    return this.#scope.active(this.#value).image;
   }
 
   get imageView(): VulkanGpuTexture["imageView"] {
-    return this.#value.imageView;
+    return this.#scope.active(this.#value).imageView;
   }
 
   get format(): VulkanGpuTexture["format"] {

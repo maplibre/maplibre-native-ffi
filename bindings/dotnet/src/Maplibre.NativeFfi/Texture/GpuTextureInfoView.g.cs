@@ -12,11 +12,15 @@ public abstract class GpuTextureInfoView
             GpuTextureInfo.Metal variant => new Metal(
                 new MetalGpuTextureView(variant.Value, scope)
             ),
-            GpuTextureInfo.Vulkan variant => new Vulkan(variant.Value),
+            GpuTextureInfo.Vulkan variant => new Vulkan(
+                new VulkanGpuTextureView(variant.Value, scope)
+            ),
             GpuTextureInfo.D3d12 variant => new D3d12(
                 new D3d12GpuTextureView(variant.Value, scope)
             ),
-            GpuTextureInfo.OpenGl variant => new OpenGl(variant.Value),
+            GpuTextureInfo.OpenGl variant => new OpenGl(
+                new OpenGlGpuTextureView(variant.Value, scope)
+            ),
             GpuTextureInfo.WebGl variant => new WebGl(
                 new WebGlGpuTextureView(variant.Value, scope)
             ),
@@ -49,9 +53,9 @@ public abstract class GpuTextureInfoView
 
     public sealed class Vulkan : GpuTextureInfoView
     {
-        internal Vulkan(VulkanGpuTexture value) => Value = value;
+        internal Vulkan(VulkanGpuTextureView value) => Value = value;
 
-        public VulkanGpuTexture Value { get; }
+        public VulkanGpuTextureView Value { get; }
     }
 
     public sealed class D3d12 : GpuTextureInfoView
@@ -63,9 +67,9 @@ public abstract class GpuTextureInfoView
 
     public sealed class OpenGl : GpuTextureInfoView
     {
-        internal OpenGl(OpenGlGpuTexture value) => Value = value;
+        internal OpenGl(OpenGlGpuTextureView value) => Value = value;
 
-        public OpenGlGpuTexture Value { get; }
+        public OpenGlGpuTextureView Value { get; }
     }
 
     public sealed class WebGl : GpuTextureInfoView

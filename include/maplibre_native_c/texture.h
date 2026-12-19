@@ -527,8 +527,8 @@ typedef struct mln_metal_gpu_texture {
 
 /** A Vulkan `VkImage` backing an mln_gpu_texture. */
 typedef struct mln_vulkan_gpu_texture {
-  mln_vulkan_non_dispatchable_handle image;
-  mln_vulkan_non_dispatchable_handle image_view;
+  mln_vulkan_non_dispatchable_handle image MLN_BINDING("lifetime=owner");
+  mln_vulkan_non_dispatchable_handle image_view MLN_BINDING("lifetime=owner");
   /** The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`). */
   uint32_t format;
   /** The image's layout immediately after creation
@@ -549,7 +549,7 @@ typedef struct mln_d3d12_gpu_texture {
 
 /** An OpenGL `GL_TEXTURE_2D` name backing an mln_gpu_texture. */
 typedef struct mln_open_gl_gpu_texture {
-  uint32_t texture MLN_BINDING("native_object=true");
+  uint32_t texture MLN_BINDING("lifetime=owner;native_object=true");
 } mln_open_gl_gpu_texture;
 
 /** A browser `WebGLTexture` backing an mln_gpu_texture. */

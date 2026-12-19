@@ -11484,14 +11484,31 @@ public class MetalGpuTexture(
  * See `mln_vulkan_gpu_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
-public data class VulkanGpuTexture(
-  @get:JvmName("getImage") public val image: ULong,
-  @get:JvmName("getImageView") public val imageView: ULong,
+public class VulkanGpuTexture(
+  image: ULong,
+  imageView: ULong,
   /** The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`). */
   @get:JvmName("getFormat") public val format: UInt,
   /** The image's layout immediately after creation (`VK_IMAGE_LAYOUT_UNDEFINED`). */
   @get:JvmName("getInitialLayout") public val initialLayout: UInt,
 ) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedImage: ULong = image
+  @get:JvmName("getImage")
+  public val image: ULong
+    get() {
+      bindingScope?.ensureActive()
+      return storedImage
+    }
+
+  private val storedImageView: ULong = imageView
+  @get:JvmName("getImageView")
+  public val imageView: ULong
+    get() {
+      bindingScope?.ensureActive()
+      return storedImageView
+    }
+
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic
@@ -11552,9 +11569,18 @@ public class D3d12GpuTexture(
  * See `mln_open_gl_gpu_texture` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
  */
-public data class OpenGlGpuTexture(
-  @get:JvmName("getTexture") public val texture: UInt,
+public class OpenGlGpuTexture(
+  texture: UInt,
 ) {
+  @get:JvmSynthetic @set:JvmSynthetic internal var bindingScope: ViewScope? = null
+  private val storedTexture: UInt = texture
+  @get:JvmName("getTexture")
+  public val texture: UInt
+    get() {
+      bindingScope?.ensureActive()
+      return storedTexture
+    }
+
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
     @JvmStatic

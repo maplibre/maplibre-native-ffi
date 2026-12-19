@@ -9856,6 +9856,19 @@ final class ScopedMetalGpuTexture {
   );
 }
 
+/// A `VulkanGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedVulkanGpuTexture {
+  ScopedVulkanGpuTexture._(this._scope, this._value);
+  final VulkanGpuTexture _value;
+  final _NativeViewScope _scope;
+  int get image => _scope.active(_value).image;
+  int get imageView => _scope.active(_value).imageView;
+  int get format => _value.format;
+  int get initialLayout => _value.initialLayout;
+}
+
 /// A `D3d12GpuTexture` whose native objects are readable only while the
 /// callback of `GpuTextureHandle.withInfo` runs. Its
 /// other members stay readable after the callback returns.
@@ -9870,6 +9883,16 @@ final class ScopedD3d12GpuTexture {
   );
   int get format => _value.format;
   int get initialState => _value.initialState;
+}
+
+/// A `OpenGlGpuTexture` whose native objects are readable only while the
+/// callback of `GpuTextureHandle.withInfo` runs. Its
+/// other members stay readable after the callback returns.
+final class ScopedOpenGlGpuTexture {
+  ScopedOpenGlGpuTexture._(this._scope, this._value);
+  final OpenGlGpuTexture _value;
+  final _NativeViewScope _scope;
+  int get texture => _scope.active(_value).texture;
 }
 
 /// A `WebGlGpuTexture` whose native objects are readable only while the
@@ -9917,11 +9940,15 @@ sealed class ScopedGpuTextureInfo {
     GpuTextureInfoMetal(:final value) => ScopedGpuTextureInfoMetal._(
       ScopedMetalGpuTexture._(scope, value),
     ),
-    GpuTextureInfoVulkan(:final value) => ScopedGpuTextureInfoVulkan._(value),
+    GpuTextureInfoVulkan(:final value) => ScopedGpuTextureInfoVulkan._(
+      ScopedVulkanGpuTexture._(scope, value),
+    ),
     GpuTextureInfoD3d12(:final value) => ScopedGpuTextureInfoD3d12._(
       ScopedD3d12GpuTexture._(scope, value),
     ),
-    GpuTextureInfoOpenGl(:final value) => ScopedGpuTextureInfoOpenGl._(value),
+    GpuTextureInfoOpenGl(:final value) => ScopedGpuTextureInfoOpenGl._(
+      ScopedOpenGlGpuTexture._(scope, value),
+    ),
     GpuTextureInfoWebGl(:final value) => ScopedGpuTextureInfoWebGl._(
       ScopedWebGlGpuTexture._(scope, value),
     ),
@@ -9957,7 +9984,7 @@ final class ScopedGpuTextureInfoMetal extends ScopedGpuTextureInfo {
 
 final class ScopedGpuTextureInfoVulkan extends ScopedGpuTextureInfo {
   const ScopedGpuTextureInfoVulkan._(this.value) : super._base();
-  final VulkanGpuTexture value;
+  final ScopedVulkanGpuTexture value;
 }
 
 final class ScopedGpuTextureInfoD3d12 extends ScopedGpuTextureInfo {
@@ -9967,7 +9994,7 @@ final class ScopedGpuTextureInfoD3d12 extends ScopedGpuTextureInfo {
 
 final class ScopedGpuTextureInfoOpenGl extends ScopedGpuTextureInfo {
   const ScopedGpuTextureInfoOpenGl._(this.value) : super._base();
-  final OpenGlGpuTexture value;
+  final ScopedOpenGlGpuTexture value;
 }
 
 final class ScopedGpuTextureInfoWebGl extends ScopedGpuTextureInfo {

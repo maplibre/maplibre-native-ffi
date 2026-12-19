@@ -1690,9 +1690,9 @@ internal fun readGpuTextureInfo(source: Long, scope: ViewScope? = null): GpuText
   readU32(source + 4).let { tag ->
     when (tag) {
       1u -> GpuTextureInfo.Metal(readMetalGpuTexture(source + 8, scope))
-      2u -> GpuTextureInfo.Vulkan(readVulkanGpuTexture(source + 8))
+      2u -> GpuTextureInfo.Vulkan(readVulkanGpuTexture(source + 8, scope))
       3u -> GpuTextureInfo.D3d12(readD3d12GpuTexture(source + 8, scope))
-      4u -> GpuTextureInfo.OpenGl(readOpenGlGpuTexture(source + 8))
+      4u -> GpuTextureInfo.OpenGl(readOpenGlGpuTexture(source + 8, scope))
       5u -> GpuTextureInfo.WebGl(readWebGlGpuTexture(source + 8, scope))
       6u -> GpuTextureInfo.WebGpu(readWebGpuGpuTexture(source + 8, scope))
       7u -> GpuTextureInfo.IoSurface(readIoSurfaceFrame(source + 8, scope))
@@ -3360,13 +3360,14 @@ internal fun readMetalGpuTexture(source: Long, scope: ViewScope? = null): MetalG
     .also { it.bindingScope = scope }
 
 @JvmSynthetic
-internal fun readVulkanGpuTexture(source: Long): VulkanGpuTexture =
+internal fun readVulkanGpuTexture(source: Long, scope: ViewScope? = null): VulkanGpuTexture =
   VulkanGpuTexture(
-    image = readU64(source),
-    imageView = readU64(source + 8),
-    format = readU32(source + 16),
-    initialLayout = readU32(source + 20),
-  )
+      image = readU64(source),
+      imageView = readU64(source + 8),
+      format = readU32(source + 16),
+      initialLayout = readU32(source + 20),
+    )
+    .also { it.bindingScope = scope }
 
 @JvmSynthetic
 internal fun readD3d12GpuTexture(source: Long, scope: ViewScope? = null): D3d12GpuTexture =
@@ -3381,8 +3382,8 @@ internal fun readD3d12GpuTexture(source: Long, scope: ViewScope? = null): D3d12G
     .also { it.bindingScope = scope }
 
 @JvmSynthetic
-internal fun readOpenGlGpuTexture(source: Long): OpenGlGpuTexture =
-  OpenGlGpuTexture(texture = readU32(source))
+internal fun readOpenGlGpuTexture(source: Long, scope: ViewScope? = null): OpenGlGpuTexture =
+  OpenGlGpuTexture(texture = readU32(source)).also { it.bindingScope = scope }
 
 @JvmSynthetic
 internal fun readWebGlGpuTexture(source: Long, scope: ViewScope? = null): WebGlGpuTexture =
