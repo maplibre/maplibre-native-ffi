@@ -87,11 +87,12 @@ class GeneratedShapesTest {
   fun synchronousCallsFillCallerSizedOutputsInInputOrder() = runSuspendTest {
     withMap {
       val coordinates = listOf(LatLng(0.0, 0.0), LatLng(10.0, 20.0), LatLng(-12.0, -30.0))
-      val points = map.pixelsForLatLngs(coordinates = coordinates)
+      val projected = map.pixelsForLatLngs(coordinates = coordinates)
       assertEquals(
         coordinates.map { map.pixelsForLatLngs(coordinates = listOf(it)).single() },
-        points,
+        projected,
       )
+      val points = projected.map { it.point }
       assertEquals(
         points.map { map.latLngsForPixels(points = listOf(it), wrapped = true).single() },
         map.latLngsForPixels(points = points, wrapped = true),

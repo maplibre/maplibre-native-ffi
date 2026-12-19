@@ -24,6 +24,11 @@ maplibre_native_ffi_gpu_device_wrap_handle(
   mln_gpu_device handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready
 );
+G_GNUC_INTERNAL MaplibreNativeFfiGpuTexture*
+maplibre_native_ffi_gpu_texture_wrap_handle(
+  mln_gpu_texture handle, gpointer parent, gboolean borrowed,
+  MaplibreNativeFfiReady* ready
+);
 G_GNUC_INTERNAL MaplibreNativeFfiMap* maplibre_native_ffi_map_wrap_handle(
   mln_map handle, gpointer parent, gboolean borrowed,
   MaplibreNativeFfiReady* ready

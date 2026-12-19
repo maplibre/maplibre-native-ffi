@@ -61,6 +61,21 @@ internal expect object C {
 
   fun mln_gpu_device_wrap(descriptor: Long, outDevice: Long, outDiagnostic: Long): Int
 
+  fun mln_gpu_texture_create(
+    device: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    outTexture: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_gpu_texture_get_info(texture: Long, kind: Int, outInfo: Long, outDiagnostic: Long): Int
+
+  fun mln_gpu_texture_view_begin(texture: Long, outScope: Long, outDiagnostic: Long): Int
+
+  fun mln_gpu_texture_view_end(scope: Long): Unit
+
   fun mln_handle_dispose(handle: Long, outDiagnostic: Long): Int
 
   fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int
@@ -366,6 +381,16 @@ internal expect object C {
 
   fun mln_map_service_driver_work(map: Long, outDiagnostic: Long): Int
 
+  fun mln_map_set_dynamic_style_image(
+    map: Long,
+    imageId: Long,
+    width: Int,
+    height: Int,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_set_feature_state(
     map: Long,
     selector: Long,
@@ -441,10 +466,27 @@ internal expect object C {
 
   fun mln_map_update_camera(map: Long, update: Long, completion: Long, outDiagnostic: Long): Int
 
+  fun mln_map_update_dynamic_images(
+    map: Long,
+    frame: Long,
+    regions: Long,
+    regionCount: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_update_image_source(
     map: Long,
     sourceId: Long,
     options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  fun mln_map_update_style_image(
+    map: Long,
+    imageId: Long,
+    image: Long,
     completion: Long,
     outDiagnostic: Long,
   ): Int

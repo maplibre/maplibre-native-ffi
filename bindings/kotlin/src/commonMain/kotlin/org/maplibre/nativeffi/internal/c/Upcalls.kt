@@ -142,6 +142,13 @@ internal object Upcalls {
     }
 
   @JvmStatic
+  fun gpuImageReleaseCallback(userData: Long): Unit =
+    upcall<GpuImageRelease, Unit>("mln_gpu_image_release_callback", userData, Unit) { value ->
+      val invoke = value.callback ?: return@upcall Unit
+      invoke()
+    }
+
+  @JvmStatic
   fun cameraTransitionHandlerCallback(userData: Long, end: Long): Unit = run {
     upcall<CameraTransitionHandler, Boolean>(
       "mln_camera_transition_end_callback",
@@ -170,5 +177,6 @@ internal expect object UpcallStubs {
   val queueLockLock: Long
   val queueLockUnlock: Long
   val wakeCallback: Long
+  val gpuImageReleaseCallback: Long
   val cameraTransitionHandlerCallback: Long
 }

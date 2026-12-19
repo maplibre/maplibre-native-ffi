@@ -1,6 +1,8 @@
 // Generated from the C headers by tools/bindgen. Do not edit.
 
 import type {
+  GpuDeviceHandle,
+  GpuTextureHandle,
   RegistryHandle,
   ResourceRequestHandle,
   ResourceTransformRequestHandle,
@@ -127,6 +129,21 @@ export interface AndroidHardwareBufferFrame {
    * The `AHardwareBuffer*`.
    */
   readonly buffer: bigint;
+}
+
+/**
+ * A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage
+ * and row zero at the top, consumable on both Vulkan and OpenGL ES without
+ * requiring a shared `GpuDeviceHandle`.
+ *
+ * See `mln_android_hardware_buffer_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface AndroidHardwareBufferImageFrame {
+  /**
+   * The `AHardwareBuffer*`, retained by the library for the frame's life.
+   */
+  buffer: bigint;
 }
 
 /**
@@ -1042,6 +1059,20 @@ export interface ClusterLeafPage {
 }
 
 /**
+ * A straight (non-premultiplied) sRGB color. Each channel is finite and in `[0,
+ * 1]`. Zeroed is transparent.
+ *
+ * See `mln_color` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+export interface Color {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+/**
  * How the map keeps the camera within the world or within its bounds.
  *
  * See `mln_constrain_mode` in the
@@ -1209,6 +1240,46 @@ export interface D3d12DeviceDescriptor {
 }
 
 /**
+ * A D3D12 `ID3D12Resource` backing an `GpuTextureHandle`.
+ *
+ * See `mln_d3d12_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface D3d12GpuTexture {
+  /**
+   * The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+   */
+  readonly resource: bigint;
+  /**
+   * The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+   */
+  readonly format: number;
+  /**
+   * The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`).
+   */
+  readonly initialState: number;
+}
+
+/**
+ * A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on the
+ * map's device with row zero at the top.
+ *
+ * See `mln_d3d12_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface D3d12ImageFrame {
+  /**
+   * The `ID3D12Resource`.
+   */
+  resource: bigint;
+  /**
+   * The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+   * returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+   */
+  state: number;
+}
+
+/**
  * The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
  * ring's on a D3D12 device, which is the resource whose memory the ring shares.
  *
@@ -1358,6 +1429,53 @@ export interface DxgiSharedTextureFrame {
    */
   readonly handle: bigint;
 }
+
+/**
+ * One target and source rectangle inside an `GpuImageFrame`.
+ *
+ * See `mln_dynamic_image_region` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface DynamicImageRegion {
+  kind: DynamicImageTargetKind;
+  /**
+   * The style image ID or image source ID.
+   */
+  id: string;
+  /**
+   * The rectangle's left edge, in pixels from the texture's left.
+   */
+  x?: number;
+  /**
+   * The rectangle's top edge, in pixels from the texture's top row.
+   */
+  y?: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Whether a region of an `GpuImageFrame` updates a dynamic style image or an
+ * empty image source.
+ *
+ * See `mln_dynamic_image_target_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export const DynamicImageTargetKind = {
+  /**
+   * A dynamic style image registered with `MapHandle.setDynamicStyleImage()`.
+   */
+  styleImage: 1,
+  /**
+   * An empty image source (one with no `url` or static image), updated in place
+   * without reloading the source.
+   */
+  imageSource: 2,
+} as const;
+/** One of the DynamicImageTargetKind values, or a value this binding does not know. */
+export type DynamicImageTargetKind =
+  | (typeof DynamicImageTargetKind)[keyof typeof DynamicImageTargetKind]
+  | (number & {});
 
 /**
  * Distances in logical pixels from each edge of the map.
@@ -2618,7 +2736,8 @@ export type GpuDeviceDescriptor =
   | { readonly kind: "d3d12"; readonly value: D3d12DeviceDescriptor }
   | { readonly kind: "wgl"; readonly value: WglContextDescriptor }
   | { readonly kind: "egl"; readonly value: EglContextDescriptor }
-  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor };
+  | { readonly kind: "webGl"; readonly value: WebGlContextDescriptor }
+  | { readonly kind: "webGpu"; readonly value: WebGpuDeviceDescriptor };
 
 /**
  * The native objects of a GPU device, as `GpuDeviceHandle.getNativeContext()`
@@ -2752,6 +2871,101 @@ export const GpuExportKindFlag = {
 export type GpuExportKindFlag = number;
 
 /**
+ * A GPU texture holding frames for one or more dynamic style images and/or
+ * image sources, for `MapHandle.updateDynamicImages()`.
+ *
+ * See `mln_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface GpuImageFrame {
+  data: GpuImageFrameData;
+  /**
+   * Synchronization the renderer waits on before copying from the texture. Zero
+   * (`GpuSyncKind.cpuComplete`) or `GpuSyncKind.queueOrder` needs no wait
+   * object. Unlike `AcquiredFrameHandle.release()`, the library never consumes
+   * `ready_sync` objects: it duplicates `GpuSyncKind.syncFd` descriptors during
+   * this call, and the caller keeps any other wait object (such as
+   * `GpuSyncKind.openGlFence` or timeline semaphore) alive until `on_release`
+   * runs.
+   */
+  readySync?: GpuSync;
+  /**
+   * Optional callback invoked once no renderer can read any of the regions
+   * again, including when frames are skipped, superseded, rejected
+   * asynchronously, or cleared on style reload, target detach, or device loss.
+   */
+  onRelease?: GpuImageRelease;
+}
+
+/**
+ * The texture of each kind that `MapHandle.updateDynamicImages()` accepts.
+ *
+ * See `mln_gpu_image_frame_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export type GpuImageFrameData =
+  | { readonly kind: "texture"; readonly value: GpuTextureImageFrame }
+  | { readonly kind: "metal"; readonly value: MetalImageFrame }
+  | { readonly kind: "vulkan"; readonly value: VulkanImageFrame }
+  | { readonly kind: "d3d12"; readonly value: D3d12ImageFrame }
+  | { readonly kind: "openGl"; readonly value: OpenGlImageFrame }
+  | { readonly kind: "webGl"; readonly value: WebGlImageFrame }
+  | { readonly kind: "webGpu"; readonly value: WebGpuImageFrame }
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: AndroidHardwareBufferImageFrame;
+    }
+  | { readonly kind: "ioSurface"; readonly value: IoSurfaceImageFrame };
+
+/**
+ * Optional callback registration invoked when a published GPU texture is free.
+ *
+ * The callback runs asynchronously on the JavaScript thread that registered it,
+ * after native queues the call.
+ *
+ * See `mln_gpu_image_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export type GpuImageRelease =
+  | {
+      /**
+       * Null when the host does not need a CPU release callback.
+       */
+      callback?: () => void;
+    }
+  | NativeRegistration<"GpuImageRelease">;
+export const GpuImageRelease = {
+  /**
+   * Creates a native registration from a native function pointer for
+   * each callback, and an optional context and release. The binding
+   * copies them into the C descriptor unchanged. The first call that
+   * carries the registration consumes it: native code releases the
+   * context of a call that it accepts, and the binding releases it for
+   * any other call. A later call throws a `MaplibreError` with the
+   * invalid-state status.
+   */
+  native(
+    fields: NativeGpuImageReleaseFields,
+  ): NativeRegistration<"GpuImageRelease"> {
+    return nativeRegistration("GpuImageRelease", {
+      callback: fields.callback,
+      userData: fields.userData ?? 0n,
+      releaseUserData: fields.releaseUserData ?? 0n,
+    });
+  },
+};
+
+/** The fields of a native {@link GpuImageRelease}, as native addresses. */
+export interface NativeGpuImageReleaseFields {
+  /**
+   * Null when the host does not need a CPU release callback.
+   */
+  readonly callback: bigint;
+  readonly userData?: bigint;
+  readonly releaseUserData?: bigint;
+}
+
+/**
  * Which of several GPUs a device renders on.
  *
  * See `mln_gpu_power_preference` in the
@@ -2857,6 +3071,131 @@ export const GpuSyncKindFlag = {
 export type GpuSyncKindFlag = number;
 
 /**
+ * Android hardware buffer export settings for
+ * `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_android_hardware_buffer_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface GpuTextureAndroidHardwareBufferExport {
+  /**
+   * Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled.
+   */
+  usage?: bigint;
+}
+
+/**
+ * Linux/FreeBSD DMA-BUF export settings for
+ * `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_dma_buf_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface GpuTextureDmaBufExport {
+  /**
+   * Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to let
+   * the library pick a linear RGBA8 modifier.
+   */
+  formats?: readonly DmaBufFormat[];
+}
+
+/**
+ * Cross-API sharing configuration for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export type GpuTextureExport =
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: GpuTextureAndroidHardwareBufferExport;
+    }
+  | { readonly kind: "dmaBuf"; readonly value: GpuTextureDmaBufExport }
+  | { readonly kind: "none" }
+  | { readonly kind: "ioSurface" }
+  | { readonly kind: "opaqueFd" }
+  | { readonly kind: "dxgiSharedHandle" };
+
+/**
+ * An engine-allocated `GpuTextureHandle` published as a dynamic frame.
+ *
+ * See `mln_gpu_texture_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface GpuTextureImageFrame {
+  texture: GpuTextureHandle;
+}
+
+/**
+ * Native or exported backing of an `GpuTextureHandle`, from
+ * `GpuTextureHandle.withInfo()`.
+ *
+ * See `mln_gpu_texture_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export type GpuTextureInfo =
+  | { readonly kind: "metal"; readonly value: MetalGpuTexture }
+  | { readonly kind: "vulkan"; readonly value: VulkanGpuTexture }
+  | { readonly kind: "d3d12"; readonly value: D3d12GpuTexture }
+  | { readonly kind: "openGl"; readonly value: OpenGlGpuTexture }
+  | { readonly kind: "webGl"; readonly value: WebGlGpuTexture }
+  | { readonly kind: "webGpu"; readonly value: WebGpuGpuTexture }
+  | { readonly kind: "ioSurface"; readonly value: IoSurfaceFrame }
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: AndroidHardwareBufferFrame;
+    }
+  | { readonly kind: "dmaBuf"; readonly value: DmaBufFrame }
+  | { readonly kind: "opaqueFd"; readonly value: OpaqueFdGpuTexture }
+  | {
+      readonly kind: "dxgiSharedTexture";
+      readonly value: DxgiSharedTextureFrame;
+    }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+/**
+ * The native or exported backing that `GpuTextureHandle.withInfo()` reports.
+ *
+ * See `mln_gpu_texture_kind` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export const GpuTextureKind = {
+  metal: 1,
+  vulkan: 2,
+  d3d12: 3,
+  openGl: 4,
+  webGl: 5,
+  webGpu: 6,
+  ioSurface: 7,
+  androidHardwareBuffer: 8,
+  dmaBuf: 9,
+  opaqueFd: 10,
+  dxgiSharedTexture: 11,
+} as const;
+/** One of the GpuTextureKind values, or a value this binding does not know. */
+export type GpuTextureKind =
+  | (typeof GpuTextureKind)[keyof typeof GpuTextureKind]
+  | (number & {});
+
+/**
+ * Options for `GpuDeviceHandle.gpuTextureCreate()`.
+ *
+ * See `mln_gpu_texture_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface GpuTextureOptions {
+  /**
+   * Cross-API sharing mode, defaulting to `GpuTextureExport & { kind: "none" }`
+   * when omitted.
+   */
+  exportMode?: GpuTextureExport;
+}
+
+/**
  * An HTTP header.
  *
  * See `mln_http_header` in the
@@ -2929,6 +3268,20 @@ export interface IoSurfaceFrame {
    * The `IOSurfaceRef`.
    */
   readonly surface: bigint;
+}
+
+/**
+ * A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the
+ * top, imported onto the map's Metal device on copy.
+ *
+ * See `mln_io_surface_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface IoSurfaceImageFrame {
+  /**
+   * The `IOSurfaceRef`, retained by the library for the frame's life.
+   */
+  surface: bigint;
 }
 
 /**
@@ -3333,6 +3686,11 @@ export interface MapOptions {
    */
   momentum?: CameraMomentum;
   /**
+   * The color the frame clears to before drawing the sky and layers, such as
+   * behind the globe or past the horizon. Transparent by default.
+   */
+  clearColor?: Color;
+  /**
    * Removes the area that limits the camera's center.
    */
   unbounded?: boolean;
@@ -3378,6 +3736,10 @@ export interface MapSnapshot {
    * ignoring pitch perspective.
    */
   readonly northDirection: NorthDirection;
+  /**
+   * The color the frame clears to before drawing the sky and layers.
+   */
+  readonly clearColor: Color;
 }
 
 /**
@@ -3507,6 +3869,32 @@ export interface MetalDeviceDescriptor {
    * `GpuSyncKind.queueOrder`.
    */
   commandQueue?: bigint;
+}
+
+/**
+ * A Metal `MTLTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_metal_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface MetalGpuTexture {
+  /**
+   * The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`).
+   */
+  readonly texture: bigint;
+}
+
+/**
+ * A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+ *
+ * See `mln_metal_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface MetalImageFrame {
+  /**
+   * A copyable, single-sample 2D RGBA8Unorm `MTLTexture`.
+   */
+  texture: bigint;
 }
 
 /**
@@ -3985,6 +4373,22 @@ export interface OpaqueFdFrame {
 }
 
 /**
+ * An opaque file descriptor backing an exported `GpuTextureHandle`.
+ *
+ * See `mln_opaque_fd_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface OpaqueFdGpuTexture {
+  readonly fd: number;
+  readonly allocationSize: bigint;
+  readonly dedicated: boolean;
+  /**
+   * The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+   */
+  readonly format: number;
+}
+
+/**
  * A ring of your OpenGL textures to render into, on an OpenGL device that
  * `GpuDeviceHandle.wrap()` made from your context.
  *
@@ -4050,6 +4454,29 @@ export const OpenGlContextProviderFlag = {
 } as const;
 /** A bitwise OR of OpenGlContextProviderFlag flags. */
 export type OpenGlContextProviderFlag = number;
+
+/**
+ * An OpenGL `GL_TEXTURE_2D` name backing an `GpuTextureHandle`.
+ *
+ * See `mln_open_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface OpenGlGpuTexture {
+  readonly texture: number;
+}
+
+/**
+ * A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the map's
+ * OpenGL share group, with row zero at the top.
+ *
+ * See `mln_open_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface OpenGlImageFrame {
+  texture: number;
+  width: number;
+  height: number;
+}
 
 /**
  * Your OpenGL surface to present to, with the context that
@@ -4553,6 +4980,36 @@ export interface PremultipliedRgba8Image {
    * The rows of pixels, `stride` bytes apart, from the top row down.
    */
   pixels: Uint8Array;
+}
+
+/**
+ * Where a coordinate lands on a view's screen, as
+ * `MapHandle.pixelsForLatLngs()` reports it.
+ *
+ * The coordinate draws at `point` when `camera_distance` is positive and
+ * `occluded` is false. `point` can lie outside the map's bounds.
+ *
+ * See `mln_projected_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+ */
+export interface ProjectedPoint {
+  /**
+   * Where the coordinate draws. Behind the camera, where nothing draws, it is
+   * the coordinate's mirror image through the camera: seen from another screen
+   * point, the coordinate lies in the direction away from `point`. It can be
+   * infinite or NaN where `camera_distance` is zero.
+   */
+  readonly point: ScreenPoint;
+  /**
+   * How far in front of the camera the coordinate lies along the camera's line
+   * of sight, over the camera's distance to its center: 1 at the center, more
+   * beyond it, and zero or less behind the camera.
+   */
+  readonly cameraDistance: number;
+  /**
+   * Whether the globe hides the coordinate from the camera.
+   */
+  readonly occluded: boolean;
 }
 
 /**
@@ -6244,7 +6701,7 @@ export interface StyleImageInfo {
   readonly height: number;
   /**
    * The premultiplied RGBA pixels, in rows of `width` &#42; 4 bytes, from the
-   * top row down.
+   * top row down. Empty when `dynamic` is true.
    */
   readonly pixels: Uint8Array;
   readonly stretchX: readonly ImageStretch[];
@@ -6255,6 +6712,10 @@ export interface StyleImageInfo {
   readonly pixelRatio: number;
   readonly sdf: boolean;
   readonly keepUnused: boolean;
+  /**
+   * Whether frames are published independently of style updates.
+   */
+  readonly dynamic: boolean;
 }
 
 /**
@@ -6754,6 +7215,51 @@ export interface VulkanDeviceDescriptor {
 }
 
 /**
+ * A Vulkan `VkImage` backing an `GpuTextureHandle`.
+ *
+ * See `mln_vulkan_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface VulkanGpuTexture {
+  readonly image: bigint;
+  readonly imageView: bigint;
+  /**
+   * The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+   */
+  readonly format: number;
+  /**
+   * The image's layout immediately after creation
+   * (`VK_IMAGE_LAYOUT_UNDEFINED`).
+   */
+  readonly initialLayout: number;
+}
+
+/**
+ * A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
+ * with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+ *
+ * See `mln_vulkan_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface VulkanImageFrame {
+  /**
+   * The Vulkan `GpuDeviceHandle` that owns `image`.
+   */
+  device: GpuDeviceHandle;
+  /**
+   * The `VkImage`.
+   */
+  image: bigint;
+  width: number;
+  height: number;
+  /**
+   * The `VkImageLayout` that `image` is in on entry and returns to after copy.
+   * Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+   */
+  layout: number;
+}
+
+/**
  * The queue family that a borrowed image goes to after each frame.
  *
  * With `VulkanImageOwner.external` or `VulkanImageOwner.foreign`, acquire the
@@ -7013,6 +7519,32 @@ export interface WebGlContextDescriptor {
 }
 
 /**
+ * A browser `WebGLTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_web_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface WebGlGpuTexture {
+  readonly texture: number;
+}
+
+/**
+ * A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+ * map's shared WebGL2 context, with row zero at the top.
+ *
+ * See `mln_web_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface WebGlImageFrame {
+  /**
+   * The `WebGLTexture`.
+   */
+  texture: number;
+  width: number;
+  height: number;
+}
+
+/**
  * The WebGL2 texture of an acquired frame.
  *
  * The depth member is set when the frame has a depth texture: one of a borrowed
@@ -7034,6 +7566,47 @@ export interface WebGlTextureFrame {
    * The `WebGLTexture` that holds the frame's depth and stencil.
    */
   readonly depthTexture: number;
+}
+
+/**
+ * The browser WebGPU device that a WebGPU device wraps.
+ *
+ * See `mln_web_gpu_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+export interface WebGpuDeviceDescriptor {
+  /**
+   * Your `GPUDevice`.
+   */
+  device: number;
+}
+
+/**
+ * A browser WebGPU `GPUTexture` backing an `GpuTextureHandle`.
+ *
+ * See `mln_web_gpu_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+export interface WebGpuGpuTexture {
+  readonly texture: number;
+}
+
+/**
+ * A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture`
+ * with `COPY_SRC` usage on `device`.
+ *
+ * See `mln_web_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface WebGpuImageFrame {
+  /**
+   * The WebGPU `GpuDeviceHandle` that owns `texture`.
+   */
+  device: GpuDeviceHandle;
+  /**
+   * The `GPUTexture`.
+   */
+  texture: number;
 }
 
 /**

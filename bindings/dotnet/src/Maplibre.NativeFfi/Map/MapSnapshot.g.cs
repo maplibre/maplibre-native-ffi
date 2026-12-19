@@ -25,7 +25,8 @@ public readonly partial record struct MapSnapshot
         MapView View,
         bool GlobeRendering,
         MapTransitionSettings Transitions,
-        NorthDirection NorthDirection
+        NorthDirection NorthDirection,
+        Color ClearColor
     )
     {
         this.Generation = Generation;
@@ -41,6 +42,7 @@ public readonly partial record struct MapSnapshot
         this.GlobeRendering = GlobeRendering;
         this.Transitions = Transitions;
         this.NorthDirection = NorthDirection;
+        this.ClearColor = ClearColor;
     }
 
     /// <summary>
@@ -81,4 +83,9 @@ public readonly partial record struct MapSnapshot
     /// ignoring pitch perspective.
     /// </summary>
     public required NorthDirection NorthDirection { get; init; }
+
+    /// <summary>
+    /// The color the frame clears to before drawing the sky and layers.
+    /// </summary>
+    public Color ClearColor { get; init; }
 }

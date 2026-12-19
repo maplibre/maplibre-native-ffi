@@ -145,10 +145,11 @@ def test_synchronous_calls_fill_caller_sized_outputs_in_input_order(
     map_handle: mln.MapHandle,
 ) -> None:
     coordinates = (mln.LatLng(0, 0), mln.LatLng(10, 20), mln.LatLng(-12, -30))
-    points = map_handle.pixels_for_lat_lngs(None, coordinates)
-    assert points == tuple(
+    projected = map_handle.pixels_for_lat_lngs(None, coordinates)
+    assert projected == tuple(
         map_handle.pixels_for_lat_lngs(None, (value,))[0] for value in coordinates
     )
+    points = tuple(value.point for value in projected)
     assert map_handle.lat_lngs_for_pixels(None, points, True) == tuple(
         map_handle.lat_lngs_for_pixels(None, (point,), True)[0] for point in points
     )

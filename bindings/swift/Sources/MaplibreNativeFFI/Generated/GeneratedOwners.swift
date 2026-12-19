@@ -175,6 +175,63 @@ public final class GpuDeviceHandle: @unchecked Sendable, NativeReceiver,
   }
 }
 
+struct NativeGpuTextureHandle: NativeHandle {
+  let raw: UInt64; func disposeAbandoned() -> Bool {
+    mln_handle_dispose(
+      raw,
+      nil
+    ) == MLN_STATUS_OK
+  }
+}
+
+/// A writable premultiplied RGBA8 2D GPU texture allocated on an
+/// `GpuDeviceHandle` for dynamic style images and image source frames.
+///
+/// Dispose of it once you stop writing to it; any published frame keeps the
+/// underlying GPU allocation alive until every renderer finishes copying from
+/// it. A view that is open on the texture keeps its native objects in place
+/// until it ends.
+///
+/// See `mln_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public final class GpuTextureHandle: @unchecked Sendable, NativeReceiver,
+  Identifiable, Hashable, CustomStringConvertible
+{
+  let handle: NativeHandleState<NativeGpuTextureHandle>
+  init(adopting raw: mln_gpu_texture) throws {
+    handle = try NativeHandleState(
+      typeName: "GpuTextureHandle",
+      handle: NativeGpuTextureHandle(raw: raw)
+    )
+  }
+
+  /// The native handle, which no later handle in the process reuses.
+  /// It stays valid after the handle is released.
+  public var id: UInt64 {
+    handle.value.raw
+  }
+
+  /// Whether the binding has accepted a release, dispose, or discard of this
+  /// handle.
+  public var isClosed: Bool {
+    handle.isClosed
+  }
+
+  public var description: String {
+    handle.description
+  }
+
+  public static func == (lhs: GpuTextureHandle,
+                         rhs: GpuTextureHandle) -> Bool
+  {
+    lhs.id == rhs.id
+  }
+
+  public func hash(into hasher: inout Hasher) {
+    hasher.combine(id)
+  }
+}
+
 struct NativeMapHandle: NativeHandle {
   let raw: UInt64; func disposeAbandoned() -> Bool {
     mln_handle_dispose(

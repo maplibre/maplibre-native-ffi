@@ -621,7 +621,12 @@ class Values:
                             self.symbol,
                             "    ",
                         )
-                        + f"    value: {self.type(field.value)}\n    _tag = {tag}\n\n    @classmethod\n    def _from_native(cls, raw):\n        return cls({self.facade_copy(field.value, 'raw')})\n"
+                        + f"    value: {self.type(field.value)}\n    _tag = {tag}\n"
+                        + (
+                            f"\n    @classmethod\n    def _from_native(cls, raw):\n        return cls({self.facade_copy(field.value, 'raw')})\n"
+                            if parent.native in self.outputs
+                            else ""
+                        )
                     )
                 for empty, constant, number in self.empty_variant_classes(union):
                     python.append(
@@ -809,7 +814,7 @@ class Values:
                 for member, helper in normalized
             )
         taken = "".join(f", {member}" for member in required)
-        if copied:
+        if copied and name in self.outputs:
             python[-1] += (
                 f"\n    @classmethod\n    def _from_native(cls, raw{taken}):\n        return cls("
                 + ", ".join(

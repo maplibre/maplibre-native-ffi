@@ -15,9 +15,11 @@ import type {
   CameraTransitionHandler,
   CameraUpdate,
   ClusterFeatureSelection,
+  D3d12GpuTexture,
   D3d12TextureFrame,
   DmaBufFrame,
   DxgiSharedTextureFrame,
+  DynamicImageRegion,
   FeatureStateSelector,
   FrameDemand,
   FramePacingOptions,
@@ -30,7 +32,12 @@ import type {
   GpuDeviceDescriptor,
   GpuDeviceNativeContext,
   GpuDeviceOptions,
+  GpuImageFrame,
+  GpuImageRelease,
   GpuSync,
+  GpuTextureInfo,
+  GpuTextureKind,
+  GpuTextureOptions,
   ImageSourceOptions,
   IoSurfaceFrame,
   JsonDocument,
@@ -44,6 +51,7 @@ import type {
   MapOptions,
   MapSnapshot,
   MapView,
+  MetalGpuTexture,
   MetalTextureFrame,
   NetworkMode,
   NetworkState,
@@ -53,12 +61,15 @@ import type {
   OfflineRegionStatus,
   OfflineRegionUpdate,
   OpaqueFdFrame,
+  OpaqueFdGpuTexture,
+  OpenGlGpuTexture,
   OpenGlTextureFrame,
   PluginModule,
   PluginSourceHandler,
   PluginSourceTypeOptions,
   PluginTileResponse,
   PremultipliedRgba8Image,
+  ProjectedPoint,
   RenderAbandonResult,
   RenderAttachOptions,
   RenderCapabilities,
@@ -91,9 +102,12 @@ import type {
   ViewBearingResult,
   ViewLocationInfo,
   ViewLocationInfoField,
+  VulkanGpuTexture,
   VulkanTextureFrame,
   Wake,
+  WebGlGpuTexture,
   WebGlTextureFrame,
+  WebGpuGpuTexture,
   WorldPoint,
 } from "./generated_values.ts";
 import { native } from "./internal/addon.ts";
@@ -676,6 +690,44 @@ export class GpuDeviceHandle extends Owner {
   }
 
   /**
+   * Allocates a writable premultiplied RGBA8 2D GPU texture on `device` (with
+   * row zero at the top) for publishing dynamic style images and image sources
+   * via `MapHandle.updateDynamicImages()`.
+   *
+   * When publishing an `GpuTextureHandle` via `GpuImageFrameData & { kind:
+   * "texture" }`, leave the texture in `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and
+   * `D3D12_RESOURCE_STATE_COMMON` on D3D12.
+   *
+   * See `mln_gpu_texture_create` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `device` is invalid, `width` or `height` is
+   *   zero or exceeds device limits, or `options` is invalid.
+   * - `Status.unsupported` when `device` does not support the requested
+   *   `export_mode`.
+   * - `Status.nativeError` when the graphics driver refuses the allocation.
+   */
+  gpuTextureCreate(
+    width: number,
+    height: number,
+    options?: GpuTextureOptions,
+  ): GpuTextureHandle {
+    const handle = native.mln_gpu_texture_create(
+      this.id,
+      width,
+      height,
+      options,
+    );
+    return adopt(
+      handle,
+      () => new GpuTextureHandle(ADOPT, handle),
+      (disposed) => native.mln_gpu_texture_dispose(disposed, undefined),
+    );
+  }
+
+  /**
    * Wraps your GPU device or graphics context, so that sessions render on it.
    *
    * For Vulkan, sessions render into your images, present to your surfaces, and
@@ -718,6 +770,96 @@ export class GpuDeviceHandle extends Owner {
   }
 }
 defineDisposers(GpuDeviceHandle, undefined, "dispose");
+
+/**
+ * A writable premultiplied RGBA8 2D GPU texture allocated on an
+ * `GpuDeviceHandle` for dynamic style images and image source frames.
+ *
+ * Dispose of it once you stop writing to it; any published frame keeps the
+ * underlying GPU allocation alive until every renderer finishes copying from
+ * it. A view that is open on the texture keeps its native objects in place
+ * until it ends.
+ *
+ * See `mln_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+export class GpuTextureHandle extends Owner {
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, handle: bigint, registrations?: Registrations) {
+    super(key, handle, "GpuTextureHandle", { registrations });
+  }
+  /**
+   * Calls `dispose()`, for `await using`.
+   * Hosts without `Symbol.asyncDispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.asyncDispose]: () => Promise<void>;
+  /**
+   * Calls `dispose()`, for `using`.
+   * Hosts without `Symbol.dispose`, such as ArkTS, leave it undefined.
+   */
+  declare [Symbol.dispose]: () => void;
+
+  /**
+   * Retires a handle of any kind.
+   *
+   * For orderly teardown of a map or runtime, use its release function and wait
+   * for its completion. Use disposal from destructors and finalizers and for
+   * handles that have no release function.
+   *
+   * Disposal accepts a handle in any state. It can wait for work already in
+   * flight, such as a map's render call on another thread or a GPU device
+   * saving its pipeline cache. A runtime finishes its teardown in the
+   * background once its maps are released. A map detaches or abandons any
+   * attached target, which ends the frames you hold from it, and finishes in
+   * the background. Disposing of `undefined`, or of a handle that was released
+   * or disposed of already, does nothing.
+   *
+   * See `mln_handle_dispose` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `handleValue` isn't one that the library
+   *   created.
+   */
+  dispose(): void {
+    closeSync(this, (handle, token) =>
+      native.mln_gpu_texture_dispose(handle, token),
+    );
+  }
+
+  /**
+   * Reads a native or exported texture backing of `texture`, of the kind
+   * `kind`.
+   *
+   * See `mln_gpu_texture_get_info` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.unsupported` when `texture` has no backing of `kind`.
+   */
+  withInfo<T>(kind: GpuTextureKind, use: (view: ScopedGpuTextureInfo) => T): T {
+    return new ViewScope(
+      ADOPT,
+      this,
+      (handle) => native.mln_gpu_texture_view_begin(handle),
+      (scope) => native.mln_gpu_texture_view_end(scope),
+    ).use((scope) =>
+      use(
+        scopeGpuTextureInfo(
+          scope,
+          native.mln_gpu_texture_get_info(this.id, kind),
+        ),
+      ),
+    );
+  }
+}
+defineDisposers(GpuTextureHandle, undefined, "dispose");
 
 /**
  * A map, with its style and camera.
@@ -1779,7 +1921,7 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Finds the screen points of coordinates in `view`, or in the map's current
+   * Finds where coordinates land on screen in `view`, or in the map's current
    * view when `view` is null.
    *
    * When `view` is null, converts in the map's view as of its latest snapshot
@@ -1789,10 +1931,9 @@ export class MapHandle extends Owner {
    * convert on the ground that the map drew when the view shares its coordinate
    * system.
    *
-   * Each point is in the copy of the world nearest the camera's center. On a
-   * globe, a coordinate on the far side also gets a point;
-   * `MapHandle.getLocationInfo()` with `ViewLocationInfoField.occluded` says
-   * whether the globe hides it.
+   * Each point is in the copy of the world nearest the camera's center. A
+   * coordinate behind the camera or on the far side of a globe also gets a
+   * point, which `ProjectedPoint` tells apart from one that draws.
    *
    * See `mln_map_pixels_for_lat_lngs` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -1806,7 +1947,7 @@ export class MapHandle extends Owner {
   pixelsForLatLngs(
     view: MapView | undefined,
     coordinates: readonly LatLng[],
-  ): readonly ScreenPoint[] {
+  ): readonly ProjectedPoint[] {
     return native.mln_map_pixels_for_lat_lngs(this.id, view, coordinates);
   }
 
@@ -2147,6 +2288,43 @@ export class MapHandle extends Owner {
    */
   serviceDriverWork(): void {
     native.mln_map_service_driver_work(this.id);
+  }
+
+  /**
+   * Adds a dynamic image to the map's style, or replaces the image named
+   * `imageId`.
+   *
+   * A dynamic image starts transparent at `width` by `height` physical pixels.
+   * Publish its frames with `MapHandle.updateStyleImage()` or
+   * `MapHandle.updateDynamicImages()`. Replacing an existing image discards its
+   * previous frame.
+   *
+   * See `mln_map_set_dynamic_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `width` or `height` is zero, or when
+   *   `options` is invalid.
+   * - `Status.invalidState` while the style isn't loaded, as
+   *   `MapHandle.setStyle()` describes.
+   */
+  setDynamicStyleImage(
+    imageId: string,
+    width: number,
+    height: number,
+    options?: StyleImageOptions,
+  ): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_set_dynamic_style_image(
+        this.id,
+        imageId,
+        width,
+        height,
+        options,
+        completion,
+      ),
+    );
   }
 
   /**
@@ -2569,6 +2747,55 @@ export class MapHandle extends Owner {
   }
 
   /**
+   * Publishes frames of dynamic style images and/or empty image sources from
+   * one GPU texture and requests a redraw.
+   *
+   * Each entry in `regions` names either a dynamic style image or an empty
+   * image source (one with no `url` or static image) and its rectangle inside
+   * `frame`. Every target updates atomically: a frame the map draws shows all
+   * of the new frames or none of them, without editing the style or reloading
+   * sources. Each style image rectangle must match its registered size; image
+   * sources accept any positive size in bounds.
+   *
+   * GPU texture frames belong to the rendering device that draws them. When a
+   * render target detaches, is abandoned, or loses its device, the library
+   * drops its references to published GPU textures and invokes `on_release`.
+   * After a device change, affected dynamic images and image sources draw
+   * nothing until the host publishes again for the new device.
+   *
+   * See `mln_map_update_dynamic_images` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.unsupported` when this build or platform lacks `frame`'s texture
+   *   or `ready_sync` kind.
+   * - `Status.notFound` when the style has no image or source with one of the
+   *   names.
+   * - `Status.invalidState` when a style image or image source is static, or
+   *   while the style isn't loaded, as `MapHandle.setStyle()` describes.
+   * - `Status.invalidArgument` when a style image rectangle's size differs from
+   *   its registered size, two of `regions` name the same target, or a source
+   *   isn't an image source.
+   */
+  updateDynamicImages(
+    frame: GpuImageFrame,
+    regions: readonly DynamicImageRegion[],
+  ): Promise<CommandCompletion> {
+    return withRegistrations((registrations) =>
+      command((completion) => {
+        native.mln_map_update_dynamic_images(
+          this.id,
+          frame,
+          regions,
+          completion,
+        );
+        registrations.commit(rootsOf(this));
+      }),
+    );
+  }
+
+  /**
    * Changes what `options` sets of an image source: its corners, and its image,
    * from a URL or from pixels. The source keeps what `options` doesn't set.
    *
@@ -2596,6 +2823,34 @@ export class MapHandle extends Owner {
         options,
         completion,
       ),
+    );
+  }
+
+  /**
+   * Publishes new CPU pixels for a dynamic style image and requests a redraw.
+   *
+   * Updating pixels does not edit the style or re-layout tiles. When frames
+   * arrive faster than the map draws, the renderer skips superseded frames and
+   * keeps the newest until replaced or removed.
+   *
+   * See `mln_map_update_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `image` is invalid.
+   * - `Status.notFound` when the style has no image named `imageId`.
+   * - `Status.invalidState` when the image is static, or while the style isn't
+   *   loaded, as `MapHandle.setStyle()` describes.
+   * - `Status.invalidArgument` when `image`'s dimensions differ from the
+   *   registered image's.
+   */
+  updateStyleImage(
+    imageId: string,
+    image: PremultipliedRgba8Image,
+  ): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_update_style_image(this.id, imageId, image, completion),
     );
   }
 
@@ -2898,6 +3153,39 @@ export class MapHandleDiscarding {
   }
 
   /**
+   * Adds a dynamic image to the map's style, or replaces the image named
+   * `imageId`.
+   *
+   * A dynamic image starts transparent at `width` by `height` physical pixels.
+   * Publish its frames with `MapHandle.updateStyleImage()` or
+   * `MapHandle.updateDynamicImages()`. Replacing an existing image discards its
+   * previous frame.
+   *
+   * See `mln_map_set_dynamic_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `width` or `height` is zero, or when
+   *   `options` is invalid.
+   */
+  setDynamicStyleImage(
+    imageId: string,
+    width: number,
+    height: number,
+    options?: StyleImageOptions,
+  ): void {
+    native.mln_map_set_dynamic_style_image(
+      this.#owner.id,
+      imageId,
+      width,
+      height,
+      options,
+      undefined,
+    );
+  }
+
+  /**
    * Merges `state` into the state of a feature.
    *
    * `state` is a JSON object. Its keys replace the same keys in the feature's
@@ -3131,6 +3419,46 @@ export class MapHandleDiscarding {
   }
 
   /**
+   * Publishes frames of dynamic style images and/or empty image sources from
+   * one GPU texture and requests a redraw.
+   *
+   * Each entry in `regions` names either a dynamic style image or an empty
+   * image source (one with no `url` or static image) and its rectangle inside
+   * `frame`. Every target updates atomically: a frame the map draws shows all
+   * of the new frames or none of them, without editing the style or reloading
+   * sources. Each style image rectangle must match its registered size; image
+   * sources accept any positive size in bounds.
+   *
+   * GPU texture frames belong to the rendering device that draws them. When a
+   * render target detaches, is abandoned, or loses its device, the library
+   * drops its references to published GPU textures and invokes `on_release`.
+   * After a device change, affected dynamic images and image sources draw
+   * nothing until the host publishes again for the new device.
+   *
+   * See `mln_map_update_dynamic_images` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.unsupported` when this build or platform lacks `frame`'s texture
+   *   or `ready_sync` kind.
+   */
+  updateDynamicImages(
+    frame: GpuImageFrame,
+    regions: readonly DynamicImageRegion[],
+  ): void {
+    withRegistrations((registrations) => {
+      native.mln_map_update_dynamic_images(
+        this.#owner.id,
+        frame,
+        regions,
+        undefined,
+      );
+      registrations.commit(rootsOf(this.#owner));
+    });
+  }
+
+  /**
    * Changes what `options` sets of an image source: its corners, and its image,
    * from a URL or from pixels. The source keeps what `options` doesn't set.
    *
@@ -3147,6 +3475,29 @@ export class MapHandleDiscarding {
       this.#owner.id,
       sourceId,
       options,
+      undefined,
+    );
+  }
+
+  /**
+   * Publishes new CPU pixels for a dynamic style image and requests a redraw.
+   *
+   * Updating pixels does not edit the style or re-layout tiles. When frames
+   * arrive faster than the map draws, the renderer skips superseded frames and
+   * keeps the newest until replaced or removed.
+   *
+   * See `mln_map_update_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `image` is invalid.
+   */
+  updateStyleImage(imageId: string, image: PremultipliedRgba8Image): void {
+    native.mln_map_update_style_image(
+      this.#owner.id,
+      imageId,
+      image,
       undefined,
     );
   }
@@ -4410,6 +4761,39 @@ export class ScopedAndroidHardwareBufferFrame {
 }
 
 /**
+ * A `D3d12GpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedD3d12GpuTexture {
+  readonly #value: D3d12GpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: D3d12GpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get resource(): D3d12GpuTexture["resource"] {
+    return this.#scope.active(this.#value).resource;
+  }
+
+  get format(): D3d12GpuTexture["format"] {
+    return this.#value.format;
+  }
+
+  get initialState(): D3d12GpuTexture["initialState"] {
+    return this.#value.initialState;
+  }
+}
+
+/**
  * A `D3d12TextureFrame` whose native objects stay valid only while the
  * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
@@ -4554,6 +4938,100 @@ export class ScopedGpuSync {
 }
 
 /**
+ * A `GpuTextureInfo` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export type ScopedGpuTextureInfo =
+  | { readonly kind: "metal"; readonly value: ScopedMetalGpuTexture }
+  | { readonly kind: "vulkan"; readonly value: ScopedVulkanGpuTexture }
+  | { readonly kind: "d3d12"; readonly value: ScopedD3d12GpuTexture }
+  | { readonly kind: "openGl"; readonly value: ScopedOpenGlGpuTexture }
+  | { readonly kind: "webGl"; readonly value: ScopedWebGlGpuTexture }
+  | { readonly kind: "webGpu"; readonly value: ScopedWebGpuGpuTexture }
+  | { readonly kind: "ioSurface"; readonly value: ScopedIoSurfaceFrame }
+  | {
+      readonly kind: "androidHardwareBuffer";
+      readonly value: ScopedAndroidHardwareBufferFrame;
+    }
+  | { readonly kind: "dmaBuf"; readonly value: ScopedDmaBufFrame }
+  | { readonly kind: "opaqueFd"; readonly value: ScopedOpaqueFdGpuTexture }
+  | {
+      readonly kind: "dxgiSharedTexture";
+      readonly value: ScopedDxgiSharedTextureFrame;
+    }
+  | {
+      readonly kind: "unknown";
+      readonly tag: number;
+      readonly bytes: Uint8Array;
+    };
+
+function scopeGpuTextureInfo(
+  scope: ViewScope,
+  value: GpuTextureInfo,
+): ScopedGpuTextureInfo {
+  switch (value.kind) {
+    case "metal":
+      return {
+        kind: "metal",
+        value: new ScopedMetalGpuTexture(ADOPT, scope, value.value),
+      };
+    case "vulkan":
+      return {
+        kind: "vulkan",
+        value: new ScopedVulkanGpuTexture(ADOPT, scope, value.value),
+      };
+    case "d3d12":
+      return {
+        kind: "d3d12",
+        value: new ScopedD3d12GpuTexture(ADOPT, scope, value.value),
+      };
+    case "openGl":
+      return {
+        kind: "openGl",
+        value: new ScopedOpenGlGpuTexture(ADOPT, scope, value.value),
+      };
+    case "webGl":
+      return {
+        kind: "webGl",
+        value: new ScopedWebGlGpuTexture(ADOPT, scope, value.value),
+      };
+    case "webGpu":
+      return {
+        kind: "webGpu",
+        value: new ScopedWebGpuGpuTexture(ADOPT, scope, value.value),
+      };
+    case "ioSurface":
+      return {
+        kind: "ioSurface",
+        value: new ScopedIoSurfaceFrame(ADOPT, scope, value.value),
+      };
+    case "androidHardwareBuffer":
+      return {
+        kind: "androidHardwareBuffer",
+        value: new ScopedAndroidHardwareBufferFrame(ADOPT, scope, value.value),
+      };
+    case "dmaBuf":
+      return {
+        kind: "dmaBuf",
+        value: new ScopedDmaBufFrame(ADOPT, scope, value.value),
+      };
+    case "opaqueFd":
+      return {
+        kind: "opaqueFd",
+        value: new ScopedOpaqueFdGpuTexture(ADOPT, scope, value.value),
+      };
+    case "dxgiSharedTexture":
+      return {
+        kind: "dxgiSharedTexture",
+        value: new ScopedDxgiSharedTextureFrame(ADOPT, scope, value.value),
+      };
+    default:
+      return value;
+  }
+}
+
+/**
  * A `IoSurfaceFrame` whose native objects stay valid only while the
  * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
@@ -4575,6 +5053,31 @@ export class ScopedIoSurfaceFrame {
 
   get surface(): IoSurfaceFrame["surface"] {
     return this.#scope.active(this.#value).surface;
+  }
+}
+
+/**
+ * A `MetalGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedMetalGpuTexture {
+  readonly #value: MetalGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: MetalGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get texture(): MetalGpuTexture["texture"] {
+    return this.#scope.active(this.#value).texture;
   }
 }
 
@@ -4673,6 +5176,68 @@ export class ScopedOpaqueFdFrame {
 }
 
 /**
+ * A `OpaqueFdGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedOpaqueFdGpuTexture {
+  readonly #value: OpaqueFdGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: OpaqueFdGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get fd(): OpaqueFdGpuTexture["fd"] {
+    return this.#scope.active(this.#value).fd;
+  }
+
+  get allocationSize(): OpaqueFdGpuTexture["allocationSize"] {
+    return this.#value.allocationSize;
+  }
+
+  get dedicated(): OpaqueFdGpuTexture["dedicated"] {
+    return this.#value.dedicated;
+  }
+
+  get format(): OpaqueFdGpuTexture["format"] {
+    return this.#value.format;
+  }
+}
+
+/**
+ * A `OpenGlGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedOpenGlGpuTexture {
+  readonly #value: OpenGlGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: OpenGlGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get texture(): OpenGlGpuTexture["texture"] {
+    return this.#scope.active(this.#value).texture;
+  }
+}
+
+/**
  * A `OpenGlTextureFrame` whose native objects stay valid only while the
  * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
@@ -4706,6 +5271,43 @@ export class ScopedOpenGlTextureFrame {
 
   get depthInternalFormat(): OpenGlTextureFrame["depthInternalFormat"] {
     return this.#value.depthInternalFormat;
+  }
+}
+
+/**
+ * A `VulkanGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedVulkanGpuTexture {
+  readonly #value: VulkanGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: VulkanGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get image(): VulkanGpuTexture["image"] {
+    return this.#scope.active(this.#value).image;
+  }
+
+  get imageView(): VulkanGpuTexture["imageView"] {
+    return this.#scope.active(this.#value).imageView;
+  }
+
+  get format(): VulkanGpuTexture["format"] {
+    return this.#value.format;
+  }
+
+  get initialLayout(): VulkanGpuTexture["initialLayout"] {
+    return this.#value.initialLayout;
   }
 }
 
@@ -4767,6 +5369,31 @@ export class ScopedVulkanTextureFrame {
 }
 
 /**
+ * A `WebGlGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedWebGlGpuTexture {
+  readonly #value: WebGlGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: WebGlGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get texture(): WebGlGpuTexture["texture"] {
+    return this.#scope.active(this.#value).texture;
+  }
+}
+
+/**
  * A `WebGlTextureFrame` whose native objects stay valid only while the
  * callback of {@link AcquiredFrameHandle.withTexture} runs. Its other members stay
  * readable after the callback returns.
@@ -4799,6 +5426,31 @@ export class ScopedWebGlTextureFrame {
   }
 }
 
+/**
+ * A `WebGpuGpuTexture` whose native objects stay valid only while the
+ * callback of {@link GpuTextureHandle.withInfo} runs. Its other members stay
+ * readable after the callback returns.
+ */
+export class ScopedWebGpuGpuTexture {
+  readonly #value: WebGpuGpuTexture;
+  readonly #scope: ViewScope;
+
+  /**
+   * Created by the API, which passes a key that only it holds.
+   *
+   * @internal
+   */
+  constructor(key: AdoptKey, scope: ViewScope, value: WebGpuGpuTexture) {
+    checkKey(key);
+    this.#value = value;
+    this.#scope = scope;
+  }
+
+  get texture(): WebGpuGpuTexture["texture"] {
+    return this.#scope.active(this.#value).texture;
+  }
+}
+
 // How a dispatched call reaches the host value that its registration
 // rooted, by the callback type that the addon's trampoline numbers.
 defineCallbacks([
@@ -4810,6 +5462,14 @@ defineCallbacks([
       NonNullable<CameraTransitionHandler["callback"]>
     >;
     callback(end);
+  },
+  // mln_gpu_image_release_callback
+  (target, _args) => {
+    const callback = (target as Exclude<GpuImageRelease, NativeRegistration>)
+      .callback as NonNullable<
+      Exclude<GpuImageRelease, NativeRegistration>["callback"]
+    >;
+    callback();
   },
   // mln_log_callback
   (target, args) => {

@@ -45,10 +45,52 @@ function(mln_ffi_check_wasm_bindgen executable)
   endif()
 endfunction()
 
+# Reads MLN_NIGHTLY from mln-rs's mise config and checks that rustup has that
+# toolchain installed with rust-src and wasm32-unknown-unknown, which
+# tools/web-build.sh uses to rebuild std for size.
+function(mln_ffi_check_mln_nightly out_var)
+  file(READ "${MLN_FFI_MLN_RS_DIR}/.config/mise/config.toml" config)
+  if(NOT config MATCHES "MLN_NIGHTLY = \"([^\"]+)\"")
+    message(FATAL_ERROR "mln-rs's mise config has no MLN_NIGHTLY")
+  endif()
+  set(nightly "${CMAKE_MATCH_1}")
+  if(DEFINED ENV{MLN_NIGHTLY} AND NOT "$ENV{MLN_NIGHTLY}" STREQUAL "${nightly}")
+    message(
+      FATAL_ERROR
+        "MLN_NIGHTLY is $ENV{MLN_NIGHTLY}, but mln-rs pins ${nightly}. "
+        "Pin the same toolchain in .config/mise.web.toml.")
+  endif()
+  find_program(MLN_FFI_RUSTUP rustup REQUIRED)
+  execute_process(
+    COMMAND
+      "${MLN_FFI_RUSTUP}" component list --installed --toolchain "${nightly}"
+    OUTPUT_VARIABLE components
+    RESULT_VARIABLE status ERROR_QUIET)
+  if(NOT status EQUAL 0 OR NOT components MATCHES "(^|\n)rust-src(\n|$)")
+    message(
+      FATAL_ERROR
+        "A web preset needs Rust ${nightly} with rust-src, which "
+        "`MISE_ENV=web` installs (.config/mise.web.toml)")
+  endif()
+  execute_process(
+    COMMAND "${MLN_FFI_RUSTUP}" target list --installed --toolchain "${nightly}"
+    OUTPUT_VARIABLE targets
+    RESULT_VARIABLE status ERROR_QUIET)
+  if(NOT status EQUAL 0
+     OR NOT targets MATCHES "(^|\n)wasm32-unknown-unknown(\n|$)")
+    message(
+      FATAL_ERROR
+        "A web preset needs wasm32-unknown-unknown on Rust ${nightly}, which "
+        "`MISE_ENV=web` installs (.config/mise.web.toml)")
+  endif()
+  set(${out_var} "${nightly}" PARENT_SCOPE)
+endfunction()
+
 # Adds `target`, which builds the package, and installs the package with the
 # headers, the artifact descriptor, and the license notices.
 function(mln_ffi_add_web_package target)
   mln_ffi_check_mln_rs_headers()
+  mln_ffi_add_spirv_packs(spirv_stamp)
   mln_ffi_web_feature(feature)
   foreach(tool bash wasm-bindgen wasm-opt)
     string(TOUPPER "MLN_FFI_${tool}" variable)
@@ -63,6 +105,7 @@ function(mln_ffi_add_web_package target)
   endforeach()
   find_program(CARGO_EXECUTABLE cargo REQUIRED)
   mln_ffi_check_wasm_bindgen("${MLN_FFI_WASM_BINDGEN}")
+  mln_ffi_check_mln_nightly(mln_nightly)
   set(MLN_FFI_CARGO_TARGET_DIR "${PROJECT_SOURCE_DIR}/build/cargo"
       CACHE PATH "Cargo target directory for mln-rs")
 
@@ -89,12 +132,13 @@ function(mln_ffi_add_web_package target)
       -E
       env
       "CARGO_TARGET_DIR=${MLN_FFI_CARGO_TARGET_DIR}"
+      "MLN_NIGHTLY=${mln_nightly}"
       usage_profile=release
       "usage_backend=${feature}"
       "${MLN_FFI_BASH}"
       "${script}"
     DEPENDS
-      ${sources} "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
+      "${spirv_stamp}" ${sources} "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
       "${MLN_FFI_MLN_RS_DIR}/Cargo.lock" "${script}"
     WORKING_DIRECTORY "${MLN_FFI_MLN_RS_DIR}"
     COMMENT "Building mln-rs-c's browser package for ${feature}"

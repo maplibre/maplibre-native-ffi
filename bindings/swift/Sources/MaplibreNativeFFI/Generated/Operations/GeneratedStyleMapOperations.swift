@@ -371,6 +371,43 @@ public extension MapHandle {
     }
   }
 
+  /// Adds a dynamic image to the map's style, or replaces the image named
+  /// `imageId`.
+  ///
+  /// A dynamic image starts transparent at `width` by `height` physical pixels.
+  /// Publish its frames with `MapHandle.updateStyleImage()` or
+  /// `MapHandle.updateDynamicImages()`. Replacing an existing image discards
+  /// its previous frame.
+  ///
+  /// See `mln_map_set_dynamic_style_image` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `width` or `height` is zero, or when
+  ///   `options` is invalid.
+  /// - `Status.invalidState` while the style isn't loaded, as
+  ///   `MapHandle.setStyle()` describes.
+  @discardableResult
+  func setDynamicStyleImage(
+    _ bindingArg0: String,
+    width bindingArg1: UInt32,
+    height bindingArg2: UInt32,
+    options bindingArg3: StyleImageOptions? = nil
+  ) async throws -> CommandCompletion {
+    try await nativeCommand { raw, arena, completion, diagnostic in
+      try mln_map_set_dynamic_style_image(
+        raw,
+        arena.view(bindingArg0),
+        bindingArg1,
+        bindingArg2,
+        bindingArg3.map { try arena.store($0.nativeValue(arena: arena)) },
+        completion,
+        diagnostic
+      )
+    }
+  }
+
   /// Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
   /// that the source loads its data from.
   ///
@@ -572,6 +609,53 @@ public extension MapHandle {
     }
   }
 
+  /// Publishes frames of dynamic style images and/or empty image sources from
+  /// one GPU texture and requests a redraw.
+  ///
+  /// Each entry in `regions` names either a dynamic style image or an empty
+  /// image source (one with no `url` or static image) and its rectangle inside
+  /// `frame`. Every target updates atomically: a frame the map draws shows all
+  /// of the new frames or none of them, without editing the style or reloading
+  /// sources. Each style image rectangle must match its registered size; image
+  /// sources accept any positive size in bounds.
+  ///
+  /// GPU texture frames belong to the rendering device that draws them. When a
+  /// render target detaches, is abandoned, or loses its device, the library
+  /// drops its references to published GPU textures and invokes `on_release`.
+  /// After a device change, affected dynamic images and image sources draw
+  /// nothing until the host publishes again for the new device.
+  ///
+  /// See `mln_map_update_dynamic_images` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.unsupported` when this build or platform lacks `frame`'s texture
+  ///   or `ready_sync` kind.
+  /// - `Status.notFound` when the style has no image or source with one of the
+  ///   names.
+  /// - `Status.invalidState` when a style image or image source is static, or
+  ///   while the style isn't loaded, as `MapHandle.setStyle()` describes.
+  /// - `Status.invalidArgument` when a style image rectangle's size differs
+  ///   from its registered size, two of `regions` name the same target, or a
+  ///   source isn't an image source.
+  @discardableResult
+  func updateDynamicImages(
+    frame bindingArg0: GpuImageFrame,
+    regions bindingArg1: [DynamicImageRegion]
+  ) async throws -> CommandCompletion {
+    try await nativeCommand { raw, arena, completion, diagnostic in
+      try mln_map_update_dynamic_images(
+        raw,
+        arena.store(bindingArg0.nativeValue(arena: arena)),
+        arena.array(bindingArg1.map { try $0.nativeValue(arena: arena) }),
+        NativeInputArena.count(bindingArg1.count),
+        completion,
+        diagnostic
+      )
+    }
+  }
+
   /// Changes what `options` sets of an image source: its corners, and its
   /// image, from a URL or from pixels. The source keeps what `options` doesn't
   /// set.
@@ -595,6 +679,39 @@ public extension MapHandle {
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
       try mln_map_update_image_source(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
+        completion,
+        diagnostic
+      )
+    }
+  }
+
+  /// Publishes new CPU pixels for a dynamic style image and requests a redraw.
+  ///
+  /// Updating pixels does not edit the style or re-layout tiles. When frames
+  /// arrive faster than the map draws, the renderer skips superseded frames and
+  /// keeps the newest until replaced or removed.
+  ///
+  /// See `mln_map_update_style_image` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `image` is invalid.
+  /// - `Status.notFound` when the style has no image named `imageId`.
+  /// - `Status.invalidState` when the image is static, or while the style isn't
+  ///   loaded, as `MapHandle.setStyle()` describes.
+  /// - `Status.invalidArgument` when `image`'s dimensions differ from the
+  ///   registered image's.
+  @discardableResult
+  func updateStyleImage(
+    _ bindingArg0: String,
+    image bindingArg1: PremultipliedRgba8Image
+  ) async throws -> CommandCompletion {
+    try await nativeCommand { raw, arena, completion, diagnostic in
+      try mln_map_update_style_image(
         raw,
         arena.view(bindingArg0),
         arena.store(bindingArg1.nativeValue(arena: arena)),
@@ -675,6 +792,26 @@ public extension MapHandleDiscarding {
         nil,
         diagnostic
       ) }
+  }
+
+  func setDynamicStyleImage(
+    _ bindingArg0: String,
+    width bindingArg1: UInt32,
+    height bindingArg2: UInt32,
+    options bindingArg3: StyleImageOptions? = nil
+  ) throws {
+    try owner
+      .nativeInvoke { raw, arena, diagnostic in
+        try mln_map_set_dynamic_style_image(
+          raw,
+          arena.view(bindingArg0),
+          bindingArg1,
+          bindingArg2,
+          bindingArg3.map { try arena.store($0.nativeValue(arena: arena)) },
+          nil,
+          diagnostic
+        )
+      }
   }
 
   func setGeoJsonSourceData(
@@ -773,12 +910,43 @@ public extension MapHandleDiscarding {
       }
   }
 
+  func updateDynamicImages(
+    frame bindingArg0: GpuImageFrame,
+    regions bindingArg1: [DynamicImageRegion]
+  ) throws {
+    try owner
+      .nativeInvoke { raw, arena, diagnostic in
+        try mln_map_update_dynamic_images(
+          raw,
+          arena.store(bindingArg0.nativeValue(arena: arena)),
+          arena.array(bindingArg1.map { try $0.nativeValue(arena: arena) }),
+          NativeInputArena.count(bindingArg1.count),
+          nil,
+          diagnostic
+        )
+      }
+  }
+
   func updateImageSource(
     _ bindingArg0: String,
     options bindingArg1: ImageSourceOptions
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in try mln_map_update_image_source(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
+        nil,
+        diagnostic
+      ) }
+  }
+
+  func updateStyleImage(
+    _ bindingArg0: String,
+    image bindingArg1: PremultipliedRgba8Image
+  ) throws {
+    try owner
+      .nativeInvoke { raw, arena, diagnostic in try mln_map_update_style_image(
         raw,
         arena.view(bindingArg0),
         arena.store(bindingArg1.nativeValue(arena: arena)),

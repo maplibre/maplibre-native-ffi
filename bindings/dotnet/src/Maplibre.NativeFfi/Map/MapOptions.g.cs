@@ -156,6 +156,12 @@ public sealed record MapOptions
     public CameraMomentum? Momentum { get; init; }
 
     /// <summary>
+    /// The color the frame clears to before drawing the sky and layers, such as
+    /// behind the globe or past the horizon. Transparent by default.
+    /// </summary>
+    public Color? ClearColor { get; init; }
+
+    /// <summary>
     /// Removes the area that limits the camera's center.
     /// </summary>
     public bool Unbounded { get; init; }

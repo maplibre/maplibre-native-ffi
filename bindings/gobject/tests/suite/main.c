@@ -327,7 +327,8 @@ static void a_bulk_conversion_returns_every_result(void) {
   g_assert_cmpuint(points->len, ==, G_N_ELEMENTS(coordinates));
   MaplibreNativeFfiScreenPoint pixels[G_N_ELEMENTS(coordinates)];
   for (guint index = 0; index < points->len; index++) {
-    pixels[index] = *(MaplibreNativeFfiScreenPoint*)points->pdata[index];
+    pixels[index] =
+      ((MaplibreNativeFfiProjectedPoint*)points->pdata[index])->point;
   }
   g_autoptr(GPtrArray) found = maplibre_native_ffi_map_lat_lngs_for_pixels(
     map, NULL, pixels, G_N_ELEMENTS(pixels), TRUE, &error

@@ -216,17 +216,21 @@ test "synchronous calls fill caller-sized outputs in input order" {
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
     const coordinates = [_]maplibre.LatLng{ .{ .latitude = 0, .longitude = 0 }, .{ .latitude = 10, .longitude = 20 }, .{ .latitude = -12, .longitude = -30 } };
-    var points = try fixture.map.pixelsForLatLngs(testing.allocator, null, &coordinates, null);
-    defer points.deinit();
-    try testing.expectEqual(coordinates.len, points.value.len);
-    var wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, points.value, true, null);
+    var projected = try fixture.map.pixelsForLatLngs(testing.allocator, null, &coordinates, null);
+    defer projected.deinit();
+    try testing.expectEqual(coordinates.len, projected.value.len);
+    var points: [coordinates.len]maplibre.ScreenPoint = undefined;
+    for (projected.value, &points) |value, *point| {
+        point.* = value.point;
+    }
+    var wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &points, true, null);
     defer wrapped.deinit();
-    var unwrapped = try fixture.map.latLngsForPixels(testing.allocator, null, points.value, false, null);
+    var unwrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &points, false, null);
     defer unwrapped.deinit();
-    for (coordinates, points.value, wrapped.value, unwrapped.value) |coordinate, point, single_wrapped, single_unwrapped| {
+    for (coordinates, projected.value, points, wrapped.value, unwrapped.value) |coordinate, expected, point, single_wrapped, single_unwrapped| {
         var one_point = try fixture.map.pixelsForLatLngs(testing.allocator, null, &.{coordinate}, null);
         defer one_point.deinit();
-        try testing.expectEqualDeep(one_point.value[0], point);
+        try testing.expectEqualDeep(one_point.value[0], expected);
         var one_wrapped = try fixture.map.latLngsForPixels(testing.allocator, null, &.{point}, true, null);
         defer one_wrapped.deinit();
         try testing.expectEqualDeep(one_wrapped.value[0], single_wrapped);

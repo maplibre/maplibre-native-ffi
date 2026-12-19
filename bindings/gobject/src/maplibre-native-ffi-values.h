@@ -98,6 +98,7 @@ typedef struct _MaplibreNativeFfiAcquiredFrame MaplibreNativeFfiAcquiredFrame;
 typedef struct _MaplibreNativeFfiGestureRecognizer
   MaplibreNativeFfiGestureRecognizer;
 typedef struct _MaplibreNativeFfiGpuDevice MaplibreNativeFfiGpuDevice;
+typedef struct _MaplibreNativeFfiGpuTexture MaplibreNativeFfiGpuTexture;
 typedef struct _MaplibreNativeFfiMap MaplibreNativeFfiMap;
 typedef struct _MaplibreNativeFfiRegistry MaplibreNativeFfiRegistry;
 typedef struct _MaplibreNativeFfiRegistryBuilder
@@ -124,6 +125,13 @@ typedef struct _MaplibreNativeFfiDxgiSharedTextureFrame
   MaplibreNativeFfiDxgiSharedTextureFrame;
 typedef struct _MaplibreNativeFfiAcquiredFrameTexture
   MaplibreNativeFfiAcquiredFrameTexture;
+#define MAPLIBRE_NATIVE_FFI_TYPE_ANDROID_HARDWARE_BUFFER_IMAGE_FRAME \
+  (maplibre_native_ffi_android_hardware_buffer_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame,
+  maplibre_native_ffi_android_hardware_buffer_image_frame, MAPLIBRE_NATIVE_FFI,
+  ANDROID_HARDWARE_BUFFER_IMAGE_FRAME, GObject
+)
 #define MAPLIBRE_NATIVE_FFI_TYPE_ANDROID_WINDOW_TARGET \
   (maplibre_native_ffi_android_window_target_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -230,6 +238,20 @@ G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiD3d12DeviceDescriptor,
   maplibre_native_ffi_d3d12_device_descriptor, MAPLIBRE_NATIVE_FFI,
   D3D12_DEVICE_DESCRIPTOR, GObject
+)
+typedef struct _MaplibreNativeFfiD3d12GpuTexture
+  MaplibreNativeFfiD3d12GpuTexture;
+#define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_IMAGE_FRAME \
+  (maplibre_native_ffi_d3d12_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiD3d12ImageFrame, maplibre_native_ffi_d3d12_image_frame,
+  MAPLIBRE_NATIVE_FFI, D3D12_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_DYNAMIC_IMAGE_REGION \
+  (maplibre_native_ffi_dynamic_image_region_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiDynamicImageRegion, maplibre_native_ffi_dynamic_image_region,
+  MAPLIBRE_NATIVE_FFI, DYNAMIC_IMAGE_REGION, GObject
 )
 #define MAPLIBRE_NATIVE_FFI_TYPE_EGL_CONTEXT_DESCRIPTOR \
   (maplibre_native_ffi_egl_context_descriptor_get_type())
@@ -371,6 +393,66 @@ typedef struct _MaplibreNativeFfiGpuDeviceNativeContext
 G_DECLARE_FINAL_TYPE(
   MaplibreNativeFfiGpuDeviceOptions, maplibre_native_ffi_gpu_device_options,
   MAPLIBRE_NATIVE_FFI, GPU_DEVICE_OPTIONS, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_IMAGE_FRAME \
+  (maplibre_native_ffi_gpu_texture_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureImageFrame,
+  maplibre_native_ffi_gpu_texture_image_frame, MAPLIBRE_NATIVE_FFI,
+  GPU_TEXTURE_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_IMAGE_FRAME \
+  (maplibre_native_ffi_metal_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiMetalImageFrame, maplibre_native_ffi_metal_image_frame,
+  MAPLIBRE_NATIVE_FFI, METAL_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_IMAGE_FRAME \
+  (maplibre_native_ffi_vulkan_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiVulkanImageFrame, maplibre_native_ffi_vulkan_image_frame,
+  MAPLIBRE_NATIVE_FFI, VULKAN_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_IMAGE_FRAME \
+  (maplibre_native_ffi_web_gpu_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiWebGpuImageFrame, maplibre_native_ffi_web_gpu_image_frame,
+  MAPLIBRE_NATIVE_FFI, WEB_GPU_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_IO_SURFACE_IMAGE_FRAME \
+  (maplibre_native_ffi_io_surface_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiIoSurfaceImageFrame,
+  maplibre_native_ffi_io_surface_image_frame, MAPLIBRE_NATIVE_FFI,
+  IO_SURFACE_IMAGE_FRAME, GObject
+)
+typedef struct _MaplibreNativeFfiGpuImageFrameData
+  MaplibreNativeFfiGpuImageFrameData;
+typedef struct _MaplibreNativeFfiGpuImageRelease
+  MaplibreNativeFfiGpuImageRelease;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_FRAME \
+  (maplibre_native_ffi_gpu_image_frame_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuImageFrame, maplibre_native_ffi_gpu_image_frame,
+  MAPLIBRE_NATIVE_FFI, GPU_IMAGE_FRAME, GObject
+)
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_DMA_BUF_EXPORT \
+  (maplibre_native_ffi_gpu_texture_dma_buf_export_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureDmaBufExport,
+  maplibre_native_ffi_gpu_texture_dma_buf_export, MAPLIBRE_NATIVE_FFI,
+  GPU_TEXTURE_DMA_BUF_EXPORT, GObject
+)
+typedef struct _MaplibreNativeFfiGpuTextureExport
+  MaplibreNativeFfiGpuTextureExport;
+typedef struct _MaplibreNativeFfiMetalGpuTexture
+  MaplibreNativeFfiMetalGpuTexture;
+typedef struct _MaplibreNativeFfiGpuTextureInfo MaplibreNativeFfiGpuTextureInfo;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_OPTIONS \
+  (maplibre_native_ffi_gpu_texture_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiGpuTextureOptions, maplibre_native_ffi_gpu_texture_options,
+  MAPLIBRE_NATIVE_FFI, GPU_TEXTURE_OPTIONS, GObject
 )
 #define MAPLIBRE_NATIVE_FFI_TYPE_HTTP_HEADER \
   (maplibre_native_ffi_http_header_get_type())
@@ -1303,6 +1385,26 @@ typedef struct {
 } MaplibreNativeFfiClusterLeafPage;
 
 /**
+ * MaplibreNativeFfiColor:
+ * @r: r
+ * @g: g
+ * @b: b
+ * @a: a
+ *
+ * A straight (non-premultiplied) sRGB color. Each channel is finite and in `[0,
+ * 1]`. Zeroed is transparent.
+ *
+ * See `mln_color` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+ */
+typedef struct {
+  gfloat r;
+  gfloat g;
+  gfloat b;
+  gfloat a;
+} MaplibreNativeFfiColor;
+
+/**
  * MaplibreNativeFfiCrsPoint:
  * @x: x
  * @y: y
@@ -2006,6 +2108,55 @@ typedef struct {
 } MaplibreNativeFfiWebGlContextDescriptor;
 
 /**
+ * MaplibreNativeFfiWebGpuDeviceDescriptor:
+ * @device: Your `GPUDevice`.
+ *
+ * The browser WebGPU device that a WebGPU device wraps.
+ *
+ * See `mln_web_gpu_device_descriptor` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+ */
+typedef struct {
+  guint32 device;
+} MaplibreNativeFfiWebGpuDeviceDescriptor;
+
+/**
+ * MaplibreNativeFfiOpenGlImageFrame:
+ * @texture: texture
+ * @width: width
+ * @height: height
+ *
+ * A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the map's
+ * OpenGL share group, with row zero at the top.
+ *
+ * See `mln_open_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+  guint32 width;
+  guint32 height;
+} MaplibreNativeFfiOpenGlImageFrame;
+
+/**
+ * MaplibreNativeFfiWebGlImageFrame:
+ * @texture: The `WebGLTexture`.
+ * @width: width
+ * @height: height
+ *
+ * A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+ * map's shared WebGL2 context, with row zero at the top.
+ *
+ * See `mln_web_gl_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+  guint32 width;
+  guint32 height;
+} MaplibreNativeFfiWebGlImageFrame;
+
+/**
  * MaplibreNativeFfiGpuSync:
  * @kind: kind
  * @handle: The object to wait on, for the kinds that name one.
@@ -2021,6 +2172,98 @@ typedef struct {
   guint64 handle;
   guint64 value;
 } MaplibreNativeFfiGpuSync;
+
+/**
+ * MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport:
+ * @usage: Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled.
+ *
+ * Android hardware buffer export settings for
+ * `maplibre_native_ffi_gpu_device_gpu_texture_create()`.
+ *
+ * See `mln_gpu_texture_android_hardware_buffer_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint64 usage;
+} MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport;
+
+/**
+ * MaplibreNativeFfiVulkanGpuTexture:
+ * @image: image
+ * @image_view: image_view
+ * @format: The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+ * @initial_layout: The image's layout immediately after creation
+ *   (`VK_IMAGE_LAYOUT_UNDEFINED`).
+ *
+ * A Vulkan `VkImage` backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_vulkan_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint64 image;
+  guint64 image_view;
+  guint32 format;
+  guint32 initial_layout;
+} MaplibreNativeFfiVulkanGpuTexture;
+
+/**
+ * MaplibreNativeFfiOpenGlGpuTexture:
+ * @texture: texture
+ *
+ * An OpenGL `GL_TEXTURE_2D` name backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_open_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+} MaplibreNativeFfiOpenGlGpuTexture;
+
+/**
+ * MaplibreNativeFfiWebGlGpuTexture:
+ * @texture: texture
+ *
+ * A browser `WebGLTexture` backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_web_gl_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+} MaplibreNativeFfiWebGlGpuTexture;
+
+/**
+ * MaplibreNativeFfiWebGpuGpuTexture:
+ * @texture: texture
+ *
+ * A browser WebGPU `GPUTexture` backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_web_gpu_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  guint32 texture;
+} MaplibreNativeFfiWebGpuGpuTexture;
+
+/**
+ * MaplibreNativeFfiOpaqueFdGpuTexture:
+ * @fd: fd
+ * @allocation_size: allocation_size
+ * @dedicated: dedicated
+ * @format: The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+ *
+ * An opaque file descriptor backing an exported `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_opaque_fd_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+typedef struct {
+  gint32 fd;
+  guint64 allocation_size;
+  gboolean dedicated;
+  guint32 format;
+} MaplibreNativeFfiOpaqueFdGpuTexture;
 
 /**
  * MaplibreNativeFfiImageContent:
@@ -2188,6 +2431,32 @@ typedef struct {
 typedef struct {
   MaplibreNativeFfiLogicalSize logical_size;
 } MaplibreNativeFfiOffscreenTarget;
+
+/**
+ * MaplibreNativeFfiProjectedPoint:
+ * @point: Where the coordinate draws. Behind the camera, where nothing draws,
+ *   it is the coordinate's mirror image through the camera: seen from another
+ *   screen point, the coordinate lies in the direction away from `point`. It
+ *   can be infinite or NaN where `camera_distance` is zero.
+ * @camera_distance: How far in front of the camera the coordinate lies along
+ *   the camera's line of sight, over the camera's distance to its center: 1 at
+ *   the center, more beyond it, and zero or less behind the camera.
+ * @occluded: Whether the globe hides the coordinate from the camera.
+ *
+ * Where a coordinate lands on a view's screen, as
+ * `maplibre_native_ffi_map_pixels_for_lat_lngs()` reports it.
+ *
+ * The coordinate draws at `point` when `camera_distance` is positive and
+ * `occluded` is false. `point` can lie outside the map's bounds.
+ *
+ * See `mln_projected_point` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+ */
+typedef struct {
+  MaplibreNativeFfiScreenPoint point;
+  gdouble camera_distance;
+  gboolean occluded;
+} MaplibreNativeFfiProjectedPoint;
 
 /**
  * MaplibreNativeFfiRenderAbandonResult:
@@ -2624,6 +2893,20 @@ typedef struct {
 typedef void (*MaplibreNativeFfiCameraTransitionEndCallback)(
   MaplibreNativeFfiCameraTransitionEnd* end, gpointer user_data
 );
+
+/**
+ * MaplibreNativeFfiGpuImageReleaseCallback:
+ * @user_data: (closure): the data that the callback's setter received
+ *
+ * Notifies the host that no renderer can read a published GPU texture again, so
+ * the host may write to, recycle, or destroy it.
+ *
+ * Runs on the thread-default main context of the thread that started the call.
+ *
+ * See `mln_gpu_image_release_callback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+typedef void (*MaplibreNativeFfiGpuImageReleaseCallback)(gpointer user_data);
 
 /**
  * MaplibreNativeFfiLogCallback:
@@ -3896,6 +4179,51 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiAcquiredFrameTexture,
   maplibre_native_ffi_acquired_frame_texture_free
 )
+
+/**
+ * MaplibreNativeFfiAndroidHardwareBufferImageFrame:
+ *
+ * A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage
+ * and row zero at the top, consumable on both Vulkan and OpenGL ES without
+ * requiring a shared `MaplibreNativeFfiGpuDevice`.
+ *
+ * See `mln_android_hardware_buffer_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_android_hardware_buffer_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiAndroidHardwareBufferImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiAndroidHardwareBufferImageFrame*
+maplibre_native_ffi_android_hardware_buffer_image_frame_new(void);
+
+/**
+ * MaplibreNativeFfiAndroidHardwareBufferImageFrame:buffer: (setter set_buffer) (getter get_buffer)
+ *
+ * The `AHardwareBuffer*`, retained by the library for the frame's life.
+ */
+/**
+ * maplibre_native_ffi_android_hardware_buffer_image_frame_get_buffer: (get-property buffer)
+ *
+ * Gets `MaplibreNativeFfiAndroidHardwareBufferImageFrame:buffer`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_android_hardware_buffer_image_frame_get_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_android_hardware_buffer_image_frame_set_buffer: (set-property buffer)
+ *
+ * Sets `MaplibreNativeFfiAndroidHardwareBufferImageFrame:buffer`.
+ */
+void maplibre_native_ffi_android_hardware_buffer_image_frame_set_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* self, gpointer value
+);
 
 GType maplibre_native_ffi_logical_size_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_SIZE \
@@ -7346,6 +7674,32 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_cluster_feature_selection_free
 )
 
+GType maplibre_native_ffi_color_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_COLOR (maplibre_native_ffi_color_get_type())
+
+/**
+ * maplibre_native_ffi_color_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiColor* maplibre_native_ffi_color_copy(
+  const MaplibreNativeFfiColor* self
+);
+
+/**
+ * maplibre_native_ffi_color_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_color_free(MaplibreNativeFfiColor* self);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiColor, maplibre_native_ffi_color_free
+)
+
 GType maplibre_native_ffi_crs_point_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_CRS_POINT \
   (maplibre_native_ffi_crs_point_get_type())
@@ -7795,6 +8149,158 @@ void maplibre_native_ffi_d3d12_device_descriptor_set_command_queue(
   MaplibreNativeFfiD3d12DeviceDescriptor* self, gpointer value
 );
 
+/**
+ * MaplibreNativeFfiD3d12GpuTexture:
+ *
+ * A D3D12 `ID3D12Resource` backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_d3d12_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+GType maplibre_native_ffi_d3d12_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_D3D12_GPU_TEXTURE \
+  (maplibre_native_ffi_d3d12_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiD3d12GpuTexture` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiD3d12GpuTexture* maplibre_native_ffi_d3d12_gpu_texture_new(
+  void
+);
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiD3d12GpuTexture* maplibre_native_ffi_d3d12_gpu_texture_copy(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_d3d12_gpu_texture_free(
+  MaplibreNativeFfiD3d12GpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_get_resource:
+ *
+ * The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_d3d12_gpu_texture_get_resource(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_get_format:
+ *
+ * The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_d3d12_gpu_texture_get_format(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_gpu_texture_get_initial_state:
+ *
+ * The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`).
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_d3d12_gpu_texture_get_initial_state(
+  const MaplibreNativeFfiD3d12GpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiD3d12GpuTexture, maplibre_native_ffi_d3d12_gpu_texture_free
+)
+
+/**
+ * MaplibreNativeFfiD3d12ImageFrame:
+ *
+ * A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on the
+ * map's device with row zero at the top.
+ *
+ * See `mln_d3d12_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_d3d12_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiD3d12ImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiD3d12ImageFrame* maplibre_native_ffi_d3d12_image_frame_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiD3d12ImageFrame:resource: (setter set_resource) (getter get_resource)
+ *
+ * The `ID3D12Resource`.
+ */
+/**
+ * maplibre_native_ffi_d3d12_image_frame_get_resource: (get-property resource)
+ *
+ * Gets `MaplibreNativeFfiD3d12ImageFrame:resource`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_d3d12_image_frame_get_resource(
+  MaplibreNativeFfiD3d12ImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_image_frame_set_resource: (set-property resource)
+ *
+ * Sets `MaplibreNativeFfiD3d12ImageFrame:resource`.
+ */
+void maplibre_native_ffi_d3d12_image_frame_set_resource(
+  MaplibreNativeFfiD3d12ImageFrame* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiD3d12ImageFrame:state: (setter set_state) (getter get_state)
+ *
+ * The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+ * returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+ */
+/**
+ * maplibre_native_ffi_d3d12_image_frame_get_state: (get-property state)
+ *
+ * Gets `MaplibreNativeFfiD3d12ImageFrame:state`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_d3d12_image_frame_get_state(
+  MaplibreNativeFfiD3d12ImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_d3d12_image_frame_set_state: (set-property state)
+ *
+ * Sets `MaplibreNativeFfiD3d12ImageFrame:state`.
+ */
+void maplibre_native_ffi_d3d12_image_frame_set_state(
+  MaplibreNativeFfiD3d12ImageFrame* self, guint32 value
+);
+
 GType maplibre_native_ffi_dma_buf_format_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_DMA_BUF_FORMAT \
   (maplibre_native_ffi_dma_buf_format_get_type())
@@ -7823,6 +8329,177 @@ void maplibre_native_ffi_dma_buf_format_free(
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiDmaBufFormat, maplibre_native_ffi_dma_buf_format_free
 )
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:
+ *
+ * One target and source rectangle inside an `MaplibreNativeFfiGpuImageFrame`.
+ *
+ * See `mln_dynamic_image_region` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiDynamicImageRegion` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiDynamicImageRegion*
+maplibre_native_ffi_dynamic_image_region_new(void);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:kind: (setter set_kind) (getter get_kind)
+ *
+ * The `kind` member.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_kind: (get-property kind)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:kind`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiDynamicImageTargetKind
+maplibre_native_ffi_dynamic_image_region_get_kind(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_kind: (set-property kind)
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:kind`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_kind(
+  MaplibreNativeFfiDynamicImageRegion* self,
+  MaplibreNativeFfiDynamicImageTargetKind value
+);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:id: (setter set_id) (getter get_id)
+ *
+ * The style image ID or image source ID.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_id: (get-property id)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:id`.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_dynamic_image_region_get_id(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_id: (set-property id)
+ * @value: the UTF-8 text
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:id`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_id(
+  MaplibreNativeFfiDynamicImageRegion* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:x: (setter set_x) (getter get_x)
+ *
+ * The rectangle's left edge, in pixels from the texture's left.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_x: (get-property x)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:x`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_dynamic_image_region_get_x(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_x: (set-property x)
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:x`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_x(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:y: (setter set_y) (getter get_y)
+ *
+ * The rectangle's top edge, in pixels from the texture's top row.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_y: (get-property y)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:y`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_dynamic_image_region_get_y(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_y: (set-property y)
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:y`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_y(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:width: (setter set_width) (getter get_width)
+ *
+ * The `width` member.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_width: (get-property width)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:width`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_dynamic_image_region_get_width(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_width: (set-property width)
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:width`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_width(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiDynamicImageRegion:height: (setter set_height) (getter get_height)
+ *
+ * The `height` member.
+ */
+/**
+ * maplibre_native_ffi_dynamic_image_region_get_height: (get-property height)
+ *
+ * Gets `MaplibreNativeFfiDynamicImageRegion:height`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_dynamic_image_region_get_height(
+  MaplibreNativeFfiDynamicImageRegion* self
+);
+
+/**
+ * maplibre_native_ffi_dynamic_image_region_set_height: (set-property height)
+ *
+ * Sets `MaplibreNativeFfiDynamicImageRegion:height`.
+ */
+void maplibre_native_ffi_dynamic_image_region_set_height(
+  MaplibreNativeFfiDynamicImageRegion* self, guint32 value
+);
 
 /**
  * MaplibreNativeFfiEglContextDescriptor:
@@ -12609,6 +13286,37 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_web_gl_context_descriptor_free
 )
 
+GType maplibre_native_ffi_web_gpu_device_descriptor_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_DEVICE_DESCRIPTOR \
+  (maplibre_native_ffi_web_gpu_device_descriptor_get_type())
+
+/**
+ * maplibre_native_ffi_web_gpu_device_descriptor_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGpuDeviceDescriptor*
+maplibre_native_ffi_web_gpu_device_descriptor_copy(
+  const MaplibreNativeFfiWebGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_web_gpu_device_descriptor_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gpu_device_descriptor_free(
+  MaplibreNativeFfiWebGpuDeviceDescriptor* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGpuDeviceDescriptor,
+  maplibre_native_ffi_web_gpu_device_descriptor_free
+)
+
 /**
  * MaplibreNativeFfiGpuDeviceDescriptor:
  *
@@ -12858,6 +13566,42 @@ gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gl(
  */
 MaplibreNativeFfiWebGlContextDescriptor*
 maplibre_native_ffi_gpu_device_descriptor_get_web_gl(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_new_web_gpu: (constructor)
+ * @value: the value
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_new_web_gpu(
+  const MaplibreNativeFfiWebGpuDeviceDescriptor* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_is_web_gpu:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_device_descriptor_get_web_gpu`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_device_descriptor_is_web_gpu(
+  const MaplibreNativeFfiGpuDeviceDescriptor* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_device_descriptor_get_web_gpu:
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGpuDeviceDescriptor*
+maplibre_native_ffi_gpu_device_descriptor_get_web_gpu(
   const MaplibreNativeFfiGpuDeviceDescriptor* self
 );
 
@@ -13294,6 +14038,782 @@ void maplibre_native_ffi_gpu_device_options_set_power_preference(
   MaplibreNativeFfiGpuPowerPreference value
 );
 
+/**
+ * MaplibreNativeFfiGpuTextureImageFrame:
+ *
+ * An engine-allocated `MaplibreNativeFfiGpuTexture` published as a dynamic
+ * frame.
+ *
+ * See `mln_gpu_texture_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gpu_texture_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGpuTextureImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureImageFrame*
+maplibre_native_ffi_gpu_texture_image_frame_new(void);
+
+/**
+ * MaplibreNativeFfiGpuTextureImageFrame:texture: (setter set_texture) (getter get_texture)
+ *
+ * The `texture` member.
+ */
+/**
+ * maplibre_native_ffi_gpu_texture_image_frame_get_texture: (get-property texture)
+ *
+ * Gets `MaplibreNativeFfiGpuTextureImageFrame:texture`.
+ *
+ * Returns: (transfer none) (nullable): the handle
+ */
+MaplibreNativeFfiGpuTexture*
+maplibre_native_ffi_gpu_texture_image_frame_get_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_image_frame_set_texture: (set-property texture)
+ * @value: (nullable): the handle, or %NULL
+ *
+ * Sets `MaplibreNativeFfiGpuTextureImageFrame:texture`.
+ */
+void maplibre_native_ffi_gpu_texture_image_frame_set_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* self,
+  MaplibreNativeFfiGpuTexture* value
+);
+
+/**
+ * MaplibreNativeFfiMetalImageFrame:
+ *
+ * A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+ *
+ * See `mln_metal_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_metal_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiMetalImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMetalImageFrame* maplibre_native_ffi_metal_image_frame_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiMetalImageFrame:texture: (setter set_texture) (getter get_texture)
+ *
+ * A copyable, single-sample 2D RGBA8Unorm `MTLTexture`.
+ */
+/**
+ * maplibre_native_ffi_metal_image_frame_get_texture: (get-property texture)
+ *
+ * Gets `MaplibreNativeFfiMetalImageFrame:texture`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_metal_image_frame_get_texture(
+  MaplibreNativeFfiMetalImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_metal_image_frame_set_texture: (set-property texture)
+ *
+ * Sets `MaplibreNativeFfiMetalImageFrame:texture`.
+ */
+void maplibre_native_ffi_metal_image_frame_set_texture(
+  MaplibreNativeFfiMetalImageFrame* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:
+ *
+ * A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
+ * with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+ *
+ * See `mln_vulkan_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiVulkanImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiVulkanImageFrame* maplibre_native_ffi_vulkan_image_frame_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:device: (setter set_device) (getter get_device)
+ *
+ * The Vulkan `MaplibreNativeFfiGpuDevice` that owns `image`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiVulkanImageFrame:device`.
+ *
+ * Returns: (transfer none) (nullable): the handle
+ */
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_vulkan_image_frame_get_device(
+  MaplibreNativeFfiVulkanImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_image_frame_set_device: (set-property device)
+ * @value: (nullable): the handle, or %NULL
+ *
+ * Sets `MaplibreNativeFfiVulkanImageFrame:device`.
+ */
+void maplibre_native_ffi_vulkan_image_frame_set_device(
+  MaplibreNativeFfiVulkanImageFrame* self, MaplibreNativeFfiGpuDevice* value
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:image: (setter set_image) (getter get_image)
+ *
+ * The `VkImage`.
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_get_image: (get-property image)
+ *
+ * Gets `MaplibreNativeFfiVulkanImageFrame:image`.
+ *
+ * Returns: the value
+ */
+guint64 maplibre_native_ffi_vulkan_image_frame_get_image(
+  MaplibreNativeFfiVulkanImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_image_frame_set_image: (set-property image)
+ *
+ * Sets `MaplibreNativeFfiVulkanImageFrame:image`.
+ */
+void maplibre_native_ffi_vulkan_image_frame_set_image(
+  MaplibreNativeFfiVulkanImageFrame* self, guint64 value
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:width: (setter set_width) (getter get_width)
+ *
+ * The `width` member.
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_get_width: (get-property width)
+ *
+ * Gets `MaplibreNativeFfiVulkanImageFrame:width`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_vulkan_image_frame_get_width(
+  MaplibreNativeFfiVulkanImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_image_frame_set_width: (set-property width)
+ *
+ * Sets `MaplibreNativeFfiVulkanImageFrame:width`.
+ */
+void maplibre_native_ffi_vulkan_image_frame_set_width(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:height: (setter set_height) (getter get_height)
+ *
+ * The `height` member.
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_get_height: (get-property height)
+ *
+ * Gets `MaplibreNativeFfiVulkanImageFrame:height`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_vulkan_image_frame_get_height(
+  MaplibreNativeFfiVulkanImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_image_frame_set_height: (set-property height)
+ *
+ * Sets `MaplibreNativeFfiVulkanImageFrame:height`.
+ */
+void maplibre_native_ffi_vulkan_image_frame_set_height(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiVulkanImageFrame:layout: (setter set_layout) (getter get_layout)
+ *
+ * The `VkImageLayout` that `image` is in on entry and returns to after copy.
+ * Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+ */
+/**
+ * maplibre_native_ffi_vulkan_image_frame_get_layout: (get-property layout)
+ *
+ * Gets `MaplibreNativeFfiVulkanImageFrame:layout`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_vulkan_image_frame_get_layout(
+  MaplibreNativeFfiVulkanImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_image_frame_set_layout: (set-property layout)
+ *
+ * Sets `MaplibreNativeFfiVulkanImageFrame:layout`.
+ */
+void maplibre_native_ffi_vulkan_image_frame_set_layout(
+  MaplibreNativeFfiVulkanImageFrame* self, guint32 value
+);
+
+GType maplibre_native_ffi_open_gl_image_frame_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_IMAGE_FRAME \
+  (maplibre_native_ffi_open_gl_image_frame_get_type())
+
+/**
+ * maplibre_native_ffi_open_gl_image_frame_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiOpenGlImageFrame* maplibre_native_ffi_open_gl_image_frame_copy(
+  const MaplibreNativeFfiOpenGlImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_open_gl_image_frame_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_open_gl_image_frame_free(
+  MaplibreNativeFfiOpenGlImageFrame* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiOpenGlImageFrame,
+  maplibre_native_ffi_open_gl_image_frame_free
+)
+
+GType maplibre_native_ffi_web_gl_image_frame_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_IMAGE_FRAME \
+  (maplibre_native_ffi_web_gl_image_frame_get_type())
+
+/**
+ * maplibre_native_ffi_web_gl_image_frame_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGlImageFrame* maplibre_native_ffi_web_gl_image_frame_copy(
+  const MaplibreNativeFfiWebGlImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_image_frame_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gl_image_frame_free(
+  MaplibreNativeFfiWebGlImageFrame* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGlImageFrame, maplibre_native_ffi_web_gl_image_frame_free
+)
+
+/**
+ * MaplibreNativeFfiWebGpuImageFrame:
+ *
+ * A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture`
+ * with `COPY_SRC` usage on `device`.
+ *
+ * See `mln_web_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_web_gpu_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiWebGpuImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiWebGpuImageFrame* maplibre_native_ffi_web_gpu_image_frame_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiWebGpuImageFrame:device: (setter set_device) (getter get_device)
+ *
+ * The WebGPU `MaplibreNativeFfiGpuDevice` that owns `texture`.
+ */
+/**
+ * maplibre_native_ffi_web_gpu_image_frame_get_device: (get-property device)
+ *
+ * Gets `MaplibreNativeFfiWebGpuImageFrame:device`.
+ *
+ * Returns: (transfer none) (nullable): the handle
+ */
+MaplibreNativeFfiGpuDevice* maplibre_native_ffi_web_gpu_image_frame_get_device(
+  MaplibreNativeFfiWebGpuImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_web_gpu_image_frame_set_device: (set-property device)
+ * @value: (nullable): the handle, or %NULL
+ *
+ * Sets `MaplibreNativeFfiWebGpuImageFrame:device`.
+ */
+void maplibre_native_ffi_web_gpu_image_frame_set_device(
+  MaplibreNativeFfiWebGpuImageFrame* self, MaplibreNativeFfiGpuDevice* value
+);
+
+/**
+ * MaplibreNativeFfiWebGpuImageFrame:texture: (setter set_texture) (getter get_texture)
+ *
+ * The `GPUTexture`.
+ */
+/**
+ * maplibre_native_ffi_web_gpu_image_frame_get_texture: (get-property texture)
+ *
+ * Gets `MaplibreNativeFfiWebGpuImageFrame:texture`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_web_gpu_image_frame_get_texture(
+  MaplibreNativeFfiWebGpuImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_web_gpu_image_frame_set_texture: (set-property texture)
+ *
+ * Sets `MaplibreNativeFfiWebGpuImageFrame:texture`.
+ */
+void maplibre_native_ffi_web_gpu_image_frame_set_texture(
+  MaplibreNativeFfiWebGpuImageFrame* self, guint32 value
+);
+
+/**
+ * MaplibreNativeFfiIoSurfaceImageFrame:
+ *
+ * A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the
+ * top, imported onto the map's Metal device on copy.
+ *
+ * See `mln_io_surface_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_io_surface_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiIoSurfaceImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiIoSurfaceImageFrame*
+maplibre_native_ffi_io_surface_image_frame_new(void);
+
+/**
+ * MaplibreNativeFfiIoSurfaceImageFrame:surface: (setter set_surface) (getter get_surface)
+ *
+ * The `IOSurfaceRef`, retained by the library for the frame's life.
+ */
+/**
+ * maplibre_native_ffi_io_surface_image_frame_get_surface: (get-property surface)
+ *
+ * Gets `MaplibreNativeFfiIoSurfaceImageFrame:surface`.
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_io_surface_image_frame_get_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_io_surface_image_frame_set_surface: (set-property surface)
+ *
+ * Sets `MaplibreNativeFfiIoSurfaceImageFrame:surface`.
+ */
+void maplibre_native_ffi_io_surface_image_frame_set_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* self, gpointer value
+);
+
+/**
+ * MaplibreNativeFfiGpuImageFrameData:
+ *
+ * The texture of each kind that
+ * `maplibre_native_ffi_map_update_dynamic_images_async()` accepts.
+ *
+ * See `mln_gpu_image_frame_data` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+GType maplibre_native_ffi_gpu_image_frame_data_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_FRAME_DATA \
+  (maplibre_native_ffi_gpu_image_frame_data_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_copy(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_image_frame_data_free(
+  MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_texture: (constructor)
+ * @value: the value
+ *
+ * The `texture` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_texture(
+  MaplibreNativeFfiGpuTextureImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_texture:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_texture`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_texture(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_texture:
+ *
+ * The `texture` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGpuTextureImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_texture(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_metal: (constructor)
+ * @value: the value
+ *
+ * The `metal` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_metal(
+  MaplibreNativeFfiMetalImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_metal:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_metal`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_metal(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_metal:
+ *
+ * The `metal` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMetalImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_metal(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_vulkan: (constructor)
+ * @value: the value
+ *
+ * The `vulkan` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_vulkan(
+  MaplibreNativeFfiVulkanImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_vulkan:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_vulkan`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_vulkan(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_vulkan:
+ *
+ * The `vulkan` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiVulkanImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_vulkan(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_d3d12: (constructor)
+ * @value: the value
+ *
+ * The `d3d12` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_d3d12(
+  MaplibreNativeFfiD3d12ImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_d3d12:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_d3d12`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_d3d12(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_d3d12:
+ *
+ * The `d3d12` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiD3d12ImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_d3d12(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_open_gl: (constructor)
+ * @value: the value
+ *
+ * The `open_gl` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_open_gl(
+  const MaplibreNativeFfiOpenGlImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_open_gl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_open_gl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_open_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_open_gl:
+ *
+ * The `open_gl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiOpenGlImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_open_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_web_gl: (constructor)
+ * @value: the value
+ *
+ * The `web_gl` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_web_gl(
+  const MaplibreNativeFfiWebGlImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_web_gl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_web_gl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_web_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_web_gl:
+ *
+ * The `web_gl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGlImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_web_gl(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_web_gpu: (constructor)
+ * @value: the value
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_web_gpu(
+  MaplibreNativeFfiWebGpuImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_web_gpu:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_web_gpu`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_web_gpu(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_web_gpu:
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGpuImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_web_gpu(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_android_hardware_buffer: (constructor)
+ * @value: the value
+ *
+ * The `android_hardware_buffer` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_android_hardware_buffer(
+  MaplibreNativeFfiAndroidHardwareBufferImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_android_hardware_buffer:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_android_hardware_buffer`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_android_hardware_buffer:
+ *
+ * The `android_hardware_buffer` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAndroidHardwareBufferImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_new_io_surface: (constructor)
+ * @value: the value
+ *
+ * The `io_surface` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_data_new_io_surface(
+  MaplibreNativeFfiIoSurfaceImageFrame* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_is_io_surface:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_image_frame_data_get_io_surface`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_image_frame_data_is_io_surface(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_data_get_io_surface:
+ *
+ * The `io_surface` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiIoSurfaceImageFrame*
+maplibre_native_ffi_gpu_image_frame_data_get_io_surface(
+  const MaplibreNativeFfiGpuImageFrameData* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuImageFrameData,
+  maplibre_native_ffi_gpu_image_frame_data_free
+)
+
 GType maplibre_native_ffi_gpu_sync_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_GPU_SYNC \
   (maplibre_native_ffi_gpu_sync_get_type())
@@ -13320,6 +14840,1008 @@ void maplibre_native_ffi_gpu_sync_free(MaplibreNativeFfiGpuSync* self);
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiGpuSync, maplibre_native_ffi_gpu_sync_free
 )
+
+/**
+ * MaplibreNativeFfiGpuImageRelease:
+ *
+ * Optional callback registration invoked when a published GPU texture is free.
+ *
+ * Runs on the thread-default main context of the thread that started the call.
+ *
+ * See `mln_gpu_image_release` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+GType maplibre_native_ffi_gpu_image_release_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_IMAGE_RELEASE \
+  (maplibre_native_ffi_gpu_image_release_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_image_release_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGpuImageRelease` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageRelease* maplibre_native_ffi_gpu_image_release_new(
+  void
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_release_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuImageRelease* maplibre_native_ffi_gpu_image_release_copy(
+  const MaplibreNativeFfiGpuImageRelease* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_release_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_image_release_free(
+  MaplibreNativeFfiGpuImageRelease* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_release_set_callback:
+ * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
+ * @user_data: the data to pass to `callback`
+ * @notify: the function that frees `user_data` after the last call
+ *
+ * Null when the host does not need a CPU release callback.
+ */
+void maplibre_native_ffi_gpu_image_release_set_callback(
+  MaplibreNativeFfiGpuImageRelease* self,
+  MaplibreNativeFfiGpuImageReleaseCallback callback, gpointer user_data,
+  GDestroyNotify notify
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuImageRelease, maplibre_native_ffi_gpu_image_release_free
+)
+
+/**
+ * MaplibreNativeFfiGpuImageFrame:
+ *
+ * A GPU texture holding frames for one or more dynamic style images and/or
+ * image sources, for `maplibre_native_ffi_map_update_dynamic_images_async()`.
+ *
+ * See `mln_gpu_image_frame` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gpu_image_frame_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGpuImageFrame` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuImageFrame* maplibre_native_ffi_gpu_image_frame_new(void);
+
+/**
+ * MaplibreNativeFfiGpuImageFrame:data: (setter set_data) (getter get_data)
+ *
+ * The `data` member.
+ */
+/**
+ * maplibre_native_ffi_gpu_image_frame_get_data: (get-property data)
+ *
+ * Gets `MaplibreNativeFfiGpuImageFrame:data`.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiGpuImageFrameData*
+maplibre_native_ffi_gpu_image_frame_get_data(
+  MaplibreNativeFfiGpuImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_set_data: (set-property data)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGpuImageFrame:data`.
+ */
+void maplibre_native_ffi_gpu_image_frame_set_data(
+  MaplibreNativeFfiGpuImageFrame* self,
+  const MaplibreNativeFfiGpuImageFrameData* value
+);
+
+/**
+ * MaplibreNativeFfiGpuImageFrame:ready-sync: (setter set_ready_sync) (getter get_ready_sync)
+ *
+ * Synchronization the renderer waits on before copying from the texture. Zero
+ * (`MAPLIBRE_NATIVE_FFI_GPU_SYNC_CPU_COMPLETE`) or
+ * `MAPLIBRE_NATIVE_FFI_GPU_SYNC_QUEUE_ORDER` needs no wait object. Unlike
+ * `maplibre_native_ffi_acquired_frame_release()`, the library never consumes
+ * `ready_sync` objects: it duplicates `MAPLIBRE_NATIVE_FFI_GPU_SYNC_SYNC_FD`
+ * descriptors during this call, and the caller keeps any other wait object
+ * (such as `MAPLIBRE_NATIVE_FFI_GPU_SYNC_OPEN_GL_FENCE` or timeline semaphore)
+ * alive until `on_release` runs.
+ */
+/**
+ * maplibre_native_ffi_gpu_image_frame_get_ready_sync: (get-property ready-sync)
+ *
+ * Gets `MaplibreNativeFfiGpuImageFrame:ready-sync`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGpuSync* maplibre_native_ffi_gpu_image_frame_get_ready_sync(
+  MaplibreNativeFfiGpuImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_set_ready_sync: (set-property ready-sync)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGpuImageFrame:ready-sync`.
+ */
+void maplibre_native_ffi_gpu_image_frame_set_ready_sync(
+  MaplibreNativeFfiGpuImageFrame* self, const MaplibreNativeFfiGpuSync* value
+);
+
+/**
+ * MaplibreNativeFfiGpuImageFrame:on-release: (setter set_on_release) (getter get_on_release)
+ *
+ * Optional callback invoked once no renderer can read any of the regions again,
+ * including when frames are skipped, superseded, rejected asynchronously, or
+ * cleared on style reload, target detach, or device loss.
+ */
+/**
+ * maplibre_native_ffi_gpu_image_frame_get_on_release: (get-property on-release)
+ *
+ * Gets `MaplibreNativeFfiGpuImageFrame:on-release`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGpuImageRelease*
+maplibre_native_ffi_gpu_image_frame_get_on_release(
+  MaplibreNativeFfiGpuImageFrame* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_image_frame_set_on_release: (set-property on-release)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGpuImageFrame:on-release`.
+ */
+void maplibre_native_ffi_gpu_image_frame_set_on_release(
+  MaplibreNativeFfiGpuImageFrame* self,
+  const MaplibreNativeFfiGpuImageRelease* value
+);
+
+GType maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_ANDROID_HARDWARE_BUFFER_EXPORT \
+  (maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport*
+maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_copy(
+  const MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_free(
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport,
+  maplibre_native_ffi_gpu_texture_android_hardware_buffer_export_free
+)
+
+/**
+ * MaplibreNativeFfiGpuTextureDmaBufExport:
+ *
+ * Linux/FreeBSD DMA-BUF export settings for
+ * `maplibre_native_ffi_gpu_device_gpu_texture_create()`.
+ *
+ * See `mln_gpu_texture_dma_buf_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gpu_texture_dma_buf_export_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGpuTextureDmaBufExport` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureDmaBufExport*
+maplibre_native_ffi_gpu_texture_dma_buf_export_new(void);
+
+/**
+ * maplibre_native_ffi_gpu_texture_dma_buf_export_get_formats:
+ *
+ * Gets the value that `maplibre_native_ffi_gpu_texture_dma_buf_export_set_formats` sets.
+ *
+ * Returns: (transfer none) (element-type MaplibreNativeFfiDmaBufFormat): the items
+ */
+GPtrArray* maplibre_native_ffi_gpu_texture_dma_buf_export_get_formats(
+  MaplibreNativeFfiGpuTextureDmaBufExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_dma_buf_export_set_formats:
+ * @value: (array length=value_count): the items
+ *
+ * Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to let
+ * the library pick a linear RGBA8 modifier.
+ */
+void maplibre_native_ffi_gpu_texture_dma_buf_export_set_formats(
+  MaplibreNativeFfiGpuTextureDmaBufExport* self,
+  const MaplibreNativeFfiDmaBufFormat* value, gsize value_count
+);
+
+/**
+ * MaplibreNativeFfiGpuTextureExport:
+ *
+ * Cross-API sharing configuration for
+ * `maplibre_native_ffi_gpu_device_gpu_texture_create()`.
+ *
+ * See `mln_gpu_texture_export` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+GType maplibre_native_ffi_gpu_texture_export_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_EXPORT \
+  (maplibre_native_ffi_gpu_texture_export_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuTextureExport* maplibre_native_ffi_gpu_texture_export_copy(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_texture_export_free(
+  MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_android_hardware_buffer: (constructor)
+ * @value: the value
+ *
+ * The `android_hardware_buffer` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_android_hardware_buffer:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_export_get_android_hardware_buffer`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_get_android_hardware_buffer:
+ *
+ * The `android_hardware_buffer` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGpuTextureAndroidHardwareBufferExport*
+maplibre_native_ffi_gpu_texture_export_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_dma_buf: (constructor)
+ * @value: the value
+ *
+ * The `dma_buf` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_dma_buf(
+  MaplibreNativeFfiGpuTextureDmaBufExport* value
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_dma_buf:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_export_get_dma_buf`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_dma_buf(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_get_dma_buf:
+ *
+ * The `dma_buf` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiGpuTextureDmaBufExport*
+maplibre_native_ffi_gpu_texture_export_get_dma_buf(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_none: (constructor)
+ *
+ * No cross-API export; use the device's own API.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_none(void);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_none:
+ *
+ * Whether the value is the `none` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_none(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_io_surface: (constructor)
+ *
+ * The `io_surface` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_io_surface(void);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_io_surface:
+ *
+ * Whether the value is the `io_surface` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_io_surface(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_opaque_fd: (constructor)
+ *
+ * The `opaque_fd` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_opaque_fd(void);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_opaque_fd:
+ *
+ * Whether the value is the `opaque_fd` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_opaque_fd(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_new_dxgi_shared_handle: (constructor)
+ *
+ * The `dxgi_shared_handle` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_export_new_dxgi_shared_handle(void);
+
+/**
+ * maplibre_native_ffi_gpu_texture_export_is_dxgi_shared_handle:
+ *
+ * Whether the value is the `dxgi_shared_handle` variant.
+ *
+ * Returns: whether the value is the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_export_is_dxgi_shared_handle(
+  const MaplibreNativeFfiGpuTextureExport* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuTextureExport, maplibre_native_ffi_gpu_texture_export_free
+)
+
+/**
+ * MaplibreNativeFfiMetalGpuTexture:
+ *
+ * A Metal `MTLTexture` backing an `MaplibreNativeFfiGpuTexture`.
+ *
+ * See `mln_metal_gpu_texture` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+GType maplibre_native_ffi_metal_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_METAL_GPU_TEXTURE \
+  (maplibre_native_ffi_metal_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_metal_gpu_texture_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiMetalGpuTexture` whose members are zero or empty.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiMetalGpuTexture* maplibre_native_ffi_metal_gpu_texture_new(
+  void
+);
+
+/**
+ * maplibre_native_ffi_metal_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiMetalGpuTexture* maplibre_native_ffi_metal_gpu_texture_copy(
+  const MaplibreNativeFfiMetalGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_metal_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_metal_gpu_texture_free(
+  MaplibreNativeFfiMetalGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_metal_gpu_texture_get_texture:
+ *
+ * The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`).
+ *
+ * Returns: the value
+ */
+gpointer maplibre_native_ffi_metal_gpu_texture_get_texture(
+  const MaplibreNativeFfiMetalGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiMetalGpuTexture, maplibre_native_ffi_metal_gpu_texture_free
+)
+
+GType maplibre_native_ffi_vulkan_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VULKAN_GPU_TEXTURE \
+  (maplibre_native_ffi_vulkan_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_vulkan_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiVulkanGpuTexture* maplibre_native_ffi_vulkan_gpu_texture_copy(
+  const MaplibreNativeFfiVulkanGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_vulkan_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_vulkan_gpu_texture_free(
+  MaplibreNativeFfiVulkanGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiVulkanGpuTexture, maplibre_native_ffi_vulkan_gpu_texture_free
+)
+
+GType maplibre_native_ffi_open_gl_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_OPEN_GL_GPU_TEXTURE \
+  (maplibre_native_ffi_open_gl_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_open_gl_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiOpenGlGpuTexture* maplibre_native_ffi_open_gl_gpu_texture_copy(
+  const MaplibreNativeFfiOpenGlGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_open_gl_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_open_gl_gpu_texture_free(
+  MaplibreNativeFfiOpenGlGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiOpenGlGpuTexture,
+  maplibre_native_ffi_open_gl_gpu_texture_free
+)
+
+GType maplibre_native_ffi_web_gl_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GL_GPU_TEXTURE \
+  (maplibre_native_ffi_web_gl_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_web_gl_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGlGpuTexture* maplibre_native_ffi_web_gl_gpu_texture_copy(
+  const MaplibreNativeFfiWebGlGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_web_gl_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gl_gpu_texture_free(
+  MaplibreNativeFfiWebGlGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGlGpuTexture, maplibre_native_ffi_web_gl_gpu_texture_free
+)
+
+GType maplibre_native_ffi_web_gpu_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_WEB_GPU_GPU_TEXTURE \
+  (maplibre_native_ffi_web_gpu_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_web_gpu_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiWebGpuGpuTexture* maplibre_native_ffi_web_gpu_gpu_texture_copy(
+  const MaplibreNativeFfiWebGpuGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_web_gpu_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_web_gpu_gpu_texture_free(
+  MaplibreNativeFfiWebGpuGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiWebGpuGpuTexture,
+  maplibre_native_ffi_web_gpu_gpu_texture_free
+)
+
+GType maplibre_native_ffi_opaque_fd_gpu_texture_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_OPAQUE_FD_GPU_TEXTURE \
+  (maplibre_native_ffi_opaque_fd_gpu_texture_get_type())
+
+/**
+ * maplibre_native_ffi_opaque_fd_gpu_texture_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiOpaqueFdGpuTexture*
+maplibre_native_ffi_opaque_fd_gpu_texture_copy(
+  const MaplibreNativeFfiOpaqueFdGpuTexture* self
+);
+
+/**
+ * maplibre_native_ffi_opaque_fd_gpu_texture_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_opaque_fd_gpu_texture_free(
+  MaplibreNativeFfiOpaqueFdGpuTexture* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiOpaqueFdGpuTexture,
+  maplibre_native_ffi_opaque_fd_gpu_texture_free
+)
+
+/**
+ * MaplibreNativeFfiGpuTextureInfo:
+ *
+ * Native or exported backing of an `MaplibreNativeFfiGpuTexture`, from
+ * `maplibre_native_ffi_gpu_texture_get_info()`.
+ *
+ * See `mln_gpu_texture_info` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+GType maplibre_native_ffi_gpu_texture_info_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_GPU_TEXTURE_INFO \
+  (maplibre_native_ffi_gpu_texture_info_get_type())
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiGpuTextureInfo* maplibre_native_ffi_gpu_texture_info_copy(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_gpu_texture_info_free(
+  MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_metal:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_metal`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_metal(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_metal:
+ *
+ * The `metal` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiMetalGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_metal(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_vulkan:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_vulkan`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_vulkan(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_vulkan:
+ *
+ * The `vulkan` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiVulkanGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_vulkan(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_d3d12:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_d3d12`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_d3d12(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_d3d12:
+ *
+ * The `d3d12` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiD3d12GpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_d3d12(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_open_gl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_open_gl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_open_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_open_gl:
+ *
+ * The `open_gl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiOpenGlGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_open_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_web_gl:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_web_gl`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_web_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_web_gl:
+ *
+ * The `web_gl` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGlGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_web_gl(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_web_gpu:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_web_gpu`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_web_gpu(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_web_gpu:
+ *
+ * The `web_gpu` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiWebGpuGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_web_gpu(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_io_surface:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_io_surface`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_io_surface(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_io_surface:
+ *
+ * The `io_surface` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiIoSurfaceFrame*
+maplibre_native_ffi_gpu_texture_info_get_io_surface(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_android_hardware_buffer:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_android_hardware_buffer`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_android_hardware_buffer:
+ *
+ * The `android_hardware_buffer` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiAndroidHardwareBufferFrame*
+maplibre_native_ffi_gpu_texture_info_get_android_hardware_buffer(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_dma_buf:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_dma_buf`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_dma_buf(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_dma_buf:
+ *
+ * The `dma_buf` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiDmaBufFrame* maplibre_native_ffi_gpu_texture_info_get_dma_buf(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_opaque_fd:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_opaque_fd`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_opaque_fd(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_opaque_fd:
+ *
+ * The `opaque_fd` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiOpaqueFdGpuTexture*
+maplibre_native_ffi_gpu_texture_info_get_opaque_fd(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_is_dxgi_shared_texture:
+ *
+ * Whether the value holds `maplibre_native_ffi_gpu_texture_info_get_dxgi_shared_texture`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_gpu_texture_info_is_dxgi_shared_texture(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_info_get_dxgi_shared_texture:
+ *
+ * The `dxgi_shared_texture` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiDxgiSharedTextureFrame*
+maplibre_native_ffi_gpu_texture_info_get_dxgi_shared_texture(
+  const MaplibreNativeFfiGpuTextureInfo* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiGpuTextureInfo, maplibre_native_ffi_gpu_texture_info_free
+)
+
+/**
+ * MaplibreNativeFfiGpuTextureOptions:
+ *
+ * Options for `maplibre_native_ffi_gpu_device_gpu_texture_create()`.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_gpu_texture_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+ */
+/**
+ * maplibre_native_ffi_gpu_texture_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiGpuTextureOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiGpuTextureOptions* maplibre_native_ffi_gpu_texture_options_new(
+  void
+);
+
+/**
+ * MaplibreNativeFfiGpuTextureOptions:export-mode: (setter set_export_mode) (getter get_export_mode)
+ *
+ * Cross-API sharing mode, defaulting to
+ * `maplibre_native_ffi_gpu_texture_export_new_none` when omitted.
+ */
+/**
+ * maplibre_native_ffi_gpu_texture_options_get_export_mode: (get-property export-mode)
+ *
+ * Gets `MaplibreNativeFfiGpuTextureOptions:export-mode`.
+ *
+ * Returns: (transfer none) (nullable): the value
+ */
+MaplibreNativeFfiGpuTextureExport*
+maplibre_native_ffi_gpu_texture_options_get_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_options_has_export_mode:
+ *
+ * Whether `MaplibreNativeFfiGpuTextureOptions:export-mode` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_gpu_texture_options_has_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self
+);
+
+/**
+ * maplibre_native_ffi_gpu_texture_options_set_export_mode: (set-property export-mode)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiGpuTextureOptions:export-mode`.
+ */
+void maplibre_native_ffi_gpu_texture_options_set_export_mode(
+  MaplibreNativeFfiGpuTextureOptions* self,
+  const MaplibreNativeFfiGpuTextureExport* value
+);
 
 /**
  * MaplibreNativeFfiHttpHeader:
@@ -15280,6 +17802,44 @@ void maplibre_native_ffi_map_options_set_momentum(
   MaplibreNativeFfiMapOptions* self, MaplibreNativeFfiCameraMomentum* value
 );
 
+/**
+ * MaplibreNativeFfiMapOptions:clear-color: (setter set_clear_color) (getter get_clear_color)
+ *
+ * The color the frame clears to before drawing the sky and layers, such as
+ * behind the globe or past the horizon. Transparent by default.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_clear_color: (get-property clear-color)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:clear-color`.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiColor* maplibre_native_ffi_map_options_get_clear_color(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_clear_color:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:clear-color` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_clear_color(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_clear_color: (set-property clear-color)
+ * @value: the value
+ *
+ * Sets `MaplibreNativeFfiMapOptions:clear-color`.
+ */
+void maplibre_native_ffi_map_options_set_clear_color(
+  MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiColor* value
+);
+
 GType maplibre_native_ffi_map_tile_settings_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_MAP_TILE_SETTINGS \
   (maplibre_native_ffi_map_tile_settings_get_type())
@@ -15991,6 +18551,17 @@ maplibre_native_ffi_map_snapshot_get_transitions(
  */
 MaplibreNativeFfiNorthDirection*
 maplibre_native_ffi_map_snapshot_get_north_direction(
+  const MaplibreNativeFfiMapSnapshot* self
+);
+
+/**
+ * maplibre_native_ffi_map_snapshot_get_clear_color:
+ *
+ * The color the frame clears to before drawing the sky and layers.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiColor* maplibre_native_ffi_map_snapshot_get_clear_color(
   const MaplibreNativeFfiMapSnapshot* self
 );
 
@@ -19268,6 +21839,35 @@ gboolean maplibre_native_ffi_plugin_tile_response_is_missing(
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiPluginTileResponse,
   maplibre_native_ffi_plugin_tile_response_free
+)
+
+GType maplibre_native_ffi_projected_point_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_PROJECTED_POINT \
+  (maplibre_native_ffi_projected_point_get_type())
+
+/**
+ * maplibre_native_ffi_projected_point_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiProjectedPoint* maplibre_native_ffi_projected_point_copy(
+  const MaplibreNativeFfiProjectedPoint* self
+);
+
+/**
+ * maplibre_native_ffi_projected_point_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_projected_point_free(
+  MaplibreNativeFfiProjectedPoint* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiProjectedPoint, maplibre_native_ffi_projected_point_free
 )
 
 GType maplibre_native_ffi_render_abandon_result_get_type(void) G_GNUC_CONST;
@@ -24922,7 +27522,7 @@ guint32 maplibre_native_ffi_style_image_info_get_height(
  * maplibre_native_ffi_style_image_info_get_pixels:
  *
  * The premultiplied RGBA pixels, in rows of `width` \* 4 bytes, from the top
- * row down.
+ * row down. Empty when `dynamic` is true.
  *
  * Returns: (transfer none) (nullable): the bytes
  */
@@ -25050,6 +27650,17 @@ gboolean maplibre_native_ffi_style_image_info_get_sdf(
  * Returns: the value
  */
 gboolean maplibre_native_ffi_style_image_info_get_keep_unused(
+  const MaplibreNativeFfiStyleImageInfo* self
+);
+
+/**
+ * maplibre_native_ffi_style_image_info_get_dynamic:
+ *
+ * Whether frames are published independently of style updates.
+ *
+ * Returns: the value
+ */
+gboolean maplibre_native_ffi_style_image_info_get_dynamic(
   const MaplibreNativeFfiStyleImageInfo* self
 );
 

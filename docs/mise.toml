@@ -31,6 +31,10 @@ test -d docs/dist
 rm -rf build/cloudflare-pages
 mkdir -p build/cloudflare-pages/maplibre-native-ffi
 cp -a docs/dist/. build/cloudflare-pages/maplibre-native-ffi/
+# DocC writes an identical index.html under every symbol directory for static
+# hosts without rewrites. Cloudflare Pages caps deployments at 20,000 files and
+# rewrites /documentation/* to reference/swift/index.html via _redirects.
+rm -rf build/cloudflare-pages/maplibre-native-ffi/reference/swift/documentation
 cp docs/cloudflare-pages/_redirects build/cloudflare-pages/_redirects
 '''
 

@@ -11,6 +11,7 @@ CameraQueryResult struct
 CameraTransitionEnd struct
 CanonicalTileId struct
 ClusterLeafPage struct
+Color struct
 CrsBounds struct
 CrsPoint struct
 DmaBufFormat struct
@@ -41,6 +42,7 @@ GestureTapDragSettings struct
 GestureTapZoomSettings struct
 GpuDeviceCapabilities struct
 GpuSync struct
+GpuTextureAndroidHardwareBufferExport struct
 ImageContent struct
 ImageStretch struct
 LatLng struct
@@ -58,8 +60,12 @@ ObliqueProjection struct
 OfflineRegionStatus struct
 OffscreenTarget struct
 OpaqueFdFrame struct
+OpaqueFdGpuTexture struct
+OpenGlGpuTexture struct
+OpenGlImageFrame struct
 OpenGlTextureFrame struct
 PitchLimitCurve struct
+ProjectedPoint struct
 Quaternion struct
 RenderAbandonResult struct
 RenderCapabilities struct
@@ -85,9 +91,14 @@ Vec3 struct
 Vec4 struct
 ViewBearingResult struct
 VulkanBorrowedTexture struct
+VulkanGpuTexture struct
 VulkanSurfaceTarget struct
 WebGlContextDescriptor struct
+WebGlGpuTexture struct
+WebGlImageFrame struct
 WebGlTextureFrame struct
+WebGpuDeviceDescriptor struct
+WebGpuGpuTexture struct
 WorldPoint struct
 CommandCompletion struct
 AndroidWindowTarget.logical_size#property no_accessor_method
@@ -105,8 +116,10 @@ D3d12CompositionTarget.logical_size#property no_accessor_method
 ExportedRingTarget.logical_size#property no_accessor_method
 FreeCameraOptions.orientation#property no_accessor_method
 FreeCameraOptions.position#property no_accessor_method
+GpuImageFrame.ready_sync#property no_accessor_method
 MapCreateOptions.initial_extent#property no_accessor_method
 MapOptions.bounds#property no_accessor_method
+MapOptions.clear_color#property no_accessor_method
 MapOptions.detents#property no_accessor_method
 MapOptions.elasticity#property no_accessor_method
 MapOptions.frustum_offset#property no_accessor_method

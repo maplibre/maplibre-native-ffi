@@ -173,6 +173,37 @@ public struct AndroidHardwareBufferFrame: Equatable, Hashable, Sendable {
   }
 }
 
+/// A D3D12 `ID3D12Resource` backing an `GpuTextureHandle`.
+///
+/// See `mln_d3d12_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct D3d12GpuTexture: Equatable, Hashable, Sendable {
+  /// The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+  public var resource: NativePointer
+  /// The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+  public var format: UInt32
+  /// The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`).
+  public var initialState: UInt32
+  public init(
+    resource: NativePointer = .null,
+    format: UInt32 = 0,
+    initialState: UInt32 = 0
+  ) {
+    self.resource = resource
+    self.format = format
+    self.initialState = initialState
+  }
+
+  init(raw: mln_d3d12_gpu_texture) {
+    resource = NativePointer(bitPattern: unsafeBitCast(
+      raw.resource,
+      to: UInt.self
+    ))
+    format = raw.format
+    initialState = raw.initial_state
+  }
+}
+
 /// The D3D12 texture of an acquired frame: a borrowed ring's, or an exported
 /// ring's on a D3D12 device, which is the resource whose memory the ring
 /// shares.
@@ -325,6 +356,217 @@ public struct DxgiSharedTextureFrame: Equatable, Hashable, Sendable {
   }
 }
 
+/// Android hardware buffer export settings for
+/// `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_android_hardware_buffer_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct GpuTextureAndroidHardwareBufferExport: Equatable, Hashable,
+  Sendable
+{
+  /// Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled.
+  public var usage: UInt64
+  public init(usage: UInt64 = 0) {
+    self.usage = usage
+  }
+
+  init(raw: mln_gpu_texture_android_hardware_buffer_export) {
+    usage = raw.usage
+  }
+
+  func nativeValue() -> mln_gpu_texture_android_hardware_buffer_export {
+    var raw = mln_gpu_texture_android_hardware_buffer_export()
+    raw.usage = usage
+    return raw
+  }
+}
+
+/// Linux/FreeBSD DMA-BUF export settings for
+/// `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_dma_buf_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct GpuTextureDmaBufExport: Equatable, Hashable, Sendable {
+  /// Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to let
+  /// the library pick a linear RGBA8 modifier.
+  public var formats: [DmaBufFormat]
+  public init(formats: [DmaBufFormat] = []) {
+    self.formats = formats
+  }
+
+  func nativeValue(arena: NativeInputArena) throws
+    -> mln_gpu_texture_dma_buf_export
+  {
+    var raw = mln_gpu_texture_dma_buf_export()
+    raw.formats = arena.array(formats.map { $0.nativeValue() })
+    raw.format_count = try NativeInputArena.count(formats.count)
+    return raw
+  }
+}
+
+/// Cross-API sharing configuration for `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public enum GpuTextureExport: Equatable, Hashable, Sendable {
+  case androidHardwareBuffer(GpuTextureAndroidHardwareBufferExport)
+  case dmaBuf(GpuTextureDmaBufExport)
+  /// No cross-API export; use the device's own API.
+  case none
+  case ioSurface
+  case opaqueFd
+  case dxgiSharedHandle
+  func nativeValue(arena: NativeInputArena) throws -> mln_gpu_texture_export {
+    var raw = mln_gpu_texture_export()
+    switch self {
+    case let .androidHardwareBuffer(item): raw
+      .kind = MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER; raw.data
+      .android_hardware_buffer = item.nativeValue()
+    case let .dmaBuf(item): raw.kind = MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF; raw
+      .data.dma_buf = try item.nativeValue(arena: arena)
+    case .none: raw.kind = MLN_GPU_TEXTURE_EXPORT_KIND_NONE
+    case .ioSurface: raw.kind = MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE
+    case .opaqueFd: raw.kind = MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD
+    case .dxgiSharedHandle: raw
+      .kind = MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE
+    }
+    return raw
+  }
+}
+
+/// Native or exported backing of an `GpuTextureHandle`, from
+/// `GpuTextureHandle.withInfo()`.
+///
+/// See `mln_gpu_texture_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public enum GpuTextureInfo: Equatable, Hashable, Sendable {
+  case metal(MetalGpuTexture)
+  case vulkan(VulkanGpuTexture)
+  case d3d12(D3d12GpuTexture)
+  case openGl(OpenGlGpuTexture)
+  case webGl(WebGlGpuTexture)
+  case webGpu(WebGpuGpuTexture)
+  case ioSurface(IoSurfaceFrame)
+  case androidHardwareBuffer(AndroidHardwareBufferFrame)
+  case dmaBuf(DmaBufFrame)
+  case opaqueFd(OpaqueFdGpuTexture)
+  case dxgiSharedTexture(DxgiSharedTextureFrame)
+  case unknown(UInt32, Data)
+  init(
+    raw: mln_gpu_texture_info,
+    recordBytes: UnsafeRawBufferPointer? = nil
+  ) throws {
+    self = try { () throws -> GpuTextureInfo in
+      switch raw.kind
+        .rawValue
+      {
+      case MLN_GPU_TEXTURE_KIND_METAL
+        .rawValue: return .metal(MetalGpuTexture(raw: raw.data
+            .metal)) case MLN_GPU_TEXTURE_KIND_VULKAN
+                  .rawValue: return .vulkan(VulkanGpuTexture(raw: raw.data
+            .vulkan)) case MLN_GPU_TEXTURE_KIND_D3D12
+                  .rawValue: return .d3d12(D3d12GpuTexture(raw: raw.data
+            .d3d12)) case MLN_GPU_TEXTURE_KIND_OPEN_GL
+                  .rawValue: return .openGl(OpenGlGpuTexture(raw: raw.data
+            .open_gl)) case MLN_GPU_TEXTURE_KIND_WEB_GL
+                  .rawValue: return .webGl(WebGlGpuTexture(raw: raw.data
+            .web_gl)) case MLN_GPU_TEXTURE_KIND_WEB_GPU
+                  .rawValue: return .webGpu(WebGpuGpuTexture(raw: raw.data
+            .web_gpu)) case MLN_GPU_TEXTURE_KIND_IO_SURFACE
+                  .rawValue: return .ioSurface(IoSurfaceFrame(raw: raw.data
+            .io_surface)) case MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER
+                  .rawValue: return .androidHardwareBuffer(
+          AndroidHardwareBufferFrame(raw: raw
+            .data.android_hardware_buffer)
+        ) case MLN_GPU_TEXTURE_KIND_DMA_BUF
+        .rawValue: return try .dmaBuf(DmaBufFrame(raw: raw.data
+            .dma_buf)) case MLN_GPU_TEXTURE_KIND_OPAQUE_FD
+                  .rawValue: return .opaqueFd(OpaqueFdGpuTexture(raw: raw.data
+            .opaque_fd)) case MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE
+                  .rawValue: return .dxgiSharedTexture(
+          DxgiSharedTextureFrame(raw: raw
+            .data
+            .dxgi_shared_texture)
+        ) default: return .unknown(
+          raw.kind.rawValue,
+          recordBytes
+            .map {
+              Data($0
+                .dropFirst(MemoryLayout<mln_gpu_texture_info>
+                  .offset(of: \.data)!))
+            } ??
+            withUnsafeBytes(of: raw.data) { Data($0) }
+        )
+      }
+    }()
+  }
+}
+
+/// The native or exported backing that `GpuTextureHandle.withInfo()` reports.
+///
+/// See `mln_gpu_texture_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct GpuTextureKind: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let metal: GpuTextureKind = .init(rawValue: 1)
+  public static let vulkan: GpuTextureKind = .init(rawValue: 2)
+  public static let d3d12: GpuTextureKind = .init(rawValue: 3)
+  public static let openGl: GpuTextureKind = .init(rawValue: 4)
+  public static let webGl: GpuTextureKind = .init(rawValue: 5)
+  public static let webGpu: GpuTextureKind = .init(rawValue: 6)
+  public static let ioSurface: GpuTextureKind = .init(rawValue: 7)
+  public static let androidHardwareBuffer: GpuTextureKind = .init(rawValue: 8)
+  public static let dmaBuf: GpuTextureKind = .init(rawValue: 9)
+  public static let opaqueFd: GpuTextureKind = .init(rawValue: 10)
+  public static let dxgiSharedTexture: GpuTextureKind = .init(rawValue: 11)
+  public var description: String {
+    switch rawValue {
+    case 1: return "metal"
+    case 2: return "vulkan"
+    case 3: return "d3d12"
+    case 4: return "openGl"
+    case 5: return "webGl"
+    case 6: return "webGpu"
+    case 7: return "ioSurface"
+    case 8: return "androidHardwareBuffer"
+    case 9: return "dmaBuf"
+    case 10: return "opaqueFd"
+    case 11: return "dxgiSharedTexture"
+    default: return "GpuTextureKind(\(rawValue))"
+    }
+  }
+}
+
+/// Options for `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct GpuTextureOptions: Equatable, Hashable, Sendable {
+  /// Cross-API sharing mode, defaulting to `GpuTextureExport.none` when
+  /// omitted.
+  public var exportMode: GpuTextureExport?
+  public init(exportMode: GpuTextureExport? = nil) {
+    self.exportMode = exportMode
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_gpu_texture_options {
+    var raw = mln_gpu_texture_options()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_gpu_texture_options>.size)
+    if let item = exportMode {
+      raw.fields |= MLN_GPU_TEXTURE_OPTION_EXPORT.rawValue; raw
+        .export_mode = try item.nativeValue(arena: arena)
+    }
+    return raw
+  }
+}
+
 /// The IOSurface of an exported ring's acquired frame.
 ///
 /// For an API that takes a `CVPixelBuffer`, wrap the surface with
@@ -344,6 +586,25 @@ public struct IoSurfaceFrame: Equatable, Hashable, Sendable {
   init(raw: mln_io_surface_frame) {
     surface = NativePointer(bitPattern: unsafeBitCast(
       raw.surface,
+      to: UInt.self
+    ))
+  }
+}
+
+/// A Metal `MTLTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_metal_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct MetalGpuTexture: Equatable, Hashable, Sendable {
+  /// The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`).
+  public var texture: NativePointer
+  public init(texture: NativePointer = .null) {
+    self.texture = texture
+  }
+
+  init(raw: mln_metal_gpu_texture) {
+    texture = NativePointer(bitPattern: unsafeBitCast(
+      raw.texture,
       to: UInt.self
     ))
   }
@@ -477,6 +738,51 @@ public struct OpaqueFdFrame: Equatable, Hashable, Sendable {
   }
 }
 
+/// An opaque file descriptor backing an exported `GpuTextureHandle`.
+///
+/// See `mln_opaque_fd_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct OpaqueFdGpuTexture: Equatable, Hashable, Sendable {
+  public var fd: Int32
+  public var allocationSize: UInt64
+  public var dedicated: Bool
+  /// The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+  public var format: UInt32
+  public init(
+    fd: Int32 = 0,
+    allocationSize: UInt64 = 0,
+    dedicated: Bool = false,
+    format: UInt32 = 0
+  ) {
+    self.fd = fd
+    self.allocationSize = allocationSize
+    self.dedicated = dedicated
+    self.format = format
+  }
+
+  init(raw: mln_opaque_fd_gpu_texture) {
+    fd = raw.fd
+    allocationSize = raw.allocation_size
+    dedicated = raw.dedicated
+    format = raw.format
+  }
+}
+
+/// An OpenGL `GL_TEXTURE_2D` name backing an `GpuTextureHandle`.
+///
+/// See `mln_open_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct OpenGlGpuTexture: Equatable, Hashable, Sendable {
+  public var texture: UInt32
+  public init(texture: UInt32 = 0) {
+    self.texture = texture
+  }
+
+  init(raw: mln_open_gl_gpu_texture) {
+    texture = raw.texture
+  }
+}
+
 /// The OpenGL texture of an acquired frame, in the device's share group: a
 /// borrowed ring's, or an exported ring's on an OpenGL device whose shared
 /// memory stays bound as an OpenGL texture while acquired (a dmabuf or Android
@@ -572,6 +878,38 @@ public struct TextureReadbackResult: Equatable, Hashable, Sendable {
   }
 }
 
+/// A Vulkan `VkImage` backing an `GpuTextureHandle`.
+///
+/// See `mln_vulkan_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct VulkanGpuTexture: Equatable, Hashable, Sendable {
+  public var image: UInt64
+  public var imageView: UInt64
+  /// The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+  public var format: UInt32
+  /// The image's layout immediately after creation
+  /// (`VK_IMAGE_LAYOUT_UNDEFINED`).
+  public var initialLayout: UInt32
+  public init(
+    image: UInt64 = 0,
+    imageView: UInt64 = 0,
+    format: UInt32 = 0,
+    initialLayout: UInt32 = 0
+  ) {
+    self.image = image
+    self.imageView = imageView
+    self.format = format
+    self.initialLayout = initialLayout
+  }
+
+  init(raw: mln_vulkan_gpu_texture) {
+    image = raw.image
+    imageView = raw.image_view
+    format = raw.format
+    initialLayout = raw.initial_layout
+  }
+}
+
 /// The Vulkan image of an acquired frame: a borrowed ring's, or an exported
 /// ring's on a Vulkan device, which is the image whose memory the ring shares.
 ///
@@ -640,6 +978,21 @@ public struct VulkanTextureFrame: Equatable, Hashable, Sendable {
   }
 }
 
+/// A browser `WebGLTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_web_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct WebGlGpuTexture: Equatable, Hashable, Sendable {
+  public var texture: UInt32
+  public init(texture: UInt32 = 0) {
+    self.texture = texture
+  }
+
+  init(raw: mln_web_gl_gpu_texture) {
+    texture = raw.texture
+  }
+}
+
 /// The WebGL2 texture of an acquired frame.
 ///
 /// The depth member is set when the frame has a depth texture: one of a
@@ -668,5 +1021,20 @@ public struct WebGlTextureFrame: Equatable, Hashable, Sendable {
     texture = raw.texture
     target = raw.target
     depthTexture = raw.depth_texture
+  }
+}
+
+/// A browser WebGPU `GPUTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_web_gpu_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+public struct WebGpuGpuTexture: Equatable, Hashable, Sendable {
+  public var texture: UInt32
+  public init(texture: UInt32 = 0) {
+    self.texture = texture
+  }
+
+  init(raw: mln_web_gpu_gpu_texture) {
+    texture = raw.texture
   }
 }

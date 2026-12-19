@@ -64,6 +64,8 @@ internal actual object UpcallStubs {
   actual val queueLockUnlock: Long =
     Ffm.upcall(Upcalls::class.java, "queueLockUnlock", null, JAVA_LONG)
   actual val wakeCallback: Long = Ffm.upcall(Upcalls::class.java, "wakeCallback", null, JAVA_LONG)
+  actual val gpuImageReleaseCallback: Long =
+    Ffm.upcall(Upcalls::class.java, "gpuImageReleaseCallback", null, JAVA_LONG)
   actual val cameraTransitionHandlerCallback: Long =
     Ffm.upcall(Upcalls::class.java, "cameraTransitionHandlerCallback", null, JAVA_LONG, JAVA_LONG)
 }

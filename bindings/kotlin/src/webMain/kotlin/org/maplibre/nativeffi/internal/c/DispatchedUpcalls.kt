@@ -62,6 +62,8 @@ internal object DispatchedUpcalls {
           argLong(arguments, 3),
         )
       "mln_wake_callback" -> Upcalls.wakeCallback(unsignedWord(argInt(arguments, 0)))
+      "mln_gpu_image_release_callback" ->
+        Upcalls.gpuImageReleaseCallback(unsignedWord(argInt(arguments, 0)))
       "mln_camera_transition_end_callback" ->
         Upcalls.cameraTransitionHandlerCallback(
           unsignedWord(argInt(arguments, 0)),

@@ -151,6 +151,7 @@ public enum GpuDeviceDescriptor: Sendable {
   case wgl(WglContextDescriptor)
   case egl(EglContextDescriptor)
   case webGl(WebGlContextDescriptor)
+  case webGpu(WebGpuDeviceDescriptor)
   func nativeValue(arena: NativeInputArena) throws
     -> mln_gpu_device_descriptor
   {
@@ -169,6 +170,8 @@ public enum GpuDeviceDescriptor: Sendable {
       .nativeValue()
     case let .webGl(item): raw.kind = MLN_GPU_DEVICE_KIND_WEB_GL; raw.data
       .web_gl = item.nativeValue()
+    case let .webGpu(item): raw.kind = MLN_GPU_DEVICE_KIND_WEB_GPU; raw.data
+      .web_gpu = item.nativeValue()
     }
     return raw
   }
@@ -519,6 +522,28 @@ public struct WebGlContextDescriptor: Equatable, Hashable, Sendable {
   func nativeValue() -> mln_web_gl_context_descriptor {
     var raw = mln_web_gl_context_descriptor()
     raw.context = context
+    return raw
+  }
+}
+
+/// The browser WebGPU device that a WebGPU device wraps.
+///
+/// See `mln_web_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+public struct WebGpuDeviceDescriptor: Equatable, Hashable, Sendable {
+  /// Your `GPUDevice`.
+  public var device: UInt32
+  public init(device: UInt32) {
+    self.device = device
+  }
+
+  init(raw: mln_web_gpu_device_descriptor) {
+    device = raw.device
+  }
+
+  func nativeValue() -> mln_web_gpu_device_descriptor {
+    var raw = mln_web_gpu_device_descriptor()
+    raw.device = device
     return raw
   }
 }

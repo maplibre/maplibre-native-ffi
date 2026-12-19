@@ -25,14 +25,15 @@
  * serves. */
 enum {
   MLN_TS_CALLBACK_CAMERA_TRANSITION_END_CALLBACK = 0,
-  MLN_TS_CALLBACK_LOG_CALLBACK = 1,
-  MLN_TS_CALLBACK_PLUGIN_SOURCE_CANCEL_TILE_CALLBACK = 2,
-  MLN_TS_CALLBACK_PLUGIN_SOURCE_FETCH_TILE_CALLBACK = 3,
-  MLN_TS_CALLBACK_RESOURCE_PROVIDER_CALLBACK = 4,
-  MLN_TS_CALLBACK_RESOURCE_REQUEST_CANCEL_CALLBACK = 5,
-  MLN_TS_CALLBACK_RESOURCE_TRANSFORM_CALLBACK = 6,
-  MLN_TS_CALLBACK_RUNTIME_EVENT_CALLBACK = 7,
-  MLN_TS_CALLBACK_WAKE_CALLBACK = 8,
+  MLN_TS_CALLBACK_GPU_IMAGE_RELEASE_CALLBACK = 1,
+  MLN_TS_CALLBACK_LOG_CALLBACK = 2,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_CANCEL_TILE_CALLBACK = 3,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_FETCH_TILE_CALLBACK = 4,
+  MLN_TS_CALLBACK_RESOURCE_PROVIDER_CALLBACK = 5,
+  MLN_TS_CALLBACK_RESOURCE_REQUEST_CANCEL_CALLBACK = 6,
+  MLN_TS_CALLBACK_RESOURCE_TRANSFORM_CALLBACK = 7,
+  MLN_TS_CALLBACK_RUNTIME_EVENT_CALLBACK = 8,
+  MLN_TS_CALLBACK_WAKE_CALLBACK = 9,
 };
 
 napi_value mln_ts_decode_buffer_view(
@@ -89,6 +90,7 @@ napi_value mln_ts_decode_uint32_t(
 void mln_ts_dispatch_camera_transition_end_callback(
   void* user_data, const mln_camera_transition_end* end
 );
+void mln_ts_dispatch_gpu_image_release_callback(void* user_data);
 void mln_ts_dispatch_log_callback(
   void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
   mln_buffer_view message
@@ -193,6 +195,9 @@ napi_value mln_ts_read_camera_transition_end(
 napi_value mln_ts_read_canonical_tile_id(
   napi_env env, const mln_canonical_tile_id* source, size_t size
 );
+napi_value mln_ts_read_color(
+  napi_env env, const mln_color* source, size_t size
+);
 napi_value mln_ts_read_crs_bounds(
   napi_env env, const mln_crs_bounds* source, size_t size
 );
@@ -201,6 +206,9 @@ napi_value mln_ts_read_crs_point(
 );
 napi_value mln_ts_read_d3d12_device_descriptor(
   napi_env env, const mln_d3d12_device_descriptor* source, size_t size
+);
+napi_value mln_ts_read_d3d12_gpu_texture(
+  napi_env env, const mln_d3d12_gpu_texture* source, size_t size
 );
 napi_value mln_ts_read_d3d12_texture_frame(
   napi_env env, const mln_d3d12_texture_frame* source, size_t size
@@ -295,6 +303,12 @@ napi_value mln_ts_read_gpu_device_native_context_data(
 napi_value mln_ts_read_gpu_sync(
   napi_env env, const mln_gpu_sync* source, size_t size
 );
+napi_value mln_ts_read_gpu_texture_info(
+  napi_env env, const mln_gpu_texture_info* source, size_t size
+);
+napi_value mln_ts_read_gpu_texture_info_data(
+  napi_env env, const mln_gpu_texture_info* source, size_t size
+);
 napi_value mln_ts_read_image_content(
   napi_env env, const mln_image_content* source, size_t size
 );
@@ -307,8 +321,8 @@ napi_value mln_ts_read_io_surface_frame(
 napi_value mln_ts_read_items_lat_lng(
   napi_env env, mln_lat_lng const* items, size_t count
 );
-napi_value mln_ts_read_items_screen_point(
-  napi_env env, mln_screen_point const* items, size_t count
+napi_value mln_ts_read_items_projected_point(
+  napi_env env, mln_projected_point const* items, size_t count
 );
 napi_value mln_ts_read_items_world_point(
   napi_env env, mln_world_point const* items, size_t count
@@ -341,6 +355,9 @@ napi_value mln_ts_read_map_viewport(
   napi_env env, const mln_map_viewport* source, size_t size
 );
 napi_value mln_ts_read_mat4(napi_env env, const mln_mat4* source, size_t size);
+napi_value mln_ts_read_metal_gpu_texture(
+  napi_env env, const mln_metal_gpu_texture* source, size_t size
+);
 napi_value mln_ts_read_metal_texture_frame(
   napi_env env, const mln_metal_texture_frame* source, size_t size
 );
@@ -380,6 +397,12 @@ napi_value mln_ts_read_offline_region_status(
 napi_value mln_ts_read_opaque_fd_frame(
   napi_env env, const mln_opaque_fd_frame* source, size_t size
 );
+napi_value mln_ts_read_opaque_fd_gpu_texture(
+  napi_env env, const mln_opaque_fd_gpu_texture* source, size_t size
+);
+napi_value mln_ts_read_open_gl_gpu_texture(
+  napi_env env, const mln_open_gl_gpu_texture* source, size_t size
+);
 napi_value mln_ts_read_open_gl_texture_frame(
   napi_env env, const mln_open_gl_texture_frame* source, size_t size
 );
@@ -397,6 +420,9 @@ napi_value mln_ts_read_plugin_tile_cancel_info(
 );
 napi_value mln_ts_read_plugin_tile_fetch_info(
   napi_env env, const mln_plugin_tile_fetch_info* source, size_t size
+);
+napi_value mln_ts_read_projected_point(
+  napi_env env, const mln_projected_point* source, size_t size
 );
 napi_value mln_ts_read_projection_definition(
   napi_env env, const mln_projection_definition* source, size_t size
@@ -528,14 +554,27 @@ napi_value mln_ts_read_view_location_info(
 napi_value mln_ts_read_vulkan_context_descriptor(
   napi_env env, const mln_vulkan_context_descriptor* source, size_t size
 );
+napi_value mln_ts_read_vulkan_gpu_texture(
+  napi_env env, const mln_vulkan_gpu_texture* source, size_t size
+);
 napi_value mln_ts_read_vulkan_texture_frame(
   napi_env env, const mln_vulkan_texture_frame* source, size_t size
+);
+napi_value mln_ts_read_web_gl_gpu_texture(
+  napi_env env, const mln_web_gl_gpu_texture* source, size_t size
 );
 napi_value mln_ts_read_web_gl_texture_frame(
   napi_env env, const mln_web_gl_texture_frame* source, size_t size
 );
+napi_value mln_ts_read_web_gpu_gpu_texture(
+  napi_env env, const mln_web_gpu_gpu_texture* source, size_t size
+);
 napi_value mln_ts_read_world_point(
   napi_env env, const mln_world_point* source, size_t size
+);
+bool mln_ts_write_android_hardware_buffer_image_frame(
+  mln_ts_call* call, napi_value value,
+  mln_android_hardware_buffer_image_frame* out, const char* path
 );
 bool mln_ts_write_android_window_target(
   mln_ts_call* call, napi_value value, mln_android_window_target* out,
@@ -630,6 +669,9 @@ bool mln_ts_write_cluster_leaf_page(
   mln_ts_call* call, napi_value value, mln_cluster_leaf_page* out,
   const char* path
 );
+bool mln_ts_write_color(
+  mln_ts_call* call, napi_value value, mln_color* out, const char* path
+);
 bool mln_ts_write_d3d12_borrowed_textures_target(
   mln_ts_call* call, napi_value value, mln_d3d12_borrowed_textures_target* out,
   const char* path
@@ -642,8 +684,16 @@ bool mln_ts_write_d3d12_device_descriptor(
   mln_ts_call* call, napi_value value, mln_d3d12_device_descriptor* out,
   const char* path
 );
+bool mln_ts_write_d3d12_image_frame(
+  mln_ts_call* call, napi_value value, mln_d3d12_image_frame* out,
+  const char* path
+);
 bool mln_ts_write_dma_buf_format(
   mln_ts_call* call, napi_value value, mln_dma_buf_format* out, const char* path
+);
+bool mln_ts_write_dynamic_image_region(
+  mln_ts_call* call, napi_value value, mln_dynamic_image_region* out,
+  const char* path
 );
 bool mln_ts_write_edge_insets(
   mln_ts_call* call, napi_value value, mln_edge_insets* out, const char* path
@@ -753,8 +803,36 @@ bool mln_ts_write_gpu_device_options(
   mln_ts_call* call, napi_value value, mln_gpu_device_options* out,
   const char* path
 );
+bool mln_ts_write_gpu_image_frame(
+  mln_ts_call* call, napi_value value, mln_gpu_image_frame* out,
+  const char* path
+);
+bool mln_ts_write_gpu_image_release(
+  mln_ts_call* call, napi_value value, mln_gpu_image_release* out,
+  const char* path
+);
 bool mln_ts_write_gpu_sync(
   mln_ts_call* call, napi_value value, mln_gpu_sync* out, const char* path
+);
+bool mln_ts_write_gpu_texture_android_hardware_buffer_export(
+  mln_ts_call* call, napi_value value,
+  mln_gpu_texture_android_hardware_buffer_export* out, const char* path
+);
+bool mln_ts_write_gpu_texture_dma_buf_export(
+  mln_ts_call* call, napi_value value, mln_gpu_texture_dma_buf_export* out,
+  const char* path
+);
+bool mln_ts_write_gpu_texture_export(
+  mln_ts_call* call, napi_value value, mln_gpu_texture_export* out,
+  const char* path
+);
+bool mln_ts_write_gpu_texture_image_frame(
+  mln_ts_call* call, napi_value value, mln_gpu_texture_image_frame* out,
+  const char* path
+);
+bool mln_ts_write_gpu_texture_options(
+  mln_ts_call* call, napi_value value, mln_gpu_texture_options* out,
+  const char* path
 );
 bool mln_ts_write_http_header(
   mln_ts_call* call, napi_value value, mln_http_header* out, const char* path
@@ -768,6 +846,10 @@ bool mln_ts_write_image_source_options(
 );
 bool mln_ts_write_image_stretch(
   mln_ts_call* call, napi_value value, mln_image_stretch* out, const char* path
+);
+bool mln_ts_write_io_surface_image_frame(
+  mln_ts_call* call, napi_value value, mln_io_surface_image_frame* out,
+  const char* path
 );
 bool mln_ts_write_json_document(
   mln_ts_call* call, napi_value value, mln_json_document* out, const char* path
@@ -789,6 +871,10 @@ bool mln_ts_write_list_buffer_view(
 bool mln_ts_write_list_dma_buf_format(
   mln_ts_call* call, napi_value value, size_t maximum, mln_dma_buf_format** out,
   size_t* out_count, const char* path
+);
+bool mln_ts_write_list_dynamic_image_region(
+  mln_ts_call* call, napi_value value, size_t maximum,
+  mln_dynamic_image_region** out, size_t* out_count, const char* path
 );
 bool mln_ts_write_list_http_header(
   mln_ts_call* call, napi_value value, size_t maximum, mln_http_header** out,
@@ -860,6 +946,10 @@ bool mln_ts_write_metal_device_descriptor(
   mln_ts_call* call, napi_value value, mln_metal_device_descriptor* out,
   const char* path
 );
+bool mln_ts_write_metal_image_frame(
+  mln_ts_call* call, napi_value value, mln_metal_image_frame* out,
+  const char* path
+);
 bool mln_ts_write_metal_layer_target(
   mln_ts_call* call, napi_value value, mln_metal_layer_target* out,
   const char* path
@@ -894,6 +984,10 @@ bool mln_ts_write_ohos_window_target(
 bool mln_ts_write_open_gl_borrowed_textures_target(
   mln_ts_call* call, napi_value value,
   mln_open_gl_borrowed_textures_target* out, const char* path
+);
+bool mln_ts_write_open_gl_image_frame(
+  mln_ts_call* call, napi_value value, mln_open_gl_image_frame* out,
+  const char* path
 );
 bool mln_ts_write_open_gl_surface_target(
   mln_ts_call* call, napi_value value, mln_open_gl_surface_target* out,
@@ -1082,6 +1176,10 @@ bool mln_ts_write_vulkan_device_descriptor(
   mln_ts_call* call, napi_value value, mln_vulkan_device_descriptor* out,
   const char* path
 );
+bool mln_ts_write_vulkan_image_frame(
+  mln_ts_call* call, napi_value value, mln_vulkan_image_frame* out,
+  const char* path
+);
 bool mln_ts_write_vulkan_surface_target(
   mln_ts_call* call, napi_value value, mln_vulkan_surface_target* out,
   const char* path
@@ -1103,6 +1201,18 @@ bool mln_ts_write_web_gl_borrowed_textures_target(
 );
 bool mln_ts_write_web_gl_context_descriptor(
   mln_ts_call* call, napi_value value, mln_web_gl_context_descriptor* out,
+  const char* path
+);
+bool mln_ts_write_web_gl_image_frame(
+  mln_ts_call* call, napi_value value, mln_web_gl_image_frame* out,
+  const char* path
+);
+bool mln_ts_write_web_gpu_device_descriptor(
+  mln_ts_call* call, napi_value value, mln_web_gpu_device_descriptor* out,
+  const char* path
+);
+bool mln_ts_write_web_gpu_image_frame(
+  mln_ts_call* call, napi_value value, mln_web_gpu_image_frame* out,
   const char* path
 );
 bool mln_ts_write_wgl_context_descriptor(

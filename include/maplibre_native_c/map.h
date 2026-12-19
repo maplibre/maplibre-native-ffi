@@ -370,6 +370,17 @@ typedef struct mln_unit_bezier {
 } mln_unit_bezier;
 
 /**
+ * A straight (non-premultiplied) sRGB color. Each channel is finite and in
+ * `[0, 1]`. Zeroed is transparent.
+ */
+typedef struct mln_color {
+  float r;
+  float g;
+  float b;
+  float a;
+} mln_color;
+
+/**
  * How a camera change ended.
  *
  * A change that ends in more than one way reports
@@ -1591,6 +1602,7 @@ typedef enum MLN_BINDING("kind=bitmask") mln_map_option_field : uint32_t {
   MLN_MAP_OPTION_DETENTS = 1U << 23U,
   MLN_MAP_OPTION_NOTCHES = 1U << 24U,
   MLN_MAP_OPTION_MOMENTUM = 1U << 25U,
+  MLN_MAP_OPTION_CLEAR_COLOR = 1U << 26U,
 } mln_map_option_field;
 
 /** A set of mln_map_option_field bits. */
@@ -1718,6 +1730,12 @@ typedef struct mln_map_options {
   /** Post-release glide rules per axis. */
   mln_camera_momentum momentum
     MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_MOMENTUM");
+  /**
+   * The color the frame clears to before drawing the sky and layers, such as
+   * behind the globe or past the horizon. Transparent by default.
+   */
+  mln_color clear_color
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_CLEAR_COLOR");
 } mln_map_options;
 
 /**
@@ -1800,6 +1818,8 @@ typedef struct mln_map_snapshot {
    * ignoring pitch perspective.
    */
   mln_north_direction north_direction;
+  /** The color the frame clears to before drawing the sky and layers. */
+  mln_color clear_color;
 } mln_map_snapshot;
 
 /** A map's camera, with the snapshot generation that it matches. */

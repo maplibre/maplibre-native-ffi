@@ -233,4 +233,52 @@ public sealed unsafe partial class GpuDeviceHandle : IDisposable, INativeOwner<M
         var owner = GpuDeviceHandle.Adopt(outDevice);
         return owner;
     }
+
+    /// <summary>
+    /// Allocates a writable premultiplied RGBA8 2D GPU texture on <c>device</c>
+    /// (with row zero at the top) for publishing dynamic style images and image
+    /// sources via <c>MapHandle.UpdateDynamicImagesAsync()</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>When publishing an <c>GpuTextureHandle</c> via
+    /// <c>GpuImageFrame.DataValue.Texture</c>, leave the texture in
+    /// <c>VK_IMAGE_LAYOUT_GENERAL</c> on Vulkan and
+    /// <c>D3D12_RESOURCE_STATE_COMMON</c> on D3D12.</para>
+    /// <para>See <c>mln_gpu_texture_create</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>device</c> is
+    /// invalid, <c>width</c> or <c>height</c> is zero or exceeds device limits,
+    /// or <c>options</c> is invalid.</description></item>
+    /// <item><description><c>Status.Unsupported</c> when <c>device</c> does not
+    /// support the requested <c>export_mode</c>.</description></item>
+    /// <item><description><c>Status.NativeError</c> when the graphics driver
+    /// refuses the allocation.</description></item>
+    /// </list>
+    /// </remarks>
+    public GpuTextureHandle GpuTextureCreate(
+        uint width,
+        uint height,
+        GpuTextureOptions? options = null
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeOptions = options is null
+            ? default(mln_gpu_texture_options)
+            : NativeGpuTextureOptions(options, scope);
+        MlnGpuTexture outTexture = default;
+        Check(
+            NativeMethods.mln_gpu_texture_create(
+                NativeHandle,
+                width,
+                height,
+                options is null ? null : &nativeOptions,
+                &outTexture,
+                Diagnostic
+            )
+        );
+        scope.Accept();
+        return GpuTextureHandle.Adopt(outTexture);
+    }
 }

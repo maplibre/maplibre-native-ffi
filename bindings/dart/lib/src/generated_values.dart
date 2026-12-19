@@ -366,6 +366,28 @@ final class DepthStencilFormatFlag extends _Flags<DepthStencilFormatFlag> {
   });
 }
 
+/// Whether a region of an `GpuImageFrame` updates a dynamic style image or an
+/// empty image source.
+///
+/// See `mln_dynamic_image_target_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class DynamicImageTargetKind extends _Enum {
+  const DynamicImageTargetKind.fromRawValue(super.rawValue);
+
+  /// A dynamic style image registered with `MapHandle.setDynamicStyleImage()`.
+  static const styleImage = DynamicImageTargetKind.fromRawValue(1);
+
+  /// An empty image source (one with no `url` or static image), updated in
+  /// place without reloading the source.
+  static const imageSource = DynamicImageTargetKind.fromRawValue(2);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'DynamicImageTargetKind.styleImage',
+    2 => 'DynamicImageTargetKind.imageSource',
+    _ => 'DynamicImageTargetKind($rawValue)',
+  };
+}
+
 /// How a frame demand behaves.
 ///
 /// Without flags, a demand draws a frame when the map changed since the last
@@ -732,6 +754,40 @@ final class GpuSyncKindFlag extends _Flags<GpuSyncKindFlag> {
     32: 'metalSharedEvent',
     64: 'd3d12Fence',
   });
+}
+
+/// The native or exported backing that `GpuTextureHandle.withInfo()` reports.
+///
+/// See `mln_gpu_texture_kind` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class GpuTextureKind extends _Enum {
+  const GpuTextureKind.fromRawValue(super.rawValue);
+  static const metal = GpuTextureKind.fromRawValue(1);
+  static const vulkan = GpuTextureKind.fromRawValue(2);
+  static const d3d12 = GpuTextureKind.fromRawValue(3);
+  static const openGl = GpuTextureKind.fromRawValue(4);
+  static const webGl = GpuTextureKind.fromRawValue(5);
+  static const webGpu = GpuTextureKind.fromRawValue(6);
+  static const ioSurface = GpuTextureKind.fromRawValue(7);
+  static const androidHardwareBuffer = GpuTextureKind.fromRawValue(8);
+  static const dmaBuf = GpuTextureKind.fromRawValue(9);
+  static const opaqueFd = GpuTextureKind.fromRawValue(10);
+  static const dxgiSharedTexture = GpuTextureKind.fromRawValue(11);
+  @override
+  String toString() => switch (rawValue) {
+    1 => 'GpuTextureKind.metal',
+    2 => 'GpuTextureKind.vulkan',
+    3 => 'GpuTextureKind.d3d12',
+    4 => 'GpuTextureKind.openGl',
+    5 => 'GpuTextureKind.webGl',
+    6 => 'GpuTextureKind.webGpu',
+    7 => 'GpuTextureKind.ioSurface',
+    8 => 'GpuTextureKind.androidHardwareBuffer',
+    9 => 'GpuTextureKind.dmaBuf',
+    10 => 'GpuTextureKind.opaqueFd',
+    11 => 'GpuTextureKind.dxgiSharedTexture',
+    _ => 'GpuTextureKind($rawValue)',
+  };
 }
 
 /// The part of the library that logged a message.
@@ -5480,6 +5536,26 @@ final class WebGlContextDescriptor extends _Value {
   String toString() => _describe('WebGlContextDescriptor', const ['context']);
 }
 
+/// The browser WebGPU device that a WebGPU device wraps.
+///
+/// See `mln_web_gpu_device_descriptor` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+final class WebGpuDeviceDescriptor extends _Value {
+  const WebGpuDeviceDescriptor({required this.device});
+
+  /// Your `GPUDevice`.
+  final int device;
+
+  /// A copy of this value with the given members replaced.
+  WebGpuDeviceDescriptor copyWith({int? device}) =>
+      WebGpuDeviceDescriptor(device: device ?? this.device);
+
+  @override
+  List<Object?> get _members => [device];
+  @override
+  String toString() => _describe('WebGpuDeviceDescriptor', const ['device']);
+}
+
 /// Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
 /// of device, and its descriptor.
 ///
@@ -5499,6 +5575,8 @@ sealed class GpuDeviceDescriptor {
       GpuDeviceDescriptorEgl;
   const factory GpuDeviceDescriptor.webGl(WebGlContextDescriptor value) =
       GpuDeviceDescriptorWebGl;
+  const factory GpuDeviceDescriptor.webGpu(WebGpuDeviceDescriptor value) =
+      GpuDeviceDescriptorWebGpu;
 }
 
 final class GpuDeviceDescriptorVulkan extends GpuDeviceDescriptor {
@@ -5559,6 +5637,474 @@ final class GpuDeviceDescriptorWebGl extends GpuDeviceDescriptor {
       other is GpuDeviceDescriptorWebGl && other.value == value;
   @override
   int get hashCode => value.hashCode;
+}
+
+final class GpuDeviceDescriptorWebGpu extends GpuDeviceDescriptor {
+  const GpuDeviceDescriptorWebGpu(this.value) : super._();
+  final WebGpuDeviceDescriptor value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuDeviceDescriptorWebGpu && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+/// Android hardware buffer export settings for
+/// `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_android_hardware_buffer_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class GpuTextureAndroidHardwareBufferExport extends _Value {
+  const GpuTextureAndroidHardwareBufferExport({this.usage = 0});
+
+  /// Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled.
+  final int usage;
+
+  /// A copy of this value with the given members replaced.
+  GpuTextureAndroidHardwareBufferExport copyWith({int? usage}) =>
+      GpuTextureAndroidHardwareBufferExport(usage: usage ?? this.usage);
+
+  @override
+  List<Object?> get _members => [usage];
+  @override
+  String toString() =>
+      _describe('GpuTextureAndroidHardwareBufferExport', const ['usage']);
+}
+
+/// A DRM format and modifier that you can import.
+///
+/// See `mln_dma_buf_format` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
+final class DmaBufFormat extends _Value {
+  const DmaBufFormat({this.fourcc = 0, this.modifier = 0});
+
+  /// A DRM fourcc code, such as DRM_FORMAT_ABGR8888.
+  final int fourcc;
+
+  /// A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR.
+  final int modifier;
+
+  /// A copy of this value with the given members replaced.
+  DmaBufFormat copyWith({int? fourcc, int? modifier}) => DmaBufFormat(
+    fourcc: fourcc ?? this.fourcc,
+    modifier: modifier ?? this.modifier,
+  );
+
+  @override
+  List<Object?> get _members => [fourcc, modifier];
+  @override
+  String toString() => _describe('DmaBufFormat', const ['fourcc', 'modifier']);
+}
+
+/// Linux/FreeBSD DMA-BUF export settings for
+/// `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_dma_buf_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class GpuTextureDmaBufExport extends _Value {
+  GpuTextureDmaBufExport({List<DmaBufFormat> formats = const []})
+    : formats = List.unmodifiable(formats);
+
+  /// Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to let
+  /// the library pick a linear RGBA8 modifier.
+  final List<DmaBufFormat> formats;
+
+  /// A copy of this value with the given members replaced.
+  GpuTextureDmaBufExport copyWith({List<DmaBufFormat>? formats}) =>
+      GpuTextureDmaBufExport(formats: formats ?? this.formats);
+
+  @override
+  List<Object?> get _members => [formats];
+  @override
+  String toString() => _describe('GpuTextureDmaBufExport', const ['formats']);
+}
+
+/// Cross-API sharing configuration for `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_export` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+sealed class GpuTextureExport {
+  const GpuTextureExport._();
+  const factory GpuTextureExport.androidHardwareBuffer(
+    GpuTextureAndroidHardwareBufferExport value,
+  ) = GpuTextureExportAndroidHardwareBuffer;
+  const factory GpuTextureExport.dmaBuf(GpuTextureDmaBufExport value) =
+      GpuTextureExportDmaBuf;
+  const factory GpuTextureExport.none() = GpuTextureExportNone;
+  const factory GpuTextureExport.ioSurface() = GpuTextureExportIoSurface;
+  const factory GpuTextureExport.opaqueFd() = GpuTextureExportOpaqueFd;
+  const factory GpuTextureExport.dxgiSharedHandle() =
+      GpuTextureExportDxgiSharedHandle;
+}
+
+final class GpuTextureExportAndroidHardwareBuffer extends GpuTextureExport {
+  const GpuTextureExportAndroidHardwareBuffer(this.value) : super._();
+  final GpuTextureAndroidHardwareBufferExport value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureExportAndroidHardwareBuffer && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureExportDmaBuf extends GpuTextureExport {
+  const GpuTextureExportDmaBuf(this.value) : super._();
+  final GpuTextureDmaBufExport value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureExportDmaBuf && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureExportNone extends GpuTextureExport {
+  const GpuTextureExportNone() : super._();
+  @override
+  bool operator ==(Object other) => other is GpuTextureExportNone;
+  @override
+  int get hashCode => (GpuTextureExportNone).hashCode;
+}
+
+final class GpuTextureExportIoSurface extends GpuTextureExport {
+  const GpuTextureExportIoSurface() : super._();
+  @override
+  bool operator ==(Object other) => other is GpuTextureExportIoSurface;
+  @override
+  int get hashCode => (GpuTextureExportIoSurface).hashCode;
+}
+
+final class GpuTextureExportOpaqueFd extends GpuTextureExport {
+  const GpuTextureExportOpaqueFd() : super._();
+  @override
+  bool operator ==(Object other) => other is GpuTextureExportOpaqueFd;
+  @override
+  int get hashCode => (GpuTextureExportOpaqueFd).hashCode;
+}
+
+final class GpuTextureExportDxgiSharedHandle extends GpuTextureExport {
+  const GpuTextureExportDxgiSharedHandle() : super._();
+  @override
+  bool operator ==(Object other) => other is GpuTextureExportDxgiSharedHandle;
+  @override
+  int get hashCode => (GpuTextureExportDxgiSharedHandle).hashCode;
+}
+
+/// Options for `GpuDeviceHandle.gpuTextureCreate()`.
+///
+/// See `mln_gpu_texture_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class GpuTextureOptions extends _Value {
+  const GpuTextureOptions({this.exportMode});
+
+  /// Cross-API sharing mode, defaulting to `GpuTextureExportNone` when omitted.
+  final GpuTextureExport? exportMode;
+
+  /// A copy of this value with the given members replaced.
+  GpuTextureOptions copyWith({GpuTextureExport? exportMode}) =>
+      GpuTextureOptions(exportMode: exportMode ?? this.exportMode);
+
+  @override
+  List<Object?> get _members => [exportMode];
+  @override
+  String toString() => _describe('GpuTextureOptions', const ['exportMode']);
+}
+
+/// A Metal `MTLTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_metal_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class MetalGpuTexture extends _Value {
+  const MetalGpuTexture({this.texture = NativePointer.nullPointer});
+
+  /// The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`).
+  final NativePointer texture;
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('MetalGpuTexture', const ['texture']);
+}
+
+/// A Vulkan `VkImage` backing an `GpuTextureHandle`.
+///
+/// See `mln_vulkan_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class VulkanGpuTexture extends _Value {
+  const VulkanGpuTexture({
+    this.image = 0,
+    this.imageView = 0,
+    this.format = 0,
+    this.initialLayout = 0,
+  });
+  final int image;
+  final int imageView;
+
+  /// The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+  final int format;
+
+  /// The image's layout immediately after creation
+  /// (`VK_IMAGE_LAYOUT_UNDEFINED`).
+  final int initialLayout;
+
+  @override
+  List<Object?> get _members => [image, imageView, format, initialLayout];
+  @override
+  String toString() => _describe('VulkanGpuTexture', const [
+    'image',
+    'imageView',
+    'format',
+    'initialLayout',
+  ]);
+}
+
+/// A D3D12 `ID3D12Resource` backing an `GpuTextureHandle`.
+///
+/// See `mln_d3d12_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class D3d12GpuTexture extends _Value {
+  const D3d12GpuTexture({
+    this.resource = NativePointer.nullPointer,
+    this.format = 0,
+    this.initialState = 0,
+  });
+
+  /// The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+  final NativePointer resource;
+
+  /// The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`).
+  final int format;
+
+  /// The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`).
+  final int initialState;
+
+  @override
+  List<Object?> get _members => [resource, format, initialState];
+  @override
+  String toString() => _describe('D3d12GpuTexture', const [
+    'resource',
+    'format',
+    'initialState',
+  ]);
+}
+
+/// An OpenGL `GL_TEXTURE_2D` name backing an `GpuTextureHandle`.
+///
+/// See `mln_open_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class OpenGlGpuTexture extends _Value {
+  const OpenGlGpuTexture({this.texture = 0});
+  final int texture;
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('OpenGlGpuTexture', const ['texture']);
+}
+
+/// A browser `WebGLTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_web_gl_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class WebGlGpuTexture extends _Value {
+  const WebGlGpuTexture({this.texture = 0});
+  final int texture;
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('WebGlGpuTexture', const ['texture']);
+}
+
+/// A browser WebGPU `GPUTexture` backing an `GpuTextureHandle`.
+///
+/// See `mln_web_gpu_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class WebGpuGpuTexture extends _Value {
+  const WebGpuGpuTexture({this.texture = 0});
+  final int texture;
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('WebGpuGpuTexture', const ['texture']);
+}
+
+/// An opaque file descriptor backing an exported `GpuTextureHandle`.
+///
+/// See `mln_opaque_fd_gpu_texture` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+final class OpaqueFdGpuTexture extends _Value {
+  const OpaqueFdGpuTexture({
+    this.fd = 0,
+    this.allocationSize = 0,
+    this.dedicated = false,
+    this.format = 0,
+  });
+  final int fd;
+  final int allocationSize;
+  final bool dedicated;
+
+  /// The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`).
+  final int format;
+
+  @override
+  List<Object?> get _members => [fd, allocationSize, dedicated, format];
+  @override
+  String toString() => _describe('OpaqueFdGpuTexture', const [
+    'fd',
+    'allocationSize',
+    'dedicated',
+    'format',
+  ]);
+}
+
+/// Native or exported backing of an `GpuTextureHandle`, from
+/// `GpuTextureHandle.withInfo()`.
+///
+/// See `mln_gpu_texture_info` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+sealed class GpuTextureInfo {
+  const GpuTextureInfo._();
+  const factory GpuTextureInfo.metal(MetalGpuTexture value) =
+      GpuTextureInfoMetal;
+  const factory GpuTextureInfo.vulkan(VulkanGpuTexture value) =
+      GpuTextureInfoVulkan;
+  const factory GpuTextureInfo.d3d12(D3d12GpuTexture value) =
+      GpuTextureInfoD3d12;
+  const factory GpuTextureInfo.openGl(OpenGlGpuTexture value) =
+      GpuTextureInfoOpenGl;
+  const factory GpuTextureInfo.webGl(WebGlGpuTexture value) =
+      GpuTextureInfoWebGl;
+  const factory GpuTextureInfo.webGpu(WebGpuGpuTexture value) =
+      GpuTextureInfoWebGpu;
+  const factory GpuTextureInfo.ioSurface(IoSurfaceFrame value) =
+      GpuTextureInfoIoSurface;
+  const factory GpuTextureInfo.androidHardwareBuffer(
+    AndroidHardwareBufferFrame value,
+  ) = GpuTextureInfoAndroidHardwareBuffer;
+  const factory GpuTextureInfo.dmaBuf(DmaBufFrame value) = GpuTextureInfoDmaBuf;
+  const factory GpuTextureInfo.opaqueFd(OpaqueFdGpuTexture value) =
+      GpuTextureInfoOpaqueFd;
+  const factory GpuTextureInfo.dxgiSharedTexture(DxgiSharedTextureFrame value) =
+      GpuTextureInfoDxgiSharedTexture;
+}
+
+final class GpuTextureInfoMetal extends GpuTextureInfo {
+  const GpuTextureInfoMetal(this.value) : super._();
+  final MetalGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoMetal && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoVulkan extends GpuTextureInfo {
+  const GpuTextureInfoVulkan(this.value) : super._();
+  final VulkanGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoVulkan && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoD3d12 extends GpuTextureInfo {
+  const GpuTextureInfoD3d12(this.value) : super._();
+  final D3d12GpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoD3d12 && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoOpenGl extends GpuTextureInfo {
+  const GpuTextureInfoOpenGl(this.value) : super._();
+  final OpenGlGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoOpenGl && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoWebGl extends GpuTextureInfo {
+  const GpuTextureInfoWebGl(this.value) : super._();
+  final WebGlGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoWebGl && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoWebGpu extends GpuTextureInfo {
+  const GpuTextureInfoWebGpu(this.value) : super._();
+  final WebGpuGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoWebGpu && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoIoSurface extends GpuTextureInfo {
+  const GpuTextureInfoIoSurface(this.value) : super._();
+  final IoSurfaceFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoIoSurface && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoAndroidHardwareBuffer extends GpuTextureInfo {
+  const GpuTextureInfoAndroidHardwareBuffer(this.value) : super._();
+  final AndroidHardwareBufferFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoAndroidHardwareBuffer && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoDmaBuf extends GpuTextureInfo {
+  const GpuTextureInfoDmaBuf(this.value) : super._();
+  final DmaBufFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoDmaBuf && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoOpaqueFd extends GpuTextureInfo {
+  const GpuTextureInfoOpaqueFd(this.value) : super._();
+  final OpaqueFdGpuTexture value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoOpaqueFd && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoDxgiSharedTexture extends GpuTextureInfo {
+  const GpuTextureInfoDxgiSharedTexture(this.value) : super._();
+  final DxgiSharedTextureFrame value;
+  @override
+  bool operator ==(Object other) =>
+      other is GpuTextureInfoDxgiSharedTexture && other.value == value;
+  @override
+  int get hashCode => value.hashCode;
+}
+
+final class GpuTextureInfoUnknown extends GpuTextureInfo {
+  GpuTextureInfoUnknown(this.tag, Uint8List rawRecord)
+    : rawRecord = Uint8List.fromList(rawRecord).asUnmodifiableView(),
+      super._();
+  final int tag;
+  final Uint8List rawRecord;
 }
 
 /// What this build of the library renders with.
@@ -6442,31 +6988,6 @@ final class OpenGlBorrowedTexturesTarget extends _Value {
     'target',
     'depthTextures',
   ]);
-}
-
-/// A DRM format and modifier that you can import.
-///
-/// See `mln_dma_buf_format` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/render__target_8h.html).
-final class DmaBufFormat extends _Value {
-  const DmaBufFormat({this.fourcc = 0, this.modifier = 0});
-
-  /// A DRM fourcc code, such as DRM_FORMAT_ABGR8888.
-  final int fourcc;
-
-  /// A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR.
-  final int modifier;
-
-  /// A copy of this value with the given members replaced.
-  DmaBufFormat copyWith({int? fourcc, int? modifier}) => DmaBufFormat(
-    fourcc: fourcc ?? this.fourcc,
-    modifier: modifier ?? this.modifier,
-  );
-
-  @override
-  List<Object?> get _members => [fourcc, modifier];
-  @override
-  String toString() => _describe('DmaBufFormat', const ['fourcc', 'modifier']);
 }
 
 /// A ring of textures that the session allocates on its device and shares with
@@ -8773,6 +9294,28 @@ final class MapTransitionSettings extends _Value {
   ]);
 }
 
+/// A straight (non-premultiplied) sRGB color. Each channel is finite and in
+/// `[0, 1]`. Zeroed is transparent.
+///
+/// See `mln_color` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+final class Color extends _Value {
+  const Color({this.r = 0, this.g = 0, this.b = 0, this.a = 0});
+  final double r;
+  final double g;
+  final double b;
+  final double a;
+
+  /// A copy of this value with the given members replaced.
+  Color copyWith({double? r, double? g, double? b, double? a}) =>
+      Color(r: r ?? this.r, g: g ?? this.g, b: b ?? this.b, a: a ?? this.a);
+
+  @override
+  List<Object?> get _members => [r, g, b, a];
+  @override
+  String toString() => _describe('Color', const ['r', 'g', 'b', 'a']);
+}
+
 /// A map's state, as `MapHandle.getSnapshot()` reads it.
 ///
 /// See `mln_map_snapshot` in the
@@ -8792,6 +9335,7 @@ final class MapSnapshot extends _Value {
     this.globeRendering = false,
     this.transitions = const MapTransitionSettings(),
     required this.northDirection,
+    this.clearColor = const Color(),
   });
 
   /// Grows with each change to the map's state.
@@ -8821,6 +9365,9 @@ final class MapSnapshot extends _Value {
   /// ignoring pitch perspective.
   final NorthDirection northDirection;
 
+  /// The color the frame clears to before drawing the sky and layers.
+  final Color clearColor;
+
   @override
   List<Object?> get _members => [
     generation,
@@ -8836,6 +9383,7 @@ final class MapSnapshot extends _Value {
     globeRendering,
     transitions,
     northDirection,
+    clearColor,
   ];
   @override
   String toString() => _describe('MapSnapshot', const [
@@ -8852,6 +9400,7 @@ final class MapSnapshot extends _Value {
     'globeRendering',
     'transitions',
     'northDirection',
+    'clearColor',
   ]);
 }
 
@@ -8927,6 +9476,7 @@ final class StyleImageInfo extends _Value {
     this.pixelRatio = 0,
     this.sdf = false,
     this.keepUnused = false,
+    this.dynamic = false,
   }) : pixels = Uint8List.fromList(
          pixels ?? const <int>[],
        ).asUnmodifiableView(),
@@ -8936,7 +9486,7 @@ final class StyleImageInfo extends _Value {
   final int height;
 
   /// The premultiplied RGBA pixels, in rows of `width` \* 4 bytes, from the top
-  /// row down.
+  /// row down. Empty when `dynamic` is true.
   final Uint8List pixels;
   final List<ImageStretch> stretchX;
   final List<ImageStretch> stretchY;
@@ -8946,6 +9496,9 @@ final class StyleImageInfo extends _Value {
   final double pixelRatio;
   final bool sdf;
   final bool keepUnused;
+
+  /// Whether frames are published independently of style updates.
+  final bool dynamic;
 
   @override
   List<Object?> get _members => [
@@ -8960,6 +9513,7 @@ final class StyleImageInfo extends _Value {
     pixelRatio,
     sdf,
     keepUnused,
+    dynamic,
   ];
   @override
   String toString() => _describe('StyleImageInfo', const [
@@ -8974,6 +9528,7 @@ final class StyleImageInfo extends _Value {
     'pixelRatio',
     'sdf',
     'keepUnused',
+    'dynamic',
   ]);
 }
 
@@ -9113,6 +9668,45 @@ final class StyleLayerInfo extends _Value {
     'minZoom',
     'maxZoom',
     'visibility',
+  ]);
+}
+
+/// Where a coordinate lands on a view's screen, as
+/// `MapHandle.pixelsForLatLngs()` reports it.
+///
+/// The coordinate draws at `point` when `camera_distance` is positive and
+/// `occluded` is false. `point` can lie outside the map's bounds.
+///
+/// See `mln_projected_point` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+final class ProjectedPoint extends _Value {
+  const ProjectedPoint({
+    this.point = const ScreenPoint(),
+    this.cameraDistance = 0,
+    this.occluded = false,
+  });
+
+  /// Where the coordinate draws. Behind the camera, where nothing draws, it is
+  /// the coordinate's mirror image through the camera: seen from another screen
+  /// point, the coordinate lies in the direction away from `point`. It can be
+  /// infinite or NaN where `camera_distance` is zero.
+  final ScreenPoint point;
+
+  /// How far in front of the camera the coordinate lies along the camera's line
+  /// of sight, over the camera's distance to its center: 1 at the center, more
+  /// beyond it, and zero or less behind the camera.
+  final double cameraDistance;
+
+  /// Whether the globe hides the coordinate from the camera.
+  final bool occluded;
+
+  @override
+  List<Object?> get _members => [point, cameraDistance, occluded];
+  @override
+  String toString() => _describe('ProjectedPoint', const [
+    'point',
+    'cameraDistance',
+    'occluded',
   ]);
 }
 
@@ -9359,6 +9953,86 @@ final class TextureReadbackResult extends _Value {
       _describe('TextureReadbackResult', const ['data', 'info']);
 }
 
+/// Options for a style image, as the
+/// \[sprite\](https://maplibre.org/maplibre-style-spec/sprite/) spec describes
+/// them.
+///
+/// See `mln_style_image_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class StyleImageOptions extends _Value {
+  StyleImageOptions({
+    List<ImageStretch>? stretchX,
+    List<ImageStretch>? stretchY,
+    this.content,
+    this.textFitWidth,
+    this.textFitHeight,
+    this.pixelRatio,
+    this.sdf,
+    this.keepUnused,
+  }) : stretchX = stretchX == null ? null : List.unmodifiable(stretchX),
+       stretchY = stretchY == null ? null : List.unmodifiable(stretchY);
+
+  /// The ranges of columns that stretch, in increasing order without overlap.
+  final List<ImageStretch>? stretchX;
+
+  /// The ranges of rows that stretch, in increasing order without overlap.
+  final List<ImageStretch>? stretchY;
+  final ImageContent? content;
+  final StyleImageTextFit? textFitWidth;
+  final StyleImageTextFit? textFitHeight;
+  final double? pixelRatio;
+  final bool? sdf;
+
+  /// Keeps the image after no layer uses it. Without this, the map can remove
+  /// an image that it asked for through
+  /// `RuntimeEventType.mapStyleImageMissing`.
+  final bool? keepUnused;
+
+  /// A copy of this value with the given members replaced.
+  StyleImageOptions copyWith({
+    List<ImageStretch>? stretchX,
+    List<ImageStretch>? stretchY,
+    ImageContent? content,
+    StyleImageTextFit? textFitWidth,
+    StyleImageTextFit? textFitHeight,
+    double? pixelRatio,
+    bool? sdf,
+    bool? keepUnused,
+  }) => StyleImageOptions(
+    stretchX: stretchX ?? this.stretchX,
+    stretchY: stretchY ?? this.stretchY,
+    content: content ?? this.content,
+    textFitWidth: textFitWidth ?? this.textFitWidth,
+    textFitHeight: textFitHeight ?? this.textFitHeight,
+    pixelRatio: pixelRatio ?? this.pixelRatio,
+    sdf: sdf ?? this.sdf,
+    keepUnused: keepUnused ?? this.keepUnused,
+  );
+
+  @override
+  List<Object?> get _members => [
+    stretchX,
+    stretchY,
+    content,
+    textFitWidth,
+    textFitHeight,
+    pixelRatio,
+    sdf,
+    keepUnused,
+  ];
+  @override
+  String toString() => _describe('StyleImageOptions', const [
+    'stretchX',
+    'stretchY',
+    'content',
+    'textFitWidth',
+    'textFitHeight',
+    'pixelRatio',
+    'sdf',
+    'keepUnused',
+  ]);
+}
+
 /// Options for `MapHandle.setFramePacing()`.
 ///
 /// See `mln_frame_pacing_options` in the
@@ -9500,6 +10174,7 @@ final class MapOptions extends _Value {
     this.detents,
     this.notches,
     this.momentum,
+    this.clearColor,
     this.unbounded = false,
   });
 
@@ -9595,6 +10270,10 @@ final class MapOptions extends _Value {
   /// Post-release glide rules per axis.
   final CameraMomentum? momentum;
 
+  /// The color the frame clears to before drawing the sky and layers, such as
+  /// behind the globe or past the horizon. Transparent by default.
+  final Color? clearColor;
+
   /// Removes the area that limits the camera's center.
   final bool unbounded;
 
@@ -9625,6 +10304,7 @@ final class MapOptions extends _Value {
     CameraDetents? detents,
     CameraNotches? notches,
     CameraMomentum? momentum,
+    Color? clearColor,
     bool? unbounded,
   }) => MapOptions(
     padding: padding ?? this.padding,
@@ -9653,6 +10333,7 @@ final class MapOptions extends _Value {
     detents: detents ?? this.detents,
     notches: notches ?? this.notches,
     momentum: momentum ?? this.momentum,
+    clearColor: clearColor ?? this.clearColor,
     unbounded: unbounded ?? this.unbounded,
   );
 
@@ -9683,6 +10364,7 @@ final class MapOptions extends _Value {
     detents,
     notches,
     momentum,
+    clearColor,
     unbounded,
   ];
   @override
@@ -9712,6 +10394,7 @@ final class MapOptions extends _Value {
     'detents',
     'notches',
     'momentum',
+    'clearColor',
     'unbounded',
   ]);
 }
@@ -9758,86 +10441,6 @@ final class PremultipliedRgba8Image extends _Value {
     'height',
     'stride',
     'pixels',
-  ]);
-}
-
-/// Options for a style image, as the
-/// \[sprite\](https://maplibre.org/maplibre-style-spec/sprite/) spec describes
-/// them.
-///
-/// See `mln_style_image_options` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
-final class StyleImageOptions extends _Value {
-  StyleImageOptions({
-    List<ImageStretch>? stretchX,
-    List<ImageStretch>? stretchY,
-    this.content,
-    this.textFitWidth,
-    this.textFitHeight,
-    this.pixelRatio,
-    this.sdf,
-    this.keepUnused,
-  }) : stretchX = stretchX == null ? null : List.unmodifiable(stretchX),
-       stretchY = stretchY == null ? null : List.unmodifiable(stretchY);
-
-  /// The ranges of columns that stretch, in increasing order without overlap.
-  final List<ImageStretch>? stretchX;
-
-  /// The ranges of rows that stretch, in increasing order without overlap.
-  final List<ImageStretch>? stretchY;
-  final ImageContent? content;
-  final StyleImageTextFit? textFitWidth;
-  final StyleImageTextFit? textFitHeight;
-  final double? pixelRatio;
-  final bool? sdf;
-
-  /// Keeps the image after no layer uses it. Without this, the map can remove
-  /// an image that it asked for through
-  /// `RuntimeEventType.mapStyleImageMissing`.
-  final bool? keepUnused;
-
-  /// A copy of this value with the given members replaced.
-  StyleImageOptions copyWith({
-    List<ImageStretch>? stretchX,
-    List<ImageStretch>? stretchY,
-    ImageContent? content,
-    StyleImageTextFit? textFitWidth,
-    StyleImageTextFit? textFitHeight,
-    double? pixelRatio,
-    bool? sdf,
-    bool? keepUnused,
-  }) => StyleImageOptions(
-    stretchX: stretchX ?? this.stretchX,
-    stretchY: stretchY ?? this.stretchY,
-    content: content ?? this.content,
-    textFitWidth: textFitWidth ?? this.textFitWidth,
-    textFitHeight: textFitHeight ?? this.textFitHeight,
-    pixelRatio: pixelRatio ?? this.pixelRatio,
-    sdf: sdf ?? this.sdf,
-    keepUnused: keepUnused ?? this.keepUnused,
-  );
-
-  @override
-  List<Object?> get _members => [
-    stretchX,
-    stretchY,
-    content,
-    textFitWidth,
-    textFitHeight,
-    pixelRatio,
-    sdf,
-    keepUnused,
-  ];
-  @override
-  String toString() => _describe('StyleImageOptions', const [
-    'stretchX',
-    'stretchY',
-    'content',
-    'textFitWidth',
-    'textFitHeight',
-    'pixelRatio',
-    'sdf',
-    'keepUnused',
   ]);
 }
 
@@ -9907,6 +10510,437 @@ final class CameraUpdate extends _Value {
   @override
   String toString() =>
       _describe('CameraUpdate', const ['mode', 'camera', 'animation']);
+}
+
+/// An engine-allocated `GpuTextureHandle` published as a dynamic frame.
+///
+/// See `mln_gpu_texture_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class GpuTextureImageFrame extends _Value {
+  const GpuTextureImageFrame({required this.texture});
+  final GpuTextureHandle texture;
+
+  /// A copy of this value with the given members replaced.
+  GpuTextureImageFrame copyWith({GpuTextureHandle? texture}) =>
+      GpuTextureImageFrame(texture: texture ?? this.texture);
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('GpuTextureImageFrame', const ['texture']);
+}
+
+/// A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+///
+/// See `mln_metal_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class MetalImageFrame extends _Value {
+  const MetalImageFrame({required this.texture});
+
+  /// A copyable, single-sample 2D RGBA8Unorm `MTLTexture`.
+  final NativePointer texture;
+
+  /// A copy of this value with the given members replaced.
+  MetalImageFrame copyWith({NativePointer? texture}) =>
+      MetalImageFrame(texture: texture ?? this.texture);
+
+  @override
+  List<Object?> get _members => [texture];
+  @override
+  String toString() => _describe('MetalImageFrame', const ['texture']);
+}
+
+/// A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
+/// with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+///
+/// See `mln_vulkan_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class VulkanImageFrame extends _Value {
+  const VulkanImageFrame({
+    required this.device,
+    required this.image,
+    required this.width,
+    required this.height,
+    required this.layout,
+  });
+
+  /// The Vulkan `GpuDeviceHandle` that owns `image`.
+  final GpuDeviceHandle device;
+
+  /// The `VkImage`.
+  final int image;
+  final int width;
+  final int height;
+
+  /// The `VkImageLayout` that `image` is in on entry and returns to after copy.
+  /// Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+  final int layout;
+
+  /// A copy of this value with the given members replaced.
+  VulkanImageFrame copyWith({
+    GpuDeviceHandle? device,
+    int? image,
+    int? width,
+    int? height,
+    int? layout,
+  }) => VulkanImageFrame(
+    device: device ?? this.device,
+    image: image ?? this.image,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    layout: layout ?? this.layout,
+  );
+
+  @override
+  List<Object?> get _members => [device, image, width, height, layout];
+  @override
+  String toString() => _describe('VulkanImageFrame', const [
+    'device',
+    'image',
+    'width',
+    'height',
+    'layout',
+  ]);
+}
+
+/// A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on
+/// the map's device with row zero at the top.
+///
+/// See `mln_d3d12_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class D3d12ImageFrame extends _Value {
+  const D3d12ImageFrame({required this.resource, required this.state});
+
+  /// The `ID3D12Resource`.
+  final NativePointer resource;
+
+  /// The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+  /// returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+  final int state;
+
+  /// A copy of this value with the given members replaced.
+  D3d12ImageFrame copyWith({NativePointer? resource, int? state}) =>
+      D3d12ImageFrame(
+        resource: resource ?? this.resource,
+        state: state ?? this.state,
+      );
+
+  @override
+  List<Object?> get _members => [resource, state];
+  @override
+  String toString() =>
+      _describe('D3d12ImageFrame', const ['resource', 'state']);
+}
+
+/// A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the
+/// map's OpenGL share group, with row zero at the top.
+///
+/// See `mln_open_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class OpenGlImageFrame extends _Value {
+  const OpenGlImageFrame({
+    required this.texture,
+    required this.width,
+    required this.height,
+  });
+  final int texture;
+  final int width;
+  final int height;
+
+  /// A copy of this value with the given members replaced.
+  OpenGlImageFrame copyWith({int? texture, int? width, int? height}) =>
+      OpenGlImageFrame(
+        texture: texture ?? this.texture,
+        width: width ?? this.width,
+        height: height ?? this.height,
+      );
+
+  @override
+  List<Object?> get _members => [texture, width, height];
+  @override
+  String toString() =>
+      _describe('OpenGlImageFrame', const ['texture', 'width', 'height']);
+}
+
+/// A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+/// map's shared WebGL2 context, with row zero at the top.
+///
+/// See `mln_web_gl_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class WebGlImageFrame extends _Value {
+  const WebGlImageFrame({
+    required this.texture,
+    required this.width,
+    required this.height,
+  });
+
+  /// The `WebGLTexture`.
+  final int texture;
+  final int width;
+  final int height;
+
+  /// A copy of this value with the given members replaced.
+  WebGlImageFrame copyWith({int? texture, int? width, int? height}) =>
+      WebGlImageFrame(
+        texture: texture ?? this.texture,
+        width: width ?? this.width,
+        height: height ?? this.height,
+      );
+
+  @override
+  List<Object?> get _members => [texture, width, height];
+  @override
+  String toString() =>
+      _describe('WebGlImageFrame', const ['texture', 'width', 'height']);
+}
+
+/// A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU `GPUTexture`
+/// with `COPY_SRC` usage on `device`.
+///
+/// See `mln_web_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class WebGpuImageFrame extends _Value {
+  const WebGpuImageFrame({required this.device, required this.texture});
+
+  /// The WebGPU `GpuDeviceHandle` that owns `texture`.
+  final GpuDeviceHandle device;
+
+  /// The `GPUTexture`.
+  final int texture;
+
+  /// A copy of this value with the given members replaced.
+  WebGpuImageFrame copyWith({GpuDeviceHandle? device, int? texture}) =>
+      WebGpuImageFrame(
+        device: device ?? this.device,
+        texture: texture ?? this.texture,
+      );
+
+  @override
+  List<Object?> get _members => [device, texture];
+  @override
+  String toString() =>
+      _describe('WebGpuImageFrame', const ['device', 'texture']);
+}
+
+/// A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled usage
+/// and row zero at the top, consumable on both Vulkan and OpenGL ES without
+/// requiring a shared `GpuDeviceHandle`.
+///
+/// See `mln_android_hardware_buffer_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class AndroidHardwareBufferImageFrame extends _Value {
+  const AndroidHardwareBufferImageFrame({required this.buffer});
+
+  /// The `AHardwareBuffer*`, retained by the library for the frame's life.
+  final NativePointer buffer;
+
+  /// A copy of this value with the given members replaced.
+  AndroidHardwareBufferImageFrame copyWith({NativePointer? buffer}) =>
+      AndroidHardwareBufferImageFrame(buffer: buffer ?? this.buffer);
+
+  @override
+  List<Object?> get _members => [buffer];
+  @override
+  String toString() =>
+      _describe('AndroidHardwareBufferImageFrame', const ['buffer']);
+}
+
+/// A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at the
+/// top, imported onto the map's Metal device on copy.
+///
+/// See `mln_io_surface_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class IoSurfaceImageFrame extends _Value {
+  const IoSurfaceImageFrame({required this.surface});
+
+  /// The `IOSurfaceRef`, retained by the library for the frame's life.
+  final NativePointer surface;
+
+  /// A copy of this value with the given members replaced.
+  IoSurfaceImageFrame copyWith({NativePointer? surface}) =>
+      IoSurfaceImageFrame(surface: surface ?? this.surface);
+
+  @override
+  List<Object?> get _members => [surface];
+  @override
+  String toString() => _describe('IoSurfaceImageFrame', const ['surface']);
+}
+
+/// Notifies the host that no renderer can read a published GPU texture again,
+/// so the host may write to, recycle, or destroy it.
+///
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
+///
+/// See `mln_gpu_image_release_callback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+typedef GpuImageReleaseCallback = void Function();
+
+/// Optional callback registration invoked when a published GPU texture is free.
+///
+/// The callback runs asynchronously in the isolate and zone that registered it,
+/// after native queues the call.
+///
+/// See `mln_gpu_image_release` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class GpuImageRelease {
+  const GpuImageRelease({this.callback});
+
+  /// Creates a native registration from [callback], [userData], and
+  /// [releaseUserData], which native code in the host supplies. The binding
+  /// copies them unchanged.
+  ///
+  /// The first call that carries the registration consumes it, and a later
+  /// call throws an invalid-state error. Native code releases the context
+  /// of a call that it accepts, and the binding calls [releaseUserData] for
+  /// a call that native code does not accept.
+  GpuImageRelease.native({
+    required NativePointer callback,
+    NativePointer userData = NativePointer.nullPointer,
+    NativePointer releaseUserData = NativePointer.nullPointer,
+  }) : callback = null {
+    nativeRegistrations[this] = NativeRegistration(
+      [callback],
+      userData,
+      releaseUserData,
+    );
+  }
+
+  /// Null when the host does not need a CPU release callback.
+  final GpuImageReleaseCallback? callback;
+}
+
+/// A GPU texture holding frames for one or more dynamic style images and/or
+/// image sources, for `MapHandle.updateDynamicImages()`.
+///
+/// See `mln_gpu_image_frame` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class GpuImageFrame {
+  const GpuImageFrame({
+    this.readySync = const GpuSync(),
+    this.onRelease = const GpuImageRelease(),
+    required this.data,
+  });
+
+  /// Synchronization the renderer waits on before copying from the texture.
+  /// Zero (`GpuSyncKind.cpuComplete`) or `GpuSyncKind.queueOrder` needs no wait
+  /// object. Unlike `AcquiredFrameHandle.release()`, the library never consumes
+  /// `ready_sync` objects: it duplicates `GpuSyncKind.syncFd` descriptors
+  /// during this call, and the caller keeps any other wait object (such as
+  /// `GpuSyncKind.openGlFence` or timeline semaphore) alive until `on_release`
+  /// runs.
+  final GpuSync readySync;
+
+  /// Optional callback invoked once no renderer can read any of the regions
+  /// again, including when frames are skipped, superseded, rejected
+  /// asynchronously, or cleared on style reload, target detach, or device loss.
+  final GpuImageRelease onRelease;
+  final GpuImageFrameData data;
+}
+
+sealed class GpuImageFrameData {
+  const GpuImageFrameData._();
+}
+
+final class GpuImageFrameDataTexture extends GpuImageFrameData {
+  const GpuImageFrameDataTexture(this.value) : super._();
+  final GpuTextureImageFrame value;
+}
+
+final class GpuImageFrameDataMetal extends GpuImageFrameData {
+  const GpuImageFrameDataMetal(this.value) : super._();
+  final MetalImageFrame value;
+}
+
+final class GpuImageFrameDataVulkan extends GpuImageFrameData {
+  const GpuImageFrameDataVulkan(this.value) : super._();
+  final VulkanImageFrame value;
+}
+
+final class GpuImageFrameDataD3d12 extends GpuImageFrameData {
+  const GpuImageFrameDataD3d12(this.value) : super._();
+  final D3d12ImageFrame value;
+}
+
+final class GpuImageFrameDataOpenGl extends GpuImageFrameData {
+  const GpuImageFrameDataOpenGl(this.value) : super._();
+  final OpenGlImageFrame value;
+}
+
+final class GpuImageFrameDataWebGl extends GpuImageFrameData {
+  const GpuImageFrameDataWebGl(this.value) : super._();
+  final WebGlImageFrame value;
+}
+
+final class GpuImageFrameDataWebGpu extends GpuImageFrameData {
+  const GpuImageFrameDataWebGpu(this.value) : super._();
+  final WebGpuImageFrame value;
+}
+
+final class GpuImageFrameDataAndroidHardwareBuffer extends GpuImageFrameData {
+  const GpuImageFrameDataAndroidHardwareBuffer(this.value) : super._();
+  final AndroidHardwareBufferImageFrame value;
+}
+
+final class GpuImageFrameDataIoSurface extends GpuImageFrameData {
+  const GpuImageFrameDataIoSurface(this.value) : super._();
+  final IoSurfaceImageFrame value;
+}
+
+/// One target and source rectangle inside an `GpuImageFrame`.
+///
+/// See `mln_dynamic_image_region` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class DynamicImageRegion extends _Value {
+  const DynamicImageRegion({
+    required this.kind,
+    required this.id,
+    this.x = 0,
+    this.y = 0,
+    required this.width,
+    required this.height,
+  });
+  final DynamicImageTargetKind kind;
+
+  /// The style image ID or image source ID.
+  final String id;
+
+  /// The rectangle's left edge, in pixels from the texture's left.
+  final int x;
+
+  /// The rectangle's top edge, in pixels from the texture's top row.
+  final int y;
+  final int width;
+  final int height;
+
+  /// A copy of this value with the given members replaced.
+  DynamicImageRegion copyWith({
+    DynamicImageTargetKind? kind,
+    String? id,
+    int? x,
+    int? y,
+    int? width,
+    int? height,
+  }) => DynamicImageRegion(
+    kind: kind ?? this.kind,
+    id: id ?? this.id,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    width: width ?? this.width,
+    height: height ?? this.height,
+  );
+
+  @override
+  List<Object?> get _members => [kind, id, x, y, width, height];
+  @override
+  String toString() => _describe('DynamicImageRegion', const [
+    'kind',
+    'id',
+    'x',
+    'y',
+    'width',
+    'height',
+  ]);
 }
 
 /// Changes to an image source, for `MapHandle.updateImageSource()`: its

@@ -781,7 +781,7 @@ private constructor(
    */
   public fun getSnapshot(): MapSnapshot =
     nativeRead(this, binding) {
-      val out = sized(w(2048, 2048, 1872), w(8, 8, 4))
+      val out = sized(w(2064, 2064, 1888), w(8, 8, 4))
       check(C.mln_map_get_snapshot(handle, out, diagnostic))
       readMapSnapshot(out)
     }
@@ -1161,7 +1161,7 @@ private constructor(
     }
 
   /**
-   * Finds the screen points of coordinates in `view`, or in the map's current view when `view` is
+   * Finds where coordinates land on screen in `view`, or in the map's current view when `view` is
    * null.
    *
    * When `view` is null, converts in the map's view as of its latest snapshot
@@ -1170,9 +1170,9 @@ private constructor(
    * Over terrain, coordinates convert on the ground that the map drew when the view shares its
    * coordinate system.
    *
-   * Each point is in the copy of the world nearest the camera's center. On a globe, a coordinate on
-   * the far side also gets a point; `MapHandle.getLocationInfo()` with
-   * `ViewLocationInfoField.OCCLUDED` says whether the globe hides it.
+   * Each point is in the copy of the world nearest the camera's center. A coordinate behind the
+   * camera or on the far side of a globe also gets a point, which `ProjectedPoint` tells apart from
+   * one that draws.
    *
    * See `mln_map_pixels_for_lat_lngs` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -1182,9 +1182,12 @@ private constructor(
    * - `Status.INVALID_STATE` until `RuntimeHandle.createMap()` completes with `Status.OK`.
    * - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
    */
-  public fun pixelsForLatLngs(view: MapView? = null, coordinates: List<LatLng>): List<ScreenPoint> =
+  public fun pixelsForLatLngs(
+    view: MapView? = null,
+    coordinates: List<LatLng>,
+  ): List<ProjectedPoint> =
     nativeCall(this, binding) {
-      val out = allocate(coordinates.size.toLong() * 16, w(8, 8, 4))
+      val out = allocate(coordinates.size.toLong() * w(32, 32, 28), w(8, 8, 4))
       check(
         C.mln_map_pixels_for_lat_lngs(
           handle,
@@ -1195,7 +1198,9 @@ private constructor(
           diagnostic,
         ),
       )
-      readArray(out, coordinates.size.toULong(), 16.toLong()) { item -> readScreenPoint(item) }
+      readArray(out, coordinates.size.toULong(), w(32, 32, 28).toLong()) { item ->
+        readProjectedPoint(item)
+      }
     }
 
   /**
@@ -1541,6 +1546,42 @@ private constructor(
    */
   public fun serviceDriverWork(): Unit =
     nativeCall(this, binding) { check(C.mln_map_service_driver_work(handle, diagnostic)) }
+
+  /**
+   * Adds a dynamic image to the map's style, or replaces the image named `imageId`.
+   *
+   * A dynamic image starts transparent at `width` by `height` physical pixels. Publish its frames
+   * with `MapHandle.updateStyleImage()` or `MapHandle.updateDynamicImages()`. Replacing an existing
+   * image discards its previous frame.
+   *
+   * See `mln_map_set_dynamic_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `width` or `height` is zero, or when `options` is invalid.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
+   */
+  @JvmName("setDynamicStyleImage")
+  public fun setDynamicStyleImage(
+    imageId: String,
+    width: UInt,
+    height: UInt,
+    options: StyleImageOptions? = null,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(
+        C.mln_map_set_dynamic_style_image(
+          handle,
+          view(imageId),
+          width.toInt(),
+          height.toInt(),
+          options?.let { writeStyleImageOptions(it) } ?: 0L,
+          completion,
+          diagnostic,
+        ),
+      )
+    }
 
   /**
    * Merges `state` into the state of a feature.
@@ -1958,6 +1999,51 @@ private constructor(
     }
 
   /**
+   * Publishes frames of dynamic style images and/or empty image sources from one GPU texture and
+   * requests a redraw.
+   *
+   * Each entry in `regions` names either a dynamic style image or an empty image source (one with
+   * no `url` or static image) and its rectangle inside `frame`. Every target updates atomically: a
+   * frame the map draws shows all of the new frames or none of them, without editing the style or
+   * reloading sources. Each style image rectangle must match its registered size; image sources
+   * accept any positive size in bounds.
+   *
+   * GPU texture frames belong to the rendering device that draws them. When a render target
+   * detaches, is abandoned, or loses its device, the library drops its references to published GPU
+   * textures and invokes `on_release`. After a device change, affected dynamic images and image
+   * sources draw nothing until the host publishes again for the new device.
+   *
+   * See `mln_map_update_dynamic_images` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.UNSUPPORTED` when this build or platform lacks `frame`'s texture or `ready_sync`
+   *   kind.
+   * - `Status.NOT_FOUND` when the style has no image or source with one of the names.
+   * - `Status.INVALID_STATE` when a style image or image source is static, or while the style isn't
+   *   loaded, as `MapHandle.setStyle()` describes.
+   * - `Status.INVALID_ARGUMENT` when a style image rectangle's size differs from its registered
+   *   size, two of `regions` name the same target, or a source isn't an image source.
+   */
+  public fun updateDynamicImages(
+    frame: GpuImageFrame,
+    regions: List<DynamicImageRegion>,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding, bindingCallbacks) {
+      check(
+        C.mln_map_update_dynamic_images(
+          handle,
+          writeGpuImageFrame(frame),
+          array(regions, w(28, 40), w(4, 8)) { at, item -> putDynamicImageRegion(at, item) },
+          regions.size.toLong(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
    * Changes what `options` sets of an image source: its corners, and its image, from a URL or from
    * pixels. The source keeps what `options` doesn't set.
    *
@@ -1983,6 +2069,39 @@ private constructor(
           handle,
           view(sourceId),
           writeImageSourceOptions(options),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
+   * Publishes new CPU pixels for a dynamic style image and requests a redraw.
+   *
+   * Updating pixels does not edit the style or re-layout tiles. When frames arrive faster than the
+   * map draws, the renderer skips superseded frames and keeps the newest until replaced or removed.
+   *
+   * See `mln_map_update_style_image` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `image` is invalid.
+   * - `Status.NOT_FOUND` when the style has no image named `imageId`.
+   * - `Status.INVALID_STATE` when the image is static, or while the style isn't loaded, as
+   *   `MapHandle.setStyle()` describes.
+   * - `Status.INVALID_ARGUMENT` when `image`'s dimensions differ from the registered image's.
+   */
+  public fun updateStyleImage(
+    imageId: String,
+    image: PremultipliedRgba8Image,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(
+        C.mln_map_update_style_image(
+          handle,
+          view(imageId),
+          writePremultipliedRgba8Image(image),
           completion,
           diagnostic,
         ),
@@ -2219,6 +2338,28 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       check(C.mln_map_resize(handle, writeLogicalExtent(extent), completion, diagnostic))
     }
 
+  /** [MapHandle.setDynamicStyleImage] without its completion. */
+  @JvmName("setDynamicStyleImage")
+  public fun setDynamicStyleImage(
+    imageId: String,
+    width: UInt,
+    height: UInt,
+    options: StyleImageOptions? = null,
+  ): Unit =
+    nativeDiscard(owner, binding) {
+      check(
+        C.mln_map_set_dynamic_style_image(
+          handle,
+          view(imageId),
+          width.toInt(),
+          height.toInt(),
+          options?.let { writeStyleImageOptions(it) } ?: 0L,
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
   /** [MapHandle.setFeatureState] without its completion. */
   public fun setFeatureState(selector: FeatureStateSelector, state: String): Unit =
     nativeDiscard(owner, binding) {
@@ -2354,6 +2495,21 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
       check(C.mln_map_update_camera(handle, writeCameraUpdate(update), completion, diagnostic))
     }
 
+  /** [MapHandle.updateDynamicImages] without its completion. */
+  public fun updateDynamicImages(frame: GpuImageFrame, regions: List<DynamicImageRegion>): Unit =
+    nativeDiscard(owner, binding, bindingCallbacks) {
+      check(
+        C.mln_map_update_dynamic_images(
+          handle,
+          writeGpuImageFrame(frame),
+          array(regions, w(28, 40), w(4, 8)) { at, item -> putDynamicImageRegion(at, item) },
+          regions.size.toLong(),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
   /** [MapHandle.updateImageSource] without its completion. */
   public fun updateImageSource(sourceId: String, options: ImageSourceOptions): Unit =
     nativeDiscard(owner, binding) {
@@ -2362,6 +2518,20 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
           handle,
           view(sourceId),
           writeImageSourceOptions(options),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /** [MapHandle.updateStyleImage] without its completion. */
+  public fun updateStyleImage(imageId: String, image: PremultipliedRgba8Image): Unit =
+    nativeDiscard(owner, binding) {
+      check(
+        C.mln_map_update_style_image(
+          handle,
+          view(imageId),
+          writePremultipliedRgba8Image(image),
           completion,
           diagnostic,
         ),

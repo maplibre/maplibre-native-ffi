@@ -33,6 +33,7 @@ from ._generated_values import (
     CameraQueryResult,
     CameraUpdate,
     ClusterFeatureSelection,
+    DynamicImageRegion,
     FeatureStateSelector,
     FrameDemand,
     FramePacingOptions,
@@ -47,7 +48,22 @@ from ._generated_values import (
     GpuDeviceNativeContextD3d12Variant,
     GpuDeviceNativeContextVulkanVariant,
     GpuDeviceOptions,
+    GpuImageFrame,
     GpuSync,
+    GpuTextureInfo,
+    GpuTextureInfoAndroidHardwareBufferVariant,
+    GpuTextureInfoD3d12Variant,
+    GpuTextureInfoDmaBufVariant,
+    GpuTextureInfoDxgiSharedTextureVariant,
+    GpuTextureInfoIoSurfaceVariant,
+    GpuTextureInfoMetalVariant,
+    GpuTextureInfoOpaqueFdVariant,
+    GpuTextureInfoOpenGlVariant,
+    GpuTextureInfoVulkanVariant,
+    GpuTextureInfoWebGlVariant,
+    GpuTextureInfoWebGpuVariant,
+    GpuTextureKind,
+    GpuTextureOptions,
     ImageSourceOptions,
     JsonDocument,
     LatLng,
@@ -72,6 +88,7 @@ from ._generated_values import (
     PluginSourceTypeOptions,
     PluginTileResponse,
     PremultipliedRgba8Image,
+    ProjectedPoint,
     RenderAbandonResult,
     RenderAttachOptions,
     RenderCapabilities,
@@ -115,6 +132,7 @@ if TYPE_CHECKING:
         AcquiredFrameHandle,
         GestureRecognizerHandle,
         GpuDeviceHandle,
+        GpuTextureHandle,
         MapHandle,
         RegistryBuilderHandle,
         RegistryHandle,
@@ -391,6 +409,74 @@ class _GpuDeviceHandleOperations(GeneratedOperations):
         """
         return _adopt_value(
             _native._GpuDeviceHandle.wrap(descriptor), "GpuDeviceHandle", None
+        )
+
+    def gpu_texture_create(
+        self, width: int, height: int, options: GpuTextureOptions | None = None
+    ) -> GpuTextureHandle:
+        """Allocates a writable premultiplied RGBA8 2D GPU texture on `device`
+        (with row zero at the top) for publishing dynamic style images and
+        image sources via `MapHandle.update_dynamic_images()`.
+
+        When publishing an `GpuTextureHandle` via
+        `GpuImageFrameTextureVariant`, leave the texture in
+        `VK_IMAGE_LAYOUT_GENERAL` on Vulkan and `D3D12_RESOURCE_STATE_COMMON`
+        on D3D12.
+
+        See `mln_gpu_texture_create` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `device` is invalid, `width` or
+          `height` is zero or exceeds device limits, or `options` is invalid.
+        - `Status.UNSUPPORTED` when `device` does not support the requested
+          `export_mode`.
+        - `Status.NATIVE_ERROR` when the graphics driver refuses the
+          allocation.
+        """
+        return _adopt_value(
+            self._native.gpu_texture_create(width, height, options),
+            "GpuTextureHandle",
+            None,
+        )
+
+
+class _GpuTextureHandleOperations(GeneratedOperations):
+    _native: _native._GpuTextureHandle
+
+    def info(self, kind: GpuTextureKind) -> AbstractContextManager[GpuTextureInfo]:
+        """Reads a native or exported texture backing of `texture`, of the kind
+        `kind`.
+
+        Native resources remain valid only inside the `with` block.
+
+        See `mln_gpu_texture_get_info` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when `texture` has no backing of `kind`.
+        """
+        return _view(
+            self,
+            lambda: self._native.info(kind),
+            lambda raw: _copy_variant(
+                raw,
+                {
+                    "metal": GpuTextureInfoMetalVariant,
+                    "vulkan": GpuTextureInfoVulkanVariant,
+                    "d3d12": GpuTextureInfoD3d12Variant,
+                    "open_gl": GpuTextureInfoOpenGlVariant,
+                    "web_gl": GpuTextureInfoWebGlVariant,
+                    "web_gpu": GpuTextureInfoWebGpuVariant,
+                    "io_surface": GpuTextureInfoIoSurfaceVariant,
+                    "android_hardware_buffer": GpuTextureInfoAndroidHardwareBufferVariant,
+                    "dma_buf": GpuTextureInfoDmaBufVariant,
+                    "opaque_fd": GpuTextureInfoOpaqueFdVariant,
+                    "dxgi_shared_texture": GpuTextureInfoDxgiSharedTextureVariant,
+                },
+            ),
         )
 
 
@@ -1209,8 +1295,8 @@ class _MapHandleOperations(GeneratedOperations):
 
     def pixels_for_lat_lngs(
         self, view: MapView | None, coordinates: Sequence[LatLng]
-    ) -> tuple[ScreenPoint, ...]:
-        """Finds the screen points of coordinates in `view`, or in the map's
+    ) -> tuple[ProjectedPoint, ...]:
+        """Finds where coordinates land on screen in `view`, or in the map's
         current view when `view` is null.
 
         When `view` is null, converts in the map's view as of its latest
@@ -1220,10 +1306,9 @@ class _MapHandleOperations(GeneratedOperations):
         coordinates convert on the ground that the map drew when the view
         shares its coordinate system.
 
-        Each point is in the copy of the world nearest the camera's center.
-        On a globe, a coordinate on the far side also gets a point;
-        `MapHandle.get_location_info()` with `ViewLocationInfoField.OCCLUDED`
-        says whether the globe hides it.
+        Each point is in the copy of the world nearest the camera's center. A
+        coordinate behind the camera or on the far side of a globe also gets
+        a point, which `ProjectedPoint` tells apart from one that draws.
 
         See `mln_map_pixels_for_lat_lngs` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
@@ -1235,7 +1320,7 @@ class _MapHandleOperations(GeneratedOperations):
         - `Status.INVALID_ARGUMENT` when `view` or a coordinate is invalid.
         """
         return tuple(
-            ScreenPoint._from_native(item)
+            ProjectedPoint._from_native(item)
             for item in self._native.pixels_for_lat_lngs(view, coordinates)
         )
 
@@ -1530,6 +1615,33 @@ class _MapHandleOperations(GeneratedOperations):
           on this thread, from a callback that the service runs.
         """
         return self._native.service_driver_work()
+
+    def set_dynamic_style_image(
+        self,
+        image_id: str,
+        width: int,
+        height: int,
+        options: StyleImageOptions | None = None,
+    ) -> Future[CommandCompletion]:
+        """Adds a dynamic image to the map's style, or replaces the image named
+        `image_id`.
+
+        A dynamic image starts transparent at `width` by `height` physical
+        pixels. Publish its frames with `MapHandle.update_style_image()` or
+        `MapHandle.update_dynamic_images()`. Replacing an existing image
+        discards its previous frame.
+
+        See `mln_map_set_dynamic_style_image` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `width` or `height` is zero, or when
+          `options` is invalid.
+        - `Status.INVALID_STATE` while the style isn't loaded, as
+          `MapHandle.set_style()` describes.
+        """
+        return self._native.set_dynamic_style_image(image_id, width, height, options)
 
     def set_feature_state(
         self, selector: FeatureStateSelector, state: Any
@@ -1877,6 +1989,45 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.update_camera(update)
 
+    def update_dynamic_images(
+        self, frame: GpuImageFrame, regions: Sequence[DynamicImageRegion]
+    ) -> Future[CommandCompletion]:
+        """Publishes frames of dynamic style images and/or empty image sources
+        from one GPU texture and requests a redraw.
+
+        Each entry in `regions` names either a dynamic style image or an
+        empty image source (one with no `url` or static image) and its
+        rectangle inside `frame`. Every target updates atomically: a frame
+        the map draws shows all of the new frames or none of them, without
+        editing the style or reloading sources. Each style image rectangle
+        must match its registered size; image sources accept any positive
+        size in bounds.
+
+        GPU texture frames belong to the rendering device that draws them.
+        When a render target detaches, is abandoned, or loses its device, the
+        library drops its references to published GPU textures and invokes
+        `on_release`. After a device change, affected dynamic images and
+        image sources draw nothing until the host publishes again for the new
+        device.
+
+        See `mln_map_update_dynamic_images` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when this build or platform lacks `frame`'s
+          texture or `ready_sync` kind.
+        - `Status.NOT_FOUND` when the style has no image or source with one
+          of the names.
+        - `Status.INVALID_STATE` when a style image or image source is
+          static, or while the style isn't loaded, as `MapHandle.set_style()`
+          describes.
+        - `Status.INVALID_ARGUMENT` when a style image rectangle's size
+          differs from its registered size, two of `regions` name the same
+          target, or a source isn't an image source.
+        """
+        return self._native.update_dynamic_images(frame, regions)
+
     def update_image_source(
         self, source_id: str, options: ImageSourceOptions
     ) -> Future[CommandCompletion]:
@@ -1899,6 +2050,30 @@ class _MapHandleOperations(GeneratedOperations):
           `MapHandle.set_style()` describes.
         """
         return self._native.update_image_source(source_id, options)
+
+    def update_style_image(
+        self, image_id: str, image: PremultipliedRgba8Image
+    ) -> Future[CommandCompletion]:
+        """Publishes new CPU pixels for a dynamic style image and requests a
+        redraw.
+
+        Updating pixels does not edit the style or re-layout tiles. When
+        frames arrive faster than the map draws, the renderer skips
+        superseded frames and keeps the newest until replaced or removed.
+
+        See `mln_map_update_style_image` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `image` is invalid.
+        - `Status.NOT_FOUND` when the style has no image named `image_id`.
+        - `Status.INVALID_STATE` when the image is static, or while the style
+          isn't loaded, as `MapHandle.set_style()` describes.
+        - `Status.INVALID_ARGUMENT` when `image`'s dimensions differ from the
+          registered image's.
+        """
+        return self._native.update_style_image(image_id, image)
 
     def world_points_for_lat_lngs(
         self, view: MapView | None, coordinates: Sequence[LatLng]
@@ -2776,6 +2951,33 @@ class MapHandleDiscarding:
         """
         return self._native._discard_resize(extent)
 
+    def set_dynamic_style_image(
+        self,
+        image_id: str,
+        width: int,
+        height: int,
+        options: StyleImageOptions | None = None,
+    ) -> None:
+        """Adds a dynamic image to the map's style, or replaces the image named
+        `image_id`.
+
+        A dynamic image starts transparent at `width` by `height` physical
+        pixels. Publish its frames with `MapHandle.update_style_image()` or
+        `MapHandle.update_dynamic_images()`. Replacing an existing image
+        discards its previous frame.
+
+        See `mln_map_set_dynamic_style_image` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `width` or `height` is zero, or when
+          `options` is invalid.
+        """
+        return self._native._discard_set_dynamic_style_image(
+            image_id, width, height, options
+        )
+
     def set_feature_state(self, selector: FeatureStateSelector, state: Any) -> None:
         """Merges `state` into the state of a feature.
 
@@ -2953,6 +3155,37 @@ class MapHandleDiscarding:
         """
         return self._native._discard_update_camera(update)
 
+    def update_dynamic_images(
+        self, frame: GpuImageFrame, regions: Sequence[DynamicImageRegion]
+    ) -> None:
+        """Publishes frames of dynamic style images and/or empty image sources
+        from one GPU texture and requests a redraw.
+
+        Each entry in `regions` names either a dynamic style image or an
+        empty image source (one with no `url` or static image) and its
+        rectangle inside `frame`. Every target updates atomically: a frame
+        the map draws shows all of the new frames or none of them, without
+        editing the style or reloading sources. Each style image rectangle
+        must match its registered size; image sources accept any positive
+        size in bounds.
+
+        GPU texture frames belong to the rendering device that draws them.
+        When a render target detaches, is abandoned, or loses its device, the
+        library drops its references to published GPU textures and invokes
+        `on_release`. After a device change, affected dynamic images and
+        image sources draw nothing until the host publishes again for the new
+        device.
+
+        See `mln_map_update_dynamic_images` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.UNSUPPORTED` when this build or platform lacks `frame`'s
+          texture or `ready_sync` kind.
+        """
+        return self._native._discard_update_dynamic_images(frame, regions)
+
     def update_image_source(self, source_id: str, options: ImageSourceOptions) -> None:
         """Changes what `options` sets of an image source: its corners, and its
         image, from a URL or from pixels. The source keeps what `options`
@@ -2968,6 +3201,23 @@ class MapHandleDiscarding:
           invalid image.
         """
         return self._native._discard_update_image_source(source_id, options)
+
+    def update_style_image(self, image_id: str, image: PremultipliedRgba8Image) -> None:
+        """Publishes new CPU pixels for a dynamic style image and requests a
+        redraw.
+
+        Updating pixels does not edit the style or re-layout tiles. When
+        frames arrive faster than the map draws, the renderer skips
+        superseded frames and keeps the newest until replaced or removed.
+
+        See `mln_map_update_style_image` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `image` is invalid.
+        """
+        return self._native._discard_update_style_image(image_id, image)
 
 
 class RuntimeHandleDiscarding:

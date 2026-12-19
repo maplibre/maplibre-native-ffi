@@ -41,3 +41,6 @@ git -c submodule.recurse=false submodule sync "${submodule_paths[@]}"
 # skip them when resolving a git dependency on this repository. --checkout is
 # the opt back in for the builds that do need the source.
 git -c submodule.recurse=false submodule update --init --checkout --force --depth 1 "${submodule_paths[@]}"
+# Invalidate mln-rs's SPIR-V pack stamp so the next build regenerates packs for
+# the checked-out commit even when a shader file's mtime moved backwards.
+rm -f "$mln_path/tools/spirv/.generated"

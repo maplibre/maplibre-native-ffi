@@ -19,6 +19,7 @@ class GoEmitterTests(unittest.TestCase):
             disposes,
             {
                 "GPUDeviceHandle",
+                "GPUTextureHandle",
                 "GestureRecognizerHandle",
                 "MapHandle",
                 "RegistryBuilderHandle",

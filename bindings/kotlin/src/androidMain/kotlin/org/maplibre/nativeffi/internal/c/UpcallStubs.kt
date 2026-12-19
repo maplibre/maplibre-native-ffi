@@ -16,6 +16,7 @@ internal actual object UpcallStubs {
   actual val queueLockLock: Long = Jni.upcallStub("queueLockLock")
   actual val queueLockUnlock: Long = Jni.upcallStub("queueLockUnlock")
   actual val wakeCallback: Long = Jni.upcallStub("wakeCallback")
+  actual val gpuImageReleaseCallback: Long = Jni.upcallStub("gpuImageReleaseCallback")
   actual val cameraTransitionHandlerCallback: Long =
     Jni.upcallStub("cameraTransitionHandlerCallback")
 }

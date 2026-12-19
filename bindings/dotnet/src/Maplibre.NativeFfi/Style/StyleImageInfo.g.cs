@@ -16,7 +16,7 @@ public sealed record StyleImageInfo
 
     /// <summary>
     /// The premultiplied RGBA pixels, in rows of <c>width</c> * 4 bytes, from
-    /// the top row down.
+    /// the top row down. Empty when <c>dynamic</c> is true.
     /// </summary>
     public ImmutableArray<byte> Pixels
     {
@@ -42,4 +42,9 @@ public sealed record StyleImageInfo
     public float PixelRatio { get; init; }
     public bool Sdf { get; init; }
     public bool KeepUnused { get; init; }
+
+    /// <summary>
+    /// Whether frames are published independently of style updates.
+    /// </summary>
+    public bool Dynamic { get; init; }
 }

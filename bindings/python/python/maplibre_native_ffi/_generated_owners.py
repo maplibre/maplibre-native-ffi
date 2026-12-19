@@ -7,6 +7,7 @@ from ._generated_operations import (
     _AcquiredFrameHandleOperations,
     _GestureRecognizerHandleOperations,
     _GpuDeviceHandleOperations,
+    _GpuTextureHandleOperations,
     _MapHandleOperations,
     _RegistryBuilderHandleOperations,
     _RegistryHandleOperations,
@@ -122,6 +123,63 @@ class GpuDeviceHandle(_GpuDeviceHandleOperations, ScopedHandleMixin):
 
     __module__ = "maplibre_native_ffi"
     _handle_name = "GpuDeviceHandle"
+
+    def __init__(self):
+        raise TypeError("native handles are returned by their owning operations")
+
+    @classmethod
+    def _from_native(cls, native, parent=None):
+        owner = cls.__new__(cls)
+        owner._native = native
+        owner._parent = parent
+        return owner
+
+    @property
+    def id(self) -> int:
+        """The native handle value. It stays readable after release."""
+        return int(self._native.id)
+
+    def dispose(self) -> None:
+        """Retires a handle of any kind.
+
+        For orderly teardown of a map or runtime, use its release function
+        and wait for its completion. Use disposal from destructors and
+        finalizers and for handles that have no release function.
+
+        Disposal accepts a handle in any state. It can wait for work already
+        in flight, such as a map's render call on another thread or a GPU
+        device saving its pipeline cache. A runtime finishes its teardown in
+        the background once its maps are released. A map detaches or abandons
+        any attached target, which ends the frames you hold from it, and
+        finishes in the background. Disposing of `None`, or of a handle that
+        was released or disposed of already, does nothing.
+
+        See `mln_handle_dispose` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `handle` isn't one that the library
+          created.
+        """
+        self._native._dispose()
+
+
+class GpuTextureHandle(_GpuTextureHandleOperations, ScopedHandleMixin):
+    """A writable premultiplied RGBA8 2D GPU texture allocated on an
+    `GpuDeviceHandle` for dynamic style images and image source frames.
+
+    Dispose of it once you stop writing to it; any published frame keeps the
+    underlying GPU allocation alive until every renderer finishes copying
+    from it. A view that is open on the texture keeps its native objects in
+    place until it ends.
+
+    See `mln_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+    """
+
+    __module__ = "maplibre_native_ffi"
+    _handle_name = "GpuTextureHandle"
 
     def __init__(self):
         raise TypeError("native handles are returned by their owning operations")

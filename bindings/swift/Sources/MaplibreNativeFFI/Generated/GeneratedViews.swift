@@ -332,3 +332,182 @@ public enum AcquiredFrameTextureView {
     }
   }
 }
+
+public final class MetalGpuTextureView {
+  private let snapshot: MetalGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: MetalGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: NativePointer {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+}
+
+public final class VulkanGpuTextureView {
+  private let snapshot: VulkanGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: VulkanGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var image: UInt64 {
+    get throws { try scope.check(); return snapshot.image }
+  }
+
+  public var imageView: UInt64 {
+    get throws { try scope.check(); return snapshot.imageView }
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+
+  public var initialLayout: UInt32 {
+    snapshot.initialLayout
+  }
+}
+
+public final class D3d12GpuTextureView {
+  private let snapshot: D3d12GpuTexture
+  private let scope: NativeViewScope
+  init(_ value: D3d12GpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var resource: NativePointer {
+    get throws { try scope.check(); return snapshot.resource }
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+
+  public var initialState: UInt32 {
+    snapshot.initialState
+  }
+}
+
+public final class OpenGlGpuTextureView {
+  private let snapshot: OpenGlGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: OpenGlGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: UInt32 {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+}
+
+public final class WebGlGpuTextureView {
+  private let snapshot: WebGlGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: WebGlGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: UInt32 {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+}
+
+public final class WebGpuGpuTextureView {
+  private let snapshot: WebGpuGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: WebGpuGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var texture: UInt32 {
+    get throws { try scope.check(); return snapshot.texture }
+  }
+}
+
+public final class OpaqueFdGpuTextureView {
+  private let snapshot: OpaqueFdGpuTexture
+  private let scope: NativeViewScope
+  init(_ value: OpaqueFdGpuTexture, scope: NativeViewScope) {
+    snapshot = value; self.scope = scope
+  }
+
+  public var fd: Int32 {
+    get throws { try scope.check(); return snapshot.fd }
+  }
+
+  public var allocationSize: UInt64 {
+    snapshot.allocationSize
+  }
+
+  public var dedicated: Bool {
+    snapshot.dedicated
+  }
+
+  public var format: UInt32 {
+    snapshot.format
+  }
+}
+
+public enum GpuTextureInfoView {
+  case metal(MetalGpuTextureView)
+  case vulkan(VulkanGpuTextureView)
+  case d3d12(D3d12GpuTextureView)
+  case openGl(OpenGlGpuTextureView)
+  case webGl(WebGlGpuTextureView)
+  case webGpu(WebGpuGpuTextureView)
+  case ioSurface(IoSurfaceFrameView)
+  case androidHardwareBuffer(AndroidHardwareBufferFrameView)
+  case dmaBuf(DmaBufFrameView)
+  case opaqueFd(OpaqueFdGpuTextureView)
+  case dxgiSharedTexture(DxgiSharedTextureFrameView)
+  case unknown(UInt32, Data)
+  init(_ value: GpuTextureInfo, scope: NativeViewScope) {
+    switch value {
+    case let .metal(item): self = .metal(MetalGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .vulkan(item): self = .vulkan(VulkanGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .d3d12(item): self = .d3d12(D3d12GpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .openGl(item): self = .openGl(OpenGlGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .webGl(item): self = .webGl(WebGlGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .webGpu(item): self = .webGpu(WebGpuGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .ioSurface(item): self = .ioSurface(IoSurfaceFrameView(
+        item,
+        scope: scope
+      ))
+    case let .androidHardwareBuffer(item): self =
+      .androidHardwareBuffer(AndroidHardwareBufferFrameView(
+        item,
+        scope: scope
+      ))
+    case let .dmaBuf(item): self = .dmaBuf(DmaBufFrameView(item, scope: scope))
+    case let .opaqueFd(item): self = .opaqueFd(OpaqueFdGpuTextureView(
+        item,
+        scope: scope
+      ))
+    case let .dxgiSharedTexture(item): self =
+      .dxgiSharedTexture(DxgiSharedTextureFrameView(
+        item,
+        scope: scope
+      ))
+    case let .unknown(tag, data): self = .unknown(tag, data)
+    }
+  }
+}

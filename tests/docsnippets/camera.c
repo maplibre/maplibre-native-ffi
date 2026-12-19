@@ -208,7 +208,7 @@ void mln_doc_camera(mln_map map) {
     map, NULL, &screen_point, 1, true, &coordinate, NULL
   );
 
-  mln_screen_point point;
+  mln_projected_point point;
   mln_map_pixels_for_lat_lngs(
     map, NULL, &coordinate, 1, &point, NULL
   );

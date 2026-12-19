@@ -12,6 +12,8 @@ from ._operation import _adopt_value
 
 if TYPE_CHECKING:
     from ._generated_owners import (
+        GpuDeviceHandle,
+        GpuTextureHandle,
         RegistryHandle,
         ResourceRequestHandle,
         ResourceTransformRequestHandle,
@@ -177,19 +179,11 @@ class GestureInputPointerDownVariant:
     value: GesturePointerDown
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GesturePointerDown._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureInputPointerMoveVariant:
     value: GesturePointer
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GesturePointer._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,19 +191,11 @@ class GestureInputPointerUpVariant:
     value: GesturePointer
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GesturePointer._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureInputPointerCancelVariant:
     value: GesturePointer
     _tag = 4
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GesturePointer._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,19 +203,11 @@ class GestureInputModesVariant:
     value: GestureMode
     _tag = 5
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GestureMode(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureInputDeltaVariant:
     value: GestureDelta
     _tag = 6
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GestureDelta._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,29 +215,17 @@ class GestureInputDeltaEndVariant:
     value: GestureDeltaEnd
     _tag = 7
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GestureDeltaEnd._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureInputDragDecisionVariant:
     value: GestureDragDecision
     _tag = 9
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GestureDragDecision._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureInputConfirmTapVariant:
     value: GestureConfirmTap
     _tag = 10
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(GestureConfirmTap._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -377,19 +343,11 @@ class GpuDeviceDescriptorVulkanVariant:
     value: VulkanDeviceDescriptor
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(VulkanDeviceDescriptor._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GpuDeviceDescriptorMetalVariant:
     value: MetalDeviceDescriptor
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(MetalDeviceDescriptor._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -397,19 +355,11 @@ class GpuDeviceDescriptorD3d12Variant:
     value: D3d12DeviceDescriptor
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(D3d12DeviceDescriptor._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GpuDeviceDescriptorWglVariant:
     value: WglContextDescriptor
     _tag = 4
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WglContextDescriptor._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -417,19 +367,161 @@ class GpuDeviceDescriptorEglVariant:
     value: EglContextDescriptor
     _tag = 5
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(EglContextDescriptor._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class GpuDeviceDescriptorWebGlVariant:
     value: WebGlContextDescriptor
     _tag = 6
 
+
+@dataclass(frozen=True, slots=True)
+class GpuDeviceDescriptorWebGpuVariant:
+    value: WebGpuDeviceDescriptor
+    _tag = 7
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportAndroidHardwareBufferVariant:
+    value: GpuTextureAndroidHardwareBufferExport
+    _tag = 2
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportDmaBufVariant:
+    value: GpuTextureDmaBufExport
+    _tag = 3
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportNoneVariant:
+    """No cross-API export; use the device's own API."""
+
+    _tag = 0
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportIoSurfaceVariant:
+    _tag = 1
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportOpaqueFdVariant:
+    _tag = 4
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureExportDxgiSharedHandleVariant:
+    _tag = 5
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoMetalVariant:
+    value: MetalGpuTexture
+    _tag = 1
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(WebGlContextDescriptor._from_native(raw))
+        return cls(MetalGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoVulkanVariant:
+    value: VulkanGpuTexture
+    _tag = 2
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(VulkanGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoD3d12Variant:
+    value: D3d12GpuTexture
+    _tag = 3
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(D3d12GpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoOpenGlVariant:
+    value: OpenGlGpuTexture
+    _tag = 4
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(OpenGlGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoWebGlVariant:
+    value: WebGlGpuTexture
+    _tag = 5
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(WebGlGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoWebGpuVariant:
+    value: WebGpuGpuTexture
+    _tag = 6
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(WebGpuGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoIoSurfaceVariant:
+    value: IoSurfaceFrame
+    _tag = 7
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(IoSurfaceFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoAndroidHardwareBufferVariant:
+    value: AndroidHardwareBufferFrame
+    _tag = 8
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(AndroidHardwareBufferFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoDmaBufVariant:
+    value: DmaBufFrame
+    _tag = 9
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(DmaBufFrame._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoOpaqueFdVariant:
+    value: OpaqueFdGpuTexture
+    _tag = 10
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(OpaqueFdGpuTexture._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureInfoDxgiSharedTextureVariant:
+    value: DxgiSharedTextureFrame
+    _tag = 11
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(DxgiSharedTextureFrame._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -437,19 +529,11 @@ class RenderTargetOffscreenVariant:
     value: OffscreenTarget
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(OffscreenTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetMetalLayerVariant:
     value: MetalLayerTarget
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(MetalLayerTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -457,19 +541,11 @@ class RenderTargetWin32WindowVariant:
     value: Win32WindowTarget
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(Win32WindowTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetXlibWindowVariant:
     value: XlibWindowTarget
     _tag = 4
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(XlibWindowTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -477,19 +553,11 @@ class RenderTargetWaylandSurfaceVariant:
     value: WaylandSurfaceTarget
     _tag = 5
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WaylandSurfaceTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetAndroidWindowVariant:
     value: AndroidWindowTarget
     _tag = 6
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(AndroidWindowTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -497,19 +565,11 @@ class RenderTargetOhosWindowVariant:
     value: OhosWindowTarget
     _tag = 7
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(OhosWindowTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetVulkanSurfaceVariant:
     value: VulkanSurfaceTarget
     _tag = 10
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(VulkanSurfaceTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -517,19 +577,11 @@ class RenderTargetOpenGlSurfaceVariant:
     value: OpenGlSurfaceTarget
     _tag = 11
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(OpenGlSurfaceTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetMetalBorrowedTexturesVariant:
     value: MetalBorrowedTexturesTarget
     _tag = 12
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(MetalBorrowedTexturesTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -537,19 +589,11 @@ class RenderTargetVulkanBorrowedTexturesVariant:
     value: VulkanBorrowedTexturesTarget
     _tag = 13
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(VulkanBorrowedTexturesTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetOpenGlBorrowedTexturesVariant:
     value: OpenGlBorrowedTexturesTarget
     _tag = 14
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(OpenGlBorrowedTexturesTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -557,19 +601,11 @@ class RenderTargetExportedRingVariant:
     value: ExportedRingTarget
     _tag = 16
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(ExportedRingTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetWebCanvasVariant:
     value: WebCanvasTarget
     _tag = 17
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WebCanvasTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -577,19 +613,11 @@ class RenderTargetD3d12BorrowedTexturesVariant:
     value: D3d12BorrowedTexturesTarget
     _tag = 18
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(D3d12BorrowedTexturesTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderTargetD3d12CompositionVariant:
     value: D3d12CompositionTarget
     _tag = 19
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(D3d12CompositionTarget._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -597,29 +625,17 @@ class RenderTargetWebGlBorrowedTexturesVariant:
     value: WebGlBorrowedTexturesTarget
     _tag = 20
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(WebGlBorrowedTexturesTarget._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class CameraFitAreaBoundsVariant:
     value: LatLngBounds
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(LatLngBounds._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class CameraFitAreaCoordinatesVariant:
     value: CameraFitCoordinates
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(CameraFitCoordinates._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -629,19 +645,11 @@ class CameraFitAreaGeometryJsonVariant:
     value: Any
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
 
 @dataclass(frozen=True, slots=True)
 class ClusterFeatureSelectionLeavesVariant:
     value: ClusterLeafPage
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(ClusterLeafPage._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -658,29 +666,17 @@ class FeatureIdStringValueVariant:
     value: str
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
 
 @dataclass(frozen=True, slots=True)
 class FeatureIdUintValueVariant:
     value: int
     _tag = 2
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
 
 @dataclass(frozen=True, slots=True)
 class FeatureIdIntValueVariant:
     value: int
     _tag = 3
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -689,10 +685,6 @@ class FeatureIdDoubleValueVariant:
 
     value: float
     _tag = 4
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -805,19 +797,11 @@ class SourceTileSelectionTileVariant:
     value: CanonicalTileId
     _tag = 2
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(CanonicalTileId._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class SourceTileSelectionRegionVariant:
     value: LatLngBounds
     _tag = 3
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(LatLngBounds._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -832,19 +816,11 @@ class RenderedQueryGeometryPointVariant:
     value: ScreenPoint
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(ScreenPoint._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class RenderedQueryGeometryBoxVariant:
     value: ScreenBox
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(ScreenBox._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -852,19 +828,11 @@ class RenderedQueryGeometryLineStringVariant:
     value: ScreenLineString
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(ScreenLineString._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class JsonDocumentUrlVariant:
     value: str
     _tag = 1
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -872,9 +840,59 @@ class JsonDocumentTextVariant:
     value: Any
     _tag = 2
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameTextureVariant:
+    value: GpuTextureImageFrame
+    _tag = 1
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameMetalVariant:
+    value: MetalImageFrame
+    _tag = 2
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameVulkanVariant:
+    value: VulkanImageFrame
+    _tag = 3
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameD3d12Variant:
+    value: D3d12ImageFrame
+    _tag = 4
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameOpenGlVariant:
+    value: OpenGlImageFrame
+    _tag = 5
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameWebGlVariant:
+    value: WebGlImageFrame
+    _tag = 6
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameWebGpuVariant:
+    value: WebGpuImageFrame
+    _tag = 7
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameAndroidHardwareBufferVariant:
+    value: AndroidHardwareBufferImageFrame
+    _tag = 8
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrameIoSurfaceVariant:
+    value: IoSurfaceImageFrame
+    _tag = 9
 
 
 @dataclass(frozen=True, slots=True)
@@ -882,19 +900,11 @@ class PluginModuleLibraryPathVariant:
     value: PluginLibraryPathModule
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginLibraryPathModule._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginModuleEntryPointVariant:
     value: PluginEntryPointModule
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginEntryPointModule._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -902,29 +912,17 @@ class PluginModuleWebModuleVariant:
     value: PluginWebModule
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginWebModule._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginSourceTypeOptionsGeometryVariant:
     value: PluginGeometrySourceOptions
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginGeometrySourceOptions._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginSourceTypeOptionsRasterDemVariant:
     value: PluginRasterDemSourceOptions
     _tag = 3
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginRasterDemSourceOptions._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1079,19 +1077,11 @@ class PluginTileResponseGeojsonVariant:
     value: PluginTileJson
     _tag = 1
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileJson._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginTileResponseMvtVariant:
     value: PluginTileBytes
     _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileBytes._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1099,19 +1089,11 @@ class PluginTileResponseMltVariant:
     value: PluginTileBytes
     _tag = 3
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileBytes._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginTileResponseEncodedImageVariant:
     value: PluginTileBytes
     _tag = 4
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileBytes._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1119,19 +1101,11 @@ class PluginTileResponseEmptyVariant:
     value: PluginTileTimes
     _tag = 5
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileTimes._from_native(raw))
-
 
 @dataclass(frozen=True, slots=True)
 class PluginTileResponseErrorVariant:
     value: PluginTileError
     _tag = 7
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(PluginTileError._from_native(raw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1322,6 +1296,18 @@ class DepthStencilFormatFlag(IntFlag):
     DEPTH32_FLOAT_STENCIL8 = 2
 
 
+class DynamicImageTargetKind(UnknownIntEnum):
+    """Whether a region of an `GpuImageFrame` updates a dynamic style image or
+    an empty image source.
+
+    See `mln_dynamic_image_target_kind` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    STYLE_IMAGE = 1
+    IMAGE_SOURCE = 2
+
+
 class FrameDemandFlag(IntFlag):
     """How a frame demand behaves.
 
@@ -1490,6 +1476,26 @@ class GpuSyncKindFlag(IntFlag):
     SYNC_FD = 16
     METAL_SHARED_EVENT = 32
     D3D12_FENCE = 64
+
+
+class GpuTextureKind(UnknownIntEnum):
+    """The native or exported backing that `GpuTextureHandle.info()` reports.
+
+    See `mln_gpu_texture_kind` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    METAL = 1
+    VULKAN = 2
+    D3D12 = 3
+    OPEN_GL = 4
+    WEB_GL = 5
+    WEB_GPU = 6
+    IO_SURFACE = 7
+    ANDROID_HARDWARE_BUFFER = 8
+    DMA_BUF = 9
+    OPAQUE_FD = 10
+    DXGI_SHARED_TEXTURE = 11
 
 
 class LogEvent(UnknownIntEnum):
@@ -2228,6 +2234,20 @@ class AndroidHardwareBufferFrame:
 
 
 @dataclass(frozen=True, slots=True)
+class AndroidHardwareBufferImageFrame:
+    """A premultiplied RGBA8888 Android `AHardwareBuffer*` with GPU-sampled
+    usage and row zero at the top, consumable on both Vulkan and OpenGL ES
+    without requiring a shared `GpuDeviceHandle`.
+
+    See `mln_android_hardware_buffer_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    buffer: int
+    """The `AHardwareBuffer*`, retained by the library for the frame's life."""
+
+
+@dataclass(frozen=True, slots=True)
 class AndroidWindowTarget:
     """An Android window to present to.
 
@@ -2248,13 +2268,6 @@ class AndroidWindowTarget:
 
     window: int
     """Your `ANativeWindow*`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            window=raw["window"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -2292,18 +2305,6 @@ class AnimationOptions:
     end_handler: CameraTransitionHandler = field(
         default_factory=lambda: CameraTransitionHandler()
     )
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            duration_ms=raw["duration_ms"],
-            velocity=raw["velocity"],
-            min_zoom=raw["min_zoom"],
-            max_duration_ms=raw["max_duration_ms"],
-            easing=_maybe(UnitBezier._from_native, raw["easing"]),
-            transition_id=raw["transition_id"],
-            end_handler=CameraTransitionHandler(),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -2612,17 +2613,6 @@ class CameraDelta:
 
     animation: AnimationOptions = field(default_factory=lambda: AnimationOptions())
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            offset=_maybe(ScreenPoint._from_native, raw["offset"]),
-            scale=raw["scale"],
-            bearing=raw["bearing"],
-            pitch=raw["pitch"],
-            anchor=_maybe(ScreenPoint._from_native, raw["anchor"]),
-            animation=AnimationOptions._from_native(raw["animation"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class CameraDetents:
@@ -2707,12 +2697,6 @@ class CameraFitCoordinates:
     def __post_init__(self):
         object.__setattr__(self, "coordinates", _sequence(self.coordinates))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            coordinates=tuple(LatLng._from_native(item) for item in raw["coordinates"])
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class CameraFitOptions:
@@ -2775,17 +2759,6 @@ class CameraFitOptions:
     fill the view. Without it, the map's maximum zoom.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            margin=_maybe(EdgeInsets._from_native, raw["margin"]),
-            focus=_maybe(Focus._from_native, raw["focus"]),
-            center=_maybe(LatLng._from_native, raw["center"]),
-            bearing=raw["bearing"],
-            pitch=raw["pitch"],
-            max_zoom=raw["max_zoom"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class CameraFitUpdate:
@@ -2805,14 +2778,6 @@ class CameraFitUpdate:
     fit: CameraFitOptions = field(default_factory=lambda: CameraFitOptions())
 
     animation: AnimationOptions = field(default_factory=lambda: AnimationOptions())
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            mode=CameraUpdateMode(raw["mode"]),
-            fit=CameraFitOptions._from_native(raw["fit"]),
-            animation=AnimationOptions._from_native(raw["animation"]),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -3100,14 +3065,6 @@ class CameraUpdate:
 
     animation: AnimationOptions = field(default_factory=lambda: AnimationOptions())
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            mode=CameraUpdateMode(raw["mode"]),
-            camera=CameraOptions._from_native(raw["camera"]),
-            animation=AnimationOptions._from_native(raw["animation"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class CanonicalTileId:
@@ -3152,9 +3109,27 @@ class ClusterLeafPage:
 
     offset: int = 0
 
+
+@dataclass(frozen=True, slots=True)
+class Color:
+    """A straight (non-premultiplied) sRGB color. Each channel is finite and in
+    `[0, 1]`. Zeroed is transparent.
+
+    See `mln_color` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
+    """
+
+    r: float = 0.0
+
+    g: float = 0.0
+
+    b: float = 0.0
+
+    a: float = 0.0
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(limit=raw["limit"], offset=raw["offset"])
+        return cls(r=raw["r"], g=raw["g"], b=raw["b"], a=raw["a"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -3246,18 +3221,6 @@ class D3d12BorrowedTexturesTarget:
         object.__setattr__(self, "textures", _sequence(self.textures))
         object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(item for item in raw["textures"]),
-            state=raw["state"],
-            depth_textures=tuple(item for item in raw["depth_textures"]),
-            depth_state=raw["depth_state"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class D3d12CompositionTarget:
@@ -3286,14 +3249,6 @@ class D3d12CompositionTarget:
     object: int
     """Your `IDCompositionVisual*` or `ISwapChainPanelNative*`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            kind=D3d12CompositionKind(raw["kind"]),
-            object=raw["object"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class D3d12DeviceDescriptor:
@@ -3317,6 +3272,50 @@ class D3d12DeviceDescriptor:
     @classmethod
     def _from_native(cls, raw):
         return cls(device=raw["device"], command_queue=raw["command_queue"])
+
+
+@dataclass(frozen=True, slots=True)
+class D3d12GpuTexture:
+    """A D3D12 `ID3D12Resource` backing an `GpuTextureHandle`.
+
+    See `mln_d3d12_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    resource: int
+    """The `ID3D12Resource` (`DXGI_FORMAT_R8G8B8A8_UNORM`)."""
+
+    format: int
+    """The `DXGI_FORMAT` (`DXGI_FORMAT_R8G8B8A8_UNORM`)."""
+
+    initial_state: int
+    """The `D3D12_RESOURCE_STATES` at creation (`D3D12_RESOURCE_STATE_COMMON`)."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            resource=raw["resource"],
+            format=raw["format"],
+            initial_state=raw["initial_state"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class D3d12ImageFrame:
+    """A premultiplied 2D `DXGI_FORMAT_R8G8B8A8_UNORM` D3D12 `ID3D12Resource` on
+    the map's device with row zero at the top.
+
+    See `mln_d3d12_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    resource: int
+    """The `ID3D12Resource`."""
+
+    state: int
+    """The literal `D3D12_RESOURCE_STATES` that `resource` is in on entry and
+    returns to after copy (0 is `D3D12_RESOURCE_STATE_COMMON`).
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -3379,10 +3378,6 @@ class DmaBufFormat:
 
     modifier: int = 0
     """A DRM format modifier, such as DRM_FORMAT_MOD_LINEAR."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(fourcc=raw["fourcc"], modifier=raw["modifier"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -3471,6 +3466,30 @@ class DxgiSharedTextureFrame:
 
 
 @dataclass(frozen=True, slots=True)
+class DynamicImageRegion:
+    """One target and source rectangle inside an `GpuImageFrame`.
+
+    See `mln_dynamic_image_region` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    kind: DynamicImageTargetKind
+
+    id: str
+    """The style image ID or image source ID."""
+
+    width: int
+
+    height: int
+
+    x: int = 0
+    """The rectangle's left edge, in pixels from the texture's left."""
+
+    y: int = 0
+    """The rectangle's top edge, in pixels from the texture's top row."""
+
+
+@dataclass(frozen=True, slots=True)
 class EdgeInsets:
     """Distances in logical pixels from each edge of the map.
 
@@ -3515,15 +3534,6 @@ class EglContextDescriptor:
 
     get_proc_address: int = 0
     """Your `eglGetProcAddress`, or null to use the system's."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            display=raw["display"],
-            config=raw["config"],
-            share_context=raw["share_context"],
-            get_proc_address=raw["get_proc_address"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -3617,18 +3627,6 @@ class ExportedRingTarget:
     def __post_init__(self):
         object.__setattr__(self, "dma_buf_formats", _sequence(self.dma_buf_formats))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            texture_count=raw["texture_count"],
-            export_kinds=GpuExportKindFlag(raw["export_kinds"]),
-            dma_buf_formats=tuple(
-                DmaBufFormat._from_native(item) for item in raw["dma_buf_formats"]
-            ),
-            android_hardware_buffer_usage=raw["android_hardware_buffer_usage"],
-        )
-
 
 type FeatureId = (
     FeatureIdStringValueVariant
@@ -3670,27 +3668,6 @@ class FeatureStateSelector:
     `feature_id`. Empty removes every key.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            source_id=raw["source_id"],
-            source_layer_id=raw["source_layer_id"],
-            feature_id=None
-            if raw["feature_id"] is None
-            else (
-                _copy_variant(
-                    raw["feature_id"],
-                    {
-                        "string_value": FeatureIdStringValueVariant,
-                        "uint_value": FeatureIdUintValueVariant,
-                        "int_value": FeatureIdIntValueVariant,
-                        "double_value": FeatureIdDoubleValueVariant,
-                    },
-                )
-            ),
-            state_key=raw["state_key"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class Focus:
@@ -3728,10 +3705,6 @@ class FrameDemand:
     `FRAME_DEMAND_TOKEN_STILL_IMAGE` and `FRAME_DEMAND_TOKEN_PACED`.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(flags=FrameDemandFlag(raw["flags"]), token=raw["token"])
-
 
 @dataclass(frozen=True, slots=True)
 class FramePacingOptions:
@@ -3753,12 +3726,6 @@ class FramePacingOptions:
     one. On iOS and tvOS, set the pacing again when the scene moves to
     another screen, as `windowScene:didUpdateEffectiveGeometry:` reports.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            maximum_frames_per_second=raw["maximum_frames_per_second"], view=raw["view"]
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -3893,13 +3860,6 @@ class FreeCameraOptions:
     the screen.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            position=_maybe(Vec3._from_native, raw["position"]),
-            orientation=_maybe(Quaternion._from_native, raw["orientation"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GestureAxes:
@@ -3920,12 +3880,6 @@ class GestureAxes:
 
     pitch: bool | None = None
     """Whether gestures tilt pitch."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            pan=raw["pan"], zoom=raw["zoom"], bearing=raw["bearing"], pitch=raw["pitch"]
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -3983,18 +3937,6 @@ class GestureBehaviorOptions:
 
     deltas: GestureDeltaOptions = field(default_factory=lambda: GestureDeltaOptions())
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            drag=GestureDragOptions._from_native(raw["drag"]),
-            pinch=GesturePinchOptions._from_native(raw["pinch"]),
-            tap_drag=GestureTapDragOptions._from_native(raw["tap_drag"]),
-            double_tap=GestureTapZoomOptions._from_native(raw["double_tap"]),
-            two_finger_tap=GestureTapZoomOptions._from_native(raw["two_finger_tap"]),
-            box_zoom=GestureBoxZoomOptions._from_native(raw["box_zoom"]),
-            deltas=GestureDeltaOptions._from_native(raw["deltas"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GestureBehaviorSettings:
@@ -4045,10 +3987,6 @@ class GestureBoxZoomOptions:
     duration_ms: float | None = None
     """Ease duration in milliseconds; zero jumps immediately. Not negative."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(enabled=raw["enabled"], duration_ms=raw["duration_ms"])
-
 
 @dataclass(frozen=True, slots=True)
 class GestureBoxZoomSettings:
@@ -4082,10 +4020,6 @@ class GestureConfirmTap:
     """
 
     id: int = 0
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(id=raw["id"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -4134,18 +4068,6 @@ class GestureDelta:
     pitch: float = 0.0
     """Degrees to tilt."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            has_anchor=raw["has_anchor"],
-            anchor=ScreenPoint._from_native(raw["anchor"]),
-            discrete=raw["discrete"],
-            pan=ScreenPoint._from_native(raw["pan"]),
-            zoom=raw["zoom"],
-            bearing=raw["bearing"],
-            pitch=raw["pitch"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GestureDeltaEnd:
@@ -4165,12 +4087,6 @@ class GestureDeltaEnd:
     """Whether `fling` holds the platform's speeds."""
 
     fling: GestureFling = field(default_factory=lambda: GestureFling())
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            has_fling=raw["has_fling"], fling=GestureFling._from_native(raw["fling"])
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4197,14 +4113,6 @@ class GestureDeltaOptions:
     """Milliseconds after the last delta input and ease before the delta gesture
     ends. Not negative.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            step_duration_ms=raw["step_duration_ms"],
-            max_step_zoom=raw["max_step_zoom"],
-            idle_ms=raw["idle_ms"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4250,10 +4158,6 @@ class GestureDragDecision:
 
     drag_action: GestureDragAction = GestureDragAction.PAN
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(id=raw["id"], drag_action=GestureDragAction(raw["drag_action"]))
-
 
 @dataclass(frozen=True, slots=True)
 class GestureDragOptions:
@@ -4276,15 +4180,6 @@ class GestureDragOptions:
 
     rotate_anchor: GestureAnchor | None = None
     """Point held fixed while a rotate drag turns or tilts the map."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            pan=raw["pan"],
-            rotate_bearing_per_px=raw["rotate_bearing_per_px"],
-            rotate_pitch_per_px=raw["rotate_pitch_per_px"],
-            rotate_anchor=_maybe(GestureAnchor, raw["rotate_anchor"]),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4386,17 +4281,6 @@ class GestureFling:
 
     pitch: float = 0.0
     """Degrees per second of pitch."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            has_anchor=raw["has_anchor"],
-            anchor=ScreenPoint._from_native(raw["anchor"]),
-            pan=ScreenPoint._from_native(raw["pan"]),
-            zoom=raw["zoom"],
-            bearing=raw["bearing"],
-            pitch=raw["pitch"],
-        )
 
 
 type GestureInput = (
@@ -4506,19 +4390,6 @@ class GestureMetrics:
     negative.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            touch_slop=raw["touch_slop"],
-            pointer_slop=raw["pointer_slop"],
-            double_tap_slop=raw["double_tap_slop"],
-            double_tap_interval_ms=raw["double_tap_interval_ms"],
-            long_press_ms=raw["long_press_ms"],
-            pinch_zoom_threshold=raw["pinch_zoom_threshold"],
-            pinch_rotate_threshold=raw["pinch_rotate_threshold"],
-            pinch_pitch_slop=raw["pinch_pitch_slop"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GestureOptions:
@@ -4555,14 +4426,6 @@ class GestureOptions:
 
     metrics: GestureMetrics = field(default_factory=lambda: GestureMetrics())
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            axes=GestureAxes._from_native(raw["axes"]),
-            gestures=GestureBehaviorOptions._from_native(raw["gestures"]),
-            metrics=GestureMetrics._from_native(raw["metrics"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GesturePinchOptions:
@@ -4597,19 +4460,6 @@ class GesturePinchOptions:
     """Degrees of pitch per logical pixel of downward two-finger drag; negative
     tilts up as fingers move up. Finite.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            pan=raw["pan"],
-            zoom=raw["zoom"],
-            rotate=raw["rotate"],
-            pitch=raw["pitch"],
-            rotate_during_zoom=raw["rotate_during_zoom"],
-            zoom_anchor=_maybe(GestureAnchor, raw["zoom_anchor"]),
-            rotate_anchor=_maybe(GestureAnchor, raw["rotate_anchor"]),
-            pitch_per_px=raw["pitch_per_px"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4665,10 +4515,6 @@ class GesturePointer:
     position: ScreenPoint = field(default_factory=lambda: ScreenPoint())
     """Unused for `GestureInputPointerCancelVariant`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(id=raw["id"], position=ScreenPoint._from_native(raw["position"]))
-
 
 @dataclass(frozen=True, slots=True)
 class GesturePointerDown:
@@ -4688,16 +4534,6 @@ class GesturePointerDown:
     drag_action: GestureDragAction = GestureDragAction.PAN
 
     flags: GesturePointerFlag = field(default_factory=lambda: GesturePointerFlag(0))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            id=raw["id"],
-            kind=PointerKind(raw["kind"]),
-            position=ScreenPoint._from_native(raw["position"]),
-            drag_action=GestureDragAction(raw["drag_action"]),
-            flags=GesturePointerFlag(raw["flags"]),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4824,14 +4660,6 @@ class GestureTapDragOptions:
     anchor: GestureAnchor | None = None
     """Point held fixed while zooming."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            enabled=raw["enabled"],
-            zoom_per_px=raw["zoom_per_px"],
-            anchor=_maybe(GestureAnchor, raw["anchor"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class GestureTapDragSettings:
@@ -4876,14 +4704,6 @@ class GestureTapZoomOptions:
 
     anchor: GestureAnchor | None = None
     """Point held fixed while zooming."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            enabled=raw["enabled"],
-            zoom_levels=raw["zoom_levels"],
-            anchor=_maybe(GestureAnchor, raw["anchor"]),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -4962,6 +4782,7 @@ type GpuDeviceDescriptor = (
     | GpuDeviceDescriptorWglVariant
     | GpuDeviceDescriptorEglVariant
     | GpuDeviceDescriptorWebGlVariant
+    | GpuDeviceDescriptorWebGpuVariant
 )
 """Your GPU device or graphics context, for `GpuDeviceHandle.wrap()`: one kind
 of device, and its descriptor.
@@ -5050,18 +4871,105 @@ class GpuDeviceOptions:
         object.__setattr__(self, "adapter_uuid", _bytes(self.adapter_uuid))
         object.__setattr__(self, "adapter_luid", _bytes(self.adapter_luid))
 
+
+@dataclass(frozen=True, slots=True)
+class GpuImageFrame:
+    """A GPU texture holding frames for one or more dynamic style images and/or
+    image sources, for `MapHandle.update_dynamic_images()`.
+
+    See `mln_gpu_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    data: (
+        GpuImageFrameTextureVariant
+        | GpuImageFrameMetalVariant
+        | GpuImageFrameVulkanVariant
+        | GpuImageFrameD3d12Variant
+        | GpuImageFrameOpenGlVariant
+        | GpuImageFrameWebGlVariant
+        | GpuImageFrameWebGpuVariant
+        | GpuImageFrameAndroidHardwareBufferVariant
+        | GpuImageFrameIoSurfaceVariant
+    )
+
+    ready_sync: GpuSync = field(default_factory=lambda: GpuSync())
+    """Synchronization the renderer waits on before copying from the texture.
+    Zero (`GpuSyncKind.CPU_COMPLETE`) or `GpuSyncKind.QUEUE_ORDER` needs no
+    wait object. Unlike `AcquiredFrameHandle.release()`, the library never
+    consumes `ready_sync` objects: it duplicates `GpuSyncKind.SYNC_FD`
+    descriptors during this call, and the caller keeps any other wait object
+    (such as `GpuSyncKind.OPEN_GL_FENCE` or timeline semaphore) alive until
+    `on_release` runs.
+    """
+
+    on_release: GpuImageRelease | NativeGpuImageRelease = field(
+        default_factory=lambda: GpuImageRelease()
+    )
+    """Optional callback invoked once no renderer can read any of the regions
+    again, including when frames are skipped, superseded, rejected
+    asynchronously, or cleared on style reload, target detach, or device
+    loss.
+    """
+
+
+@dataclass(frozen=True, slots=True)
+class GpuImageRelease:
+    """Optional callback registration invoked when a published GPU texture is
+    free.
+
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
+
+    See `mln_gpu_image_release` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    callback: GpuImageReleaseCallback | None = None
+
+    def _invoke_callback(self):
+        callback = self.callback
+        assert callback is not None
+        return callback()
+
     @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            backend=_maybe(RenderBackend, raw["backend"]),
-            adapter_index=raw["adapter_index"],
-            adapter_uuid=raw["adapter_uuid"],
-            adapter_luid=raw["adapter_luid"],
-            open_gl_client_api=_maybe(OpenGlClientApi, raw["open_gl_client_api"]),
-            open_gl_single_context=raw["open_gl_single_context"],
-            queue_lock=QueueLock(),
-            power_preference=_maybe(GpuPowerPreference, raw["power_preference"]),
+    def native(
+        cls, callback: int, user_data: int = 0, release_user_data: int = 0
+    ) -> NativeGpuImageRelease:
+        """A native registration, whose function pointers, context, and release
+        the host's native code supplies as addresses. Zero is null. The
+        binding copies each address unchanged, and native code validates
+        them.
+        """
+        from . import _native
+
+        return NativeGpuImageRelease._from_registration(
+            _native._NativeRegistration(
+                "mln_gpu_image_release", (callback,), user_data, release_user_data
+            )
         )
+
+
+class NativeGpuImageRelease:
+    """A native `GpuImageRelease` from `GpuImageRelease.native`, accepted
+    wherever a `GpuImageRelease` is.
+
+    The first call that carries it consumes it. Native code releases the
+    context of a call that it accepts, and the binding releases the context
+    of a call that native code does not accept. A second call raises an
+    invalid-state error.
+    """
+
+    __slots__ = ("_registration",)
+
+    def __init__(self):
+        raise TypeError("native registrations come from GpuImageRelease.native")
+
+    @classmethod
+    def _from_registration(cls, registration):
+        value = cls.__new__(cls)
+        value._registration = registration
+        return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -5087,6 +4995,99 @@ class GpuSync:
 
 
 @dataclass(frozen=True, slots=True)
+class GpuTextureAndroidHardwareBufferExport:
+    """Android hardware buffer export settings for
+    `GpuDeviceHandle.gpu_texture_create()`.
+
+    See `mln_gpu_texture_android_hardware_buffer_export` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    usage: int = 0
+    """Extra `AHARDWAREBUFFER_USAGE_*` bits requested alongside GPU-sampled."""
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureDmaBufExport:
+    """Linux/FreeBSD DMA-BUF export settings for
+    `GpuDeviceHandle.gpu_texture_create()`.
+
+    See `mln_gpu_texture_dma_buf_export` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    formats: Sequence[DmaBufFormat] = ()
+    """Acceptable RGBA8 (`DRM_FORMAT_ABGR8888`) dmabuf modifiers, or empty to
+    let the library pick a linear RGBA8 modifier.
+    """
+
+    def __post_init__(self):
+        object.__setattr__(self, "formats", _sequence(self.formats))
+
+
+type GpuTextureExport = (
+    GpuTextureExportAndroidHardwareBufferVariant
+    | GpuTextureExportDmaBufVariant
+    | GpuTextureExportNoneVariant
+    | GpuTextureExportIoSurfaceVariant
+    | GpuTextureExportOpaqueFdVariant
+    | GpuTextureExportDxgiSharedHandleVariant
+)
+"""Cross-API sharing configuration for `GpuDeviceHandle.gpu_texture_create()`.
+
+See `mln_gpu_texture_export` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureImageFrame:
+    """An engine-allocated `GpuTextureHandle` published as a dynamic frame.
+
+    See `mln_gpu_texture_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    texture: GpuTextureHandle
+
+
+type GpuTextureInfo = (
+    GpuTextureInfoMetalVariant
+    | GpuTextureInfoVulkanVariant
+    | GpuTextureInfoD3d12Variant
+    | GpuTextureInfoOpenGlVariant
+    | GpuTextureInfoWebGlVariant
+    | GpuTextureInfoWebGpuVariant
+    | GpuTextureInfoIoSurfaceVariant
+    | GpuTextureInfoAndroidHardwareBufferVariant
+    | GpuTextureInfoDmaBufVariant
+    | GpuTextureInfoOpaqueFdVariant
+    | GpuTextureInfoDxgiSharedTextureVariant
+    | UnknownVariant
+)
+"""Native or exported backing of an `GpuTextureHandle`, from
+`GpuTextureHandle.info()`.
+
+See `mln_gpu_texture_info` in the
+[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class GpuTextureOptions:
+    """Options for `GpuDeviceHandle.gpu_texture_create()`.
+
+    See `mln_gpu_texture_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    export_mode: GpuTextureExport | None = None
+    """Cross-API sharing mode, defaulting to `GpuTextureExportNoneVariant` when
+    omitted.
+    """
+
+
+@dataclass(frozen=True, slots=True)
 class HttpHeader:
     """An HTTP header.
 
@@ -5097,10 +5098,6 @@ class HttpHeader:
     name: str
 
     value: str = ""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(name=raw["name"], value=raw["value"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -5147,16 +5144,6 @@ class ImageSourceOptions:
     def __post_init__(self):
         object.__setattr__(self, "coordinates", _sequence(self.coordinates))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            coordinates=None
-            if raw["coordinates"] is None
-            else (tuple(LatLng._from_native(item) for item in raw["coordinates"])),
-            url=raw["url"],
-            image=_maybe(PremultipliedRgba8Image._from_native, raw["image"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class ImageStretch:
@@ -5194,6 +5181,19 @@ class IoSurfaceFrame:
     @classmethod
     def _from_native(cls, raw):
         return cls(surface=raw["surface"])
+
+
+@dataclass(frozen=True, slots=True)
+class IoSurfaceImageFrame:
+    """A premultiplied RGBA8 (`'RGBA'`) Apple `IOSurfaceRef` with row zero at
+    the top, imported onto the map's Metal device on copy.
+
+    See `mln_io_surface_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    surface: int
+    """The `IOSurfaceRef`, retained by the library for the frame's life."""
 
 
 type JsonDocument = JsonDocumentUrlVariant | JsonDocumentTextVariant
@@ -5324,10 +5324,6 @@ class LogicalSize:
 
     height: int = 0
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(width=raw["width"], height=raw["height"])
-
 
 @dataclass(frozen=True, slots=True)
 class MapCreateOptions:
@@ -5398,23 +5394,6 @@ class MapCreateOptions:
     files: a style's `font-faces`, `fallback_font_faces` and the system's
     fonts. Empty for each font's default forms.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            initial_extent=LogicalExtent._from_native(raw["initial_extent"]),
-            map_mode=MapMode(raw["map_mode"]),
-            event_mask=_maybe(RuntimeEventFlag, raw["event_mask"]),
-            tile_cache_enabled=raw["tile_cache_enabled"],
-            fallback_font_faces=raw["fallback_font_faces"],
-            system_fonts_enabled=raw["system_fonts_enabled"],
-            local_ideographs_enabled=raw["local_ideographs_enabled"],
-            terrain_skirt_length=_maybe(
-                TerrainSkirtLength, raw["terrain_skirt_length"]
-            ),
-            terrain_drape_memory_limit=raw["terrain_drape_memory_limit"],
-            text_language=raw["text_language"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -5540,66 +5519,12 @@ class MapOptions:
     momentum: CameraMomentum | None = None
     """Post-release glide rules per axis."""
 
-    unbounded: bool = False
+    clear_color: Color | None = None
+    """The color the frame clears to before drawing the sky and layers, such as
+    behind the globe or past the horizon. Transparent by default.
+    """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            padding=_maybe(EdgeInsets._from_native, raw["padding"]),
-            padding_keep=_maybe(PaddingKeep, raw["padding_keep"]),
-            north_orientation=_maybe(NorthOrientation, raw["north_orientation"]),
-            constrain_mode=_maybe(ConstrainMode, raw["constrain_mode"]),
-            frustum_offset=_maybe(EdgeInsets._from_native, raw["frustum_offset"]),
-            center_clamped_to_ground=raw["center_clamped_to_ground"],
-            globe_pan_mode=_maybe(GlobePanMode, raw["globe_pan_mode"]),
-            prefetch_zoom_delta=raw["prefetch_zoom_delta"],
-            lod_zoom_tolerance=raw["lod_zoom_tolerance"],
-            lod_zoom_shift=raw["lod_zoom_shift"],
-            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            min_pitch=raw["min_pitch"],
-            max_pitch=None
-            if raw["max_pitch"] is None
-            else (
-                _copy_variant(
-                    raw["max_pitch"],
-                    {"fixed": PitchLimitFixedVariant, "curve": PitchLimitCurveVariant},
-                )
-            ),
-            camera_projection=None
-            if raw["camera_projection"] is None
-            else (
-                _copy_variant(
-                    raw["camera_projection"],
-                    {"oblique": CameraProjectionObliqueVariant},
-                    {0: CameraProjectionPerspectiveVariant},
-                )
-            ),
-            event_mask=_maybe(RuntimeEventFlag, raw["event_mask"]),
-            transition_easing=_maybe(UnitBezier._from_native, raw["transition_easing"]),
-            enable_placement_transitions=raw["enable_placement_transitions"],
-            bearing_limit=None
-            if raw["bearing_limit"] is None
-            else (
-                _copy_variant(
-                    raw["bearing_limit"],
-                    {
-                        "locked": BearingLimitLockedVariant,
-                        "locked_below": BearingLimitLockedBelowVariant,
-                    },
-                    {0: BearingLimitFreeVariant},
-                )
-            ),
-            bounds_animation=_maybe(
-                AnimationOptions._from_native, raw["bounds_animation"]
-            ),
-            elasticity=_maybe(CameraElasticity._from_native, raw["elasticity"]),
-            detents=_maybe(CameraDetents._from_native, raw["detents"]),
-            notches=_maybe(CameraNotches._from_native, raw["notches"]),
-            momentum=_maybe(CameraMomentum._from_native, raw["momentum"]),
-            unbounded=raw["unbounded"],
-        )
+    unbounded: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -5646,6 +5571,9 @@ class MapSnapshot:
     ignoring pitch perspective.
     """
 
+    clear_color: Color
+    """The color the frame clears to before drawing the sky and layers."""
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -5669,6 +5597,7 @@ class MapSnapshot:
                 },
                 {0: NorthDirectionUnavailableVariant},
             ),
+            clear_color=Color._from_native(raw["clear_color"]),
         )
 
 
@@ -5852,16 +5781,6 @@ class MetalBorrowedTexturesTarget:
         object.__setattr__(self, "textures", _sequence(self.textures))
         object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(item for item in raw["textures"]),
-            depth_textures=tuple(item for item in raw["depth_textures"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class MetalDeviceDescriptor:
@@ -5880,9 +5799,33 @@ class MetalDeviceDescriptor:
     `GpuSyncKind.QUEUE_ORDER`.
     """
 
+
+@dataclass(frozen=True, slots=True)
+class MetalGpuTexture:
+    """A Metal `MTLTexture` backing an `GpuTextureHandle`.
+
+    See `mln_metal_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    texture: int
+    """The `MTLTexture` (`MTLPixelFormatRGBA8Unorm`)."""
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(device=raw["device"], command_queue=raw["command_queue"])
+        return cls(texture=raw["texture"])
+
+
+@dataclass(frozen=True, slots=True)
+class MetalImageFrame:
+    """A premultiplied 2D RGBA8Unorm Metal `MTLTexture` on the map's device.
+
+    See `mln_metal_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    texture: int
+    """A copyable, single-sample 2D RGBA8Unorm `MTLTexture`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -5899,13 +5842,6 @@ class MetalLayerTarget:
 
     layer: int
     """Your `CAMetalLayer*`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            layer=raw["layer"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -6240,14 +6176,6 @@ class OfflineRegionUpdate:
     def __post_init__(self):
         object.__setattr__(self, "metadata", _bytes(self.metadata))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            metadata=raw["metadata"],
-            download_state=_maybe(OfflineRegionDownloadState, raw["download_state"]),
-            observed_events=_maybe(RuntimeEventFlag, raw["observed_events"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class OffscreenTarget:
@@ -6259,10 +6187,6 @@ class OffscreenTarget:
     """
 
     logical_size: LogicalSize
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(logical_size=LogicalSize._from_native(raw["logical_size"]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -6283,13 +6207,6 @@ class OhosWindowTarget:
 
     window: int
     """Your `OHNativeWindow*`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            window=raw["window"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -6366,6 +6283,33 @@ class OpaqueFdFrame:
 
 
 @dataclass(frozen=True, slots=True)
+class OpaqueFdGpuTexture:
+    """An opaque file descriptor backing an exported `GpuTextureHandle`.
+
+    See `mln_opaque_fd_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    fd: int
+
+    allocation_size: int
+
+    dedicated: bool
+
+    format: int
+    """The image's `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`)."""
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(
+            fd=raw["fd"],
+            allocation_size=raw["allocation_size"],
+            dedicated=raw["dedicated"],
+            format=raw["format"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class OpenGlBorrowedTexturesTarget:
     """A ring of your OpenGL textures to render into, on an OpenGL device that
     `GpuDeviceHandle.wrap()` made from your context.
@@ -6405,16 +6349,36 @@ class OpenGlBorrowedTexturesTarget:
         object.__setattr__(self, "textures", _sequence(self.textures))
         object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
 
+
+@dataclass(frozen=True, slots=True)
+class OpenGlGpuTexture:
+    """An OpenGL `GL_TEXTURE_2D` name backing an `GpuTextureHandle`.
+
+    See `mln_open_gl_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    texture: int
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(item for item in raw["textures"]),
-            target=raw["target"],
-            depth_textures=tuple(item for item in raw["depth_textures"]),
-        )
+        return cls(texture=raw["texture"])
+
+
+@dataclass(frozen=True, slots=True)
+class OpenGlImageFrame:
+    """A premultiplied, renderable, single-sample RGBA8 `GL_TEXTURE_2D` in the
+    map's OpenGL share group, with row zero at the top.
+
+    See `mln_open_gl_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    texture: int
+
+    width: int
+
+    height: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -6435,13 +6399,6 @@ class OpenGlSurfaceTarget:
     """Your `EGLSurface` on the context's display, with its config, or your
     `HDC` with the context's pixel format.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            surface=raw["surface"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -6552,10 +6509,6 @@ class PluginEntryPointModule:
     def __post_init__(self):
         object.__setattr__(self, "config", _bytes(self.config))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(entry=raw["entry"], user_data=raw["user_data"], config=raw["config"])
-
 
 @dataclass(frozen=True, slots=True)
 class PluginGeometrySourceOptions:
@@ -6584,15 +6537,6 @@ class PluginGeometrySourceOptions:
     false).
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            buffer=raw["buffer"],
-            tolerance=raw["tolerance"],
-            clip=raw["clip"],
-            wrap=raw["wrap"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class PluginLibraryPathModule:
@@ -6613,10 +6557,6 @@ class PluginLibraryPathModule:
 
     def __post_init__(self):
         object.__setattr__(self, "config", _bytes(self.config))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(path=raw["path"], symbol=raw["symbol"], config=raw["config"])
 
 
 type PluginModule = (
@@ -6645,10 +6585,6 @@ class PluginRasterDemSourceOptions:
     """Default elevation pixel encoding (default
     `StyleRasterDemEncoding.MAPBOX`).
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(encoding=_maybe(StyleRasterDemEncoding, raw["encoding"]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -6728,27 +6664,6 @@ class PluginSourceTypeOptions:
     Defaults to false (only required tiles are fetched).
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            name=raw["name"],
-            kind_options=_copy_variant(
-                raw["kind_options"],
-                {
-                    "geometry": PluginSourceTypeOptionsGeometryVariant,
-                    "raster_dem": PluginSourceTypeOptionsRasterDemVariant,
-                },
-                {2: PluginSourceTypeOptionsRasterVariant},
-            ),
-            min_zoom=raw["min_zoom"],
-            max_zoom=raw["max_zoom"],
-            tile_size=raw["tile_size"],
-            scheme=_maybe(StyleTileScheme, raw["scheme"]),
-            bounds=_maybe(LatLngBounds._from_native, raw["bounds"]),
-            attribution=raw["attribution"],
-            fetches_optional=raw["fetches_optional"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class PluginTileBytes:
@@ -6764,10 +6679,6 @@ class PluginTileBytes:
 
     def __post_init__(self):
         object.__setattr__(self, "bytes", _bytes(self.bytes))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(bytes=raw["bytes"], times=PluginTileTimes._from_native(raw["times"]))
 
 
 @dataclass(frozen=True, slots=True)
@@ -6808,10 +6719,6 @@ class PluginTileError:
 
     retrying: bool = False
     """When true, marks the tile eligible for retry (e.g. before a still frame)."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(message=raw["message"], retrying=raw["retrying"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -6864,10 +6771,6 @@ class PluginTileJson:
 
     times: PluginTileTimes = field(default_factory=lambda: PluginTileTimes())
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(json=raw["json"], times=PluginTileTimes._from_native(raw["times"]))
-
 
 type PluginTileResponse = (
     PluginTileResponseGeojsonVariant
@@ -6898,13 +6801,6 @@ class PluginTileTimes:
 
     expires_unix_ms: int | None = None
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            modified_unix_ms=raw["modified_unix_ms"],
-            expires_unix_ms=raw["expires_unix_ms"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class PluginWebModule:
@@ -6927,10 +6823,6 @@ class PluginWebModule:
 
     def __post_init__(self):
         object.__setattr__(self, "config", _bytes(self.config))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(module=raw["module"], config=raw["config"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -6956,13 +6848,41 @@ class PremultipliedRgba8Image:
     def __post_init__(self):
         object.__setattr__(self, "pixels", _bytes(self.pixels))
 
+
+@dataclass(frozen=True, slots=True)
+class ProjectedPoint:
+    """Where a coordinate lands on a view's screen, as
+    `MapHandle.pixels_for_lat_lngs()` reports it.
+
+    The coordinate draws at `point` when `camera_distance` is positive and
+    `occluded` is false. `point` can lie outside the map's bounds.
+
+    See `mln_projected_point` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html).
+    """
+
+    point: ScreenPoint
+    """Where the coordinate draws. Behind the camera, where nothing draws, it is
+    the coordinate's mirror image through the camera: seen from another
+    screen point, the coordinate lies in the direction away from `point`. It
+    can be infinite or NaN where `camera_distance` is zero.
+    """
+
+    camera_distance: float
+    """How far in front of the camera the coordinate lies along the camera's
+    line of sight, over the camera's distance to its center: 1 at the center,
+    more beyond it, and zero or less behind the camera.
+    """
+
+    occluded: bool
+    """Whether the globe hides the coordinate from the camera."""
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            width=raw["width"],
-            height=raw["height"],
-            stride=raw["stride"],
-            pixels=raw["pixels"],
+            point=ScreenPoint._from_native(raw["point"]),
+            camera_distance=raw["camera_distance"],
+            occluded=raw["occluded"],
         )
 
 
@@ -7164,17 +7084,6 @@ class RenderAttachOptions:
     exported ring on OpenGL keeps none, and the other targets keep none, so
     an attach to them with `keep_depth` fails with `Status.UNSUPPORTED`.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            driver=RenderDriverKind(raw["driver"]),
-            producer_sync_kinds=GpuSyncKindFlag(raw["producer_sync_kinds"]),
-            frame_wake=Wake(),
-            redraw_wake=Wake(),
-            driver_work_wake=Wake(),
-            keep_depth=raw["keep_depth"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -7408,15 +7317,6 @@ class RenderedFeatureQueryOptions:
     def __post_init__(self):
         object.__setattr__(self, "layer_ids", _sequence(self.layer_ids))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            layer_ids=None
-            if raw["layer_ids"] is None
-            else (tuple(item for item in raw["layer_ids"])),
-            filter=raw["filter"],
-        )
-
 
 type RenderedQueryGeometry = (
     RenderedQueryGeometryPointVariant
@@ -7620,21 +7520,6 @@ class ResourceResponse:
     def __post_init__(self):
         object.__setattr__(self, "bytes", _bytes(self.bytes))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            status=ResourceResponseStatus(raw["status"]),
-            error_reason=ResourceErrorReason(raw["error_reason"]),
-            bytes=raw["bytes"],
-            error_message=raw["error_message"],
-            must_revalidate=raw["must_revalidate"],
-            modified_unix_ms=raw["modified_unix_ms"],
-            expires_unix_ms=raw["expires_unix_ms"],
-            etag=raw["etag"],
-            retry_after_unix_ms=raw["retry_after_unix_ms"],
-            no_store=raw["no_store"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class ResourceRoute:
@@ -7651,10 +7536,6 @@ class ResourceRoute:
     """The start of the URLs that the route covers, such as `app://`. The route
     covers a URL that begins with these exact bytes. Empty covers every URL.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(kinds=ResourceKindFlag(raw["kinds"]), url_prefix=raw["url_prefix"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -7692,14 +7573,6 @@ class ResourceTransformError:
     retry_after_unix_ms: int | None = None
     """When to retry, for `ResourceErrorReason.RATE_LIMIT`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            reason=ResourceErrorReason(raw["reason"]),
-            message=raw["message"],
-            retry_after_unix_ms=raw["retry_after_unix_ms"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class ResourceTransformResponse:
@@ -7731,13 +7604,6 @@ class ResourceTransformResponse:
 
     def __post_init__(self):
         object.__setattr__(self, "headers", _sequence(self.headers))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            url=raw["url"],
-            headers=tuple(HttpHeader._from_native(item) for item in raw["headers"]),
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -8157,12 +8023,6 @@ class ScreenLineString:
     def __post_init__(self):
         object.__setattr__(self, "points", _sequence(self.points))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            points=tuple(ScreenPoint._from_native(item) for item in raw["points"])
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class ScreenPoint:
@@ -8221,15 +8081,6 @@ class SourceFeatureQueryOptions:
     def __post_init__(self):
         object.__setattr__(self, "source_layer_ids", _sequence(self.source_layer_ids))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            source_layer_ids=None
-            if raw["source_layer_ids"] is None
-            else (tuple(item for item in raw["source_layer_ids"])),
-            filter=raw["filter"],
-        )
-
 
 type SourceTileSelection = (
     SourceTileSelectionTileVariant
@@ -8284,22 +8135,6 @@ class StyleExpressionCamera:
 
     is_globe: bool = False
     """True when evaluating in globe projection."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            zoom=raw["zoom"],
-            bearing=raw["bearing"],
-            pitch=raw["pitch"],
-            roll=raw["roll"],
-            field_of_view=raw["field_of_view"],
-            center=LatLng._from_native(raw["center"]),
-            center_altitude=raw["center_altitude"],
-            viewport_width=raw["viewport_width"],
-            viewport_height=raw["viewport_height"],
-            meters_per_pixel=raw["meters_per_pixel"],
-            is_globe=raw["is_globe"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -8362,21 +8197,6 @@ class StyleExpressionInputs:
     def __post_init__(self):
         object.__setattr__(self, "available_images", _sequence(self.available_images))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            zoom=raw["zoom"],
-            color_ramp_parameter=raw["color_ramp_parameter"],
-            feature=raw["feature"],
-            feature_state=raw["feature_state"],
-            global_state=raw["global_state"],
-            canonical_tile_id=_maybe(
-                CanonicalTileId._from_native, raw["canonical_tile_id"]
-            ),
-            available_images=tuple(item for item in raw["available_images"]),
-            camera=_maybe(StyleExpressionCamera._from_native, raw["camera"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class StyleExpressionOptions:
@@ -8413,14 +8233,6 @@ class StyleExpressionType:
     item_count: int = 0
     """The length of an array, or 0 for any length."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            kind=StyleExpressionTypeKind(raw["kind"]),
-            item_kind=StyleExpressionTypeKind(raw["item_kind"]),
-            item_count=raw["item_count"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class StyleImageInfo:
@@ -8436,7 +8248,7 @@ class StyleImageInfo:
 
     pixels: bytes
     """The premultiplied RGBA pixels, in rows of `width` \\* 4 bytes, from the
-    top row down.
+    top row down. Empty when `dynamic` is true.
     """
 
     stretch_x: tuple[ImageStretch, ...]
@@ -8454,6 +8266,9 @@ class StyleImageInfo:
     sdf: bool
 
     keep_unused: bool
+
+    dynamic: bool
+    """Whether frames are published independently of style updates."""
 
     @classmethod
     def _from_native(cls, raw):
@@ -8473,6 +8288,7 @@ class StyleImageInfo:
             pixel_ratio=raw["pixel_ratio"],
             sdf=raw["sdf"],
             keep_unused=raw["keep_unused"],
+            dynamic=raw["dynamic"],
         )
 
 
@@ -8511,23 +8327,6 @@ class StyleImageOptions:
     def __post_init__(self):
         object.__setattr__(self, "stretch_x", _sequence(self.stretch_x))
         object.__setattr__(self, "stretch_y", _sequence(self.stretch_y))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            stretch_x=None
-            if raw["stretch_x"] is None
-            else (tuple(ImageStretch._from_native(item) for item in raw["stretch_x"])),
-            stretch_y=None
-            if raw["stretch_y"] is None
-            else (tuple(ImageStretch._from_native(item) for item in raw["stretch_y"])),
-            content=_maybe(ImageContent._from_native, raw["content"]),
-            text_fit_width=_maybe(StyleImageTextFit, raw["text_fit_width"]),
-            text_fit_height=_maybe(StyleImageTextFit, raw["text_fit_height"]),
-            pixel_ratio=raw["pixel_ratio"],
-            sdf=raw["sdf"],
-            keep_unused=raw["keep_unused"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -8594,12 +8393,6 @@ class StyleSourceOptions:
     in the background, so new data shows in the next frame. The setting
     replaces the `synchronousUpdate` member of the source's JSON.
     """
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            is_volatile=raw["is_volatile"], synchronous_tiling=raw["synchronous_tiling"]
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -8838,10 +8631,6 @@ class VulkanBorrowedTexture:
     image_view: int
     """A 2D `VkImageView` of `image` with one mip level and one layer."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(image=raw["image"], image_view=raw["image_view"])
-
 
 @dataclass(frozen=True, slots=True)
 class VulkanBorrowedTexturesTarget:
@@ -8896,26 +8685,6 @@ class VulkanBorrowedTexturesTarget:
     def __post_init__(self):
         object.__setattr__(self, "textures", _sequence(self.textures))
         object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(
-                VulkanBorrowedTexture._from_native(item) for item in raw["textures"]
-            ),
-            format=raw["format"],
-            final_layout=raw["final_layout"],
-            owner=VulkanImageOwner(raw["owner"]),
-            depth_textures=tuple(
-                VulkanBorrowedTexture._from_native(item)
-                for item in raw["depth_textures"]
-            ),
-            depth_format=raw["depth_format"],
-            depth_final_layout=raw["depth_final_layout"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -9004,14 +8773,60 @@ class VulkanDeviceDescriptor:
             self, "enabled_extensions", _sequence(self.enabled_extensions)
         )
 
+
+@dataclass(frozen=True, slots=True)
+class VulkanGpuTexture:
+    """A Vulkan `VkImage` backing an `GpuTextureHandle`.
+
+    See `mln_vulkan_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    image: int
+
+    image_view: int
+
+    format: int
+    """The `VkFormat` (`VK_FORMAT_R8G8B8A8_UNORM`)."""
+
+    initial_layout: int
+    """The image's layout immediately after creation
+    (`VK_IMAGE_LAYOUT_UNDEFINED`).
+    """
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
-            context=VulkanContextDescriptor._from_native(raw["context"]),
-            queue_lock=QueueLock(),
-            enabled_extensions=tuple(item for item in raw["enabled_extensions"]),
-            enabled_features=raw["enabled_features"],
+            image=raw["image"],
+            image_view=raw["image_view"],
+            format=raw["format"],
+            initial_layout=raw["initial_layout"],
         )
+
+
+@dataclass(frozen=True, slots=True)
+class VulkanImageFrame:
+    """A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on
+    `device` with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
+
+    See `mln_vulkan_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    device: GpuDeviceHandle
+    """The Vulkan `GpuDeviceHandle` that owns `image`."""
+
+    image: int
+    """The `VkImage`."""
+
+    width: int
+
+    height: int
+
+    layout: int
+    """The `VkImageLayout` that `image` is in on entry and returns to after
+    copy. Must not be `VK_IMAGE_LAYOUT_UNDEFINED` (0).
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -9030,13 +8845,6 @@ class VulkanSurfaceTarget:
 
     surface: int
     """Your `VkSurfaceKHR`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            surface=raw["surface"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -9177,14 +8985,6 @@ class WaylandSurfaceTarget:
     surface: int
     """Your `wl_surface*`, on `display`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            display=raw["display"],
-            surface=raw["surface"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class WebCanvasTarget:
@@ -9233,14 +9033,6 @@ class WebCanvasTarget:
     prefers.
     """
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            canvas=raw["canvas"],
-            format=raw["format"],
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class WebGlBorrowedTexturesTarget:
@@ -9280,16 +9072,6 @@ class WebGlBorrowedTexturesTarget:
         object.__setattr__(self, "textures", _sequence(self.textures))
         object.__setattr__(self, "depth_textures", _sequence(self.depth_textures))
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            physical_width=raw["physical_width"],
-            physical_height=raw["physical_height"],
-            textures=tuple(item for item in raw["textures"]),
-            depth_textures=tuple(item for item in raw["depth_textures"]),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class WebGlContextDescriptor:
@@ -9302,9 +9084,37 @@ class WebGlContextDescriptor:
     context: int
     """Your `WebGL2RenderingContext`."""
 
+
+@dataclass(frozen=True, slots=True)
+class WebGlGpuTexture:
+    """A browser `WebGLTexture` backing an `GpuTextureHandle`.
+
+    See `mln_web_gl_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    texture: int
+
     @classmethod
     def _from_native(cls, raw):
-        return cls(context=raw["context"])
+        return cls(texture=raw["texture"])
+
+
+@dataclass(frozen=True, slots=True)
+class WebGlImageFrame:
+    """A premultiplied, renderable, single-sample RGBA8 `WebGLTexture` from the
+    map's shared WebGL2 context, with row zero at the top.
+
+    See `mln_web_gl_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    texture: int
+    """The `WebGLTexture`."""
+
+    width: int
+
+    height: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -9337,6 +9147,49 @@ class WebGlTextureFrame:
 
 
 @dataclass(frozen=True, slots=True)
+class WebGpuDeviceDescriptor:
+    """The browser WebGPU device that a WebGPU device wraps.
+
+    See `mln_web_gpu_device_descriptor` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/gpu__device_8h.html).
+    """
+
+    device: int
+    """Your `GPUDevice`."""
+
+
+@dataclass(frozen=True, slots=True)
+class WebGpuGpuTexture:
+    """A browser WebGPU `GPUTexture` backing an `GpuTextureHandle`.
+
+    See `mln_web_gpu_gpu_texture` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/texture_8h.html).
+    """
+
+    texture: int
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(texture=raw["texture"])
+
+
+@dataclass(frozen=True, slots=True)
+class WebGpuImageFrame:
+    """A premultiplied, single-sample 2D `rgba8unorm` browser WebGPU
+    `GPUTexture` with `COPY_SRC` usage on `device`.
+
+    See `mln_web_gpu_image_frame` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    device: GpuDeviceHandle
+    """The WebGPU `GpuDeviceHandle` that owns `texture`."""
+
+    texture: int
+    """The `GPUTexture`."""
+
+
+@dataclass(frozen=True, slots=True)
 class WglContextDescriptor:
     """Your WGL context, which each session's context shares objects with.
 
@@ -9352,14 +9205,6 @@ class WglContextDescriptor:
 
     get_proc_address: int = 0
     """Your `wglGetProcAddress`, or null to use the system's."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            device_context=raw["device_context"],
-            share_context=raw["share_context"],
-            get_proc_address=raw["get_proc_address"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -9378,13 +9223,6 @@ class Win32WindowTarget:
 
     window: int
     """Your `HWND`."""
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            window=raw["window"],
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -9427,14 +9265,6 @@ class XlibWindowTarget:
     window: int
     """Your `Window`, on `display`."""
 
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(
-            logical_size=LogicalSize._from_native(raw["logical_size"]),
-            display=raw["display"],
-            window=raw["window"],
-        )
-
 
 class CameraTransitionEndCallback(Protocol):
     """Receives the end of a camera change.
@@ -9444,6 +9274,20 @@ class CameraTransitionEndCallback(Protocol):
     """
 
     def __call__(self, end: CameraTransitionEnd, /) -> None: ...
+
+
+class GpuImageReleaseCallback(Protocol):
+    """Notifies the host that no renderer can read a published GPU texture
+    again, so the host may write to, recycle, or destroy it.
+
+    The callback runs on the binding's dispatcher thread, after native queues
+    the call.
+
+    See `mln_gpu_image_release_callback` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    def __call__(self, /) -> None: ...
 
 
 class LogCallback(Protocol):

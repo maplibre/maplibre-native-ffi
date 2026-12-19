@@ -12,6 +12,7 @@ import type {
   CameraOptions,
   CameraUpdate,
   ClusterFeatureSelection,
+  DynamicImageRegion,
   FeatureStateSelector,
   FrameDemand,
   FramePacingOptions,
@@ -24,7 +25,11 @@ import type {
   GpuDeviceDescriptor,
   GpuDeviceNativeContext,
   GpuDeviceOptions,
+  GpuImageFrame,
   GpuSync,
+  GpuTextureInfo,
+  GpuTextureKind,
+  GpuTextureOptions,
   ImageSourceOptions,
   JsonDocument,
   LatLng,
@@ -45,6 +50,7 @@ import type {
   PluginSourceTypeOptions,
   PluginTileResponse,
   PremultipliedRgba8Image,
+  ProjectedPoint,
   RenderAbandonResult,
   RenderAttachOptions,
   RenderCapabilities,
@@ -118,6 +124,17 @@ export interface NativeOperations {
   mln_gpu_device_get_capabilities(device: bigint): GpuDeviceCapabilities;
   mln_gpu_device_get_native_context(device: bigint): GpuDeviceNativeContext;
   mln_gpu_device_wrap(descriptor: GpuDeviceDescriptor): bigint;
+  mln_gpu_texture_create(
+    device: bigint,
+    width: number,
+    height: number,
+    options: GpuTextureOptions | undefined,
+  ): bigint;
+  mln_gpu_texture_dispose(handle: bigint, token: object | undefined): void;
+  mln_gpu_texture_get_info(
+    texture: bigint,
+    kind: GpuTextureKind,
+  ): GpuTextureInfo;
   mln_library_get_capabilities(): LibraryCapabilities;
   mln_log_set_async_severity_mask(mask: LogSeverityFlag): void;
   mln_log_set_callback(handler: LogHandler | undefined): void;
@@ -289,7 +306,7 @@ export interface NativeOperations {
     map: bigint,
     view: MapView | undefined,
     coordinates: readonly LatLng[],
-  ): readonly ScreenPoint[];
+  ): readonly ProjectedPoint[];
   mln_map_query_rendered_features(
     map: bigint,
     geometry: RenderedQueryGeometry,
@@ -342,6 +359,14 @@ export interface NativeOperations {
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_service_driver_work(map: bigint): void;
+  mln_map_set_dynamic_style_image(
+    map: bigint,
+    imageId: string,
+    width: number,
+    height: number,
+    options: StyleImageOptions | undefined,
+    completion: NativeCompletion | undefined,
+  ): void;
   mln_map_set_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
@@ -415,10 +440,22 @@ export interface NativeOperations {
     update: CameraUpdate,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_update_dynamic_images(
+    map: bigint,
+    frame: GpuImageFrame,
+    regions: readonly DynamicImageRegion[],
+    completion: NativeCompletion | undefined,
+  ): void;
   mln_map_update_image_source(
     map: bigint,
     sourceId: string,
     options: ImageSourceOptions,
+    completion: NativeCompletion | undefined,
+  ): void;
+  mln_map_update_style_image(
+    map: bigint,
+    imageId: string,
+    image: PremultipliedRgba8Image,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_world_points_for_lat_lngs(
@@ -562,6 +599,8 @@ export interface NativeOperations {
   mln_web_object_release(object: number): void;
   mln_acquired_frame_view_begin(handle: bigint): bigint;
   mln_acquired_frame_view_end(scope: bigint): void;
+  mln_gpu_texture_view_begin(handle: bigint): bigint;
+  mln_gpu_texture_view_end(scope: bigint): void;
 }
 
 /** The C ABI contract version of the headers this binding was generated from. */

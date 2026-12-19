@@ -13,6 +13,7 @@ typedef mln_acquired_frame = Uint64;
 typedef mln_delivery_queue = Uint64;
 typedef mln_gesture_recognizer = Uint64;
 typedef mln_gpu_device = Uint64;
+typedef mln_gpu_texture = Uint64;
 typedef mln_map = Uint64;
 typedef mln_registry = Uint64;
 typedef mln_registry_builder = Uint64;
@@ -37,6 +38,10 @@ typedef mln_completion_callbackFunction =
       Pointer<Void> user_data,
       Pointer<mln_completion_result> result,
     );
+typedef mln_gpu_image_release_callback =
+    Pointer<NativeFunction<mln_gpu_image_release_callbackFunction>>;
+typedef mln_gpu_image_release_callbackFunction =
+    Void Function(Pointer<Void> user_data);
 typedef mln_log_callback = Pointer<NativeFunction<mln_log_callbackFunction>>;
 typedef mln_log_callbackFunction =
     Void Function(
@@ -134,6 +139,10 @@ final class mln_acquired_frame_texture_data extends Union {
 }
 
 final class mln_android_hardware_buffer_frame extends Struct {
+  external Pointer<Void> buffer;
+}
+
+final class mln_android_hardware_buffer_image_frame extends Struct {
   external Pointer<Void> buffer;
 }
 
@@ -456,6 +465,17 @@ final class mln_cluster_leaf_page extends Struct {
   external int offset;
 }
 
+final class mln_color extends Struct {
+  @Float()
+  external double r;
+  @Float()
+  external double g;
+  @Float()
+  external double b;
+  @Float()
+  external double a;
+}
+
 final class mln_completion extends Struct {
   @Uint32()
   external int size;
@@ -525,6 +545,20 @@ final class mln_d3d12_device_descriptor extends Struct {
   external Pointer<Void> command_queue;
 }
 
+final class mln_d3d12_gpu_texture extends Struct {
+  external Pointer<Void> resource;
+  @Uint32()
+  external int format;
+  @Uint32()
+  external int initial_state;
+}
+
+final class mln_d3d12_image_frame extends Struct {
+  external Pointer<Void> resource;
+  @Uint32()
+  external int state;
+}
+
 final class mln_d3d12_texture_frame extends Struct {
   external Pointer<Void> resource;
   external Pointer<Void> device;
@@ -583,6 +617,20 @@ final class mln_dxgi_shared_texture_frame extends Struct {
   @Uint32()
   external int format;
   external Pointer<Void> handle;
+}
+
+final class mln_dynamic_image_region extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_buffer_view id;
+  @Uint32()
+  external int x;
+  @Uint32()
+  external int y;
+  @Uint32()
+  external int width;
+  @Uint32()
+  external int height;
 }
 
 final class mln_edge_insets extends Struct {
@@ -1112,6 +1160,7 @@ final class mln_gpu_device_descriptor_data extends Union {
   external mln_wgl_context_descriptor wgl;
   external mln_egl_context_descriptor egl;
   external mln_web_gl_context_descriptor web_gl;
+  external mln_web_gpu_device_descriptor web_gpu;
 }
 
 final class mln_gpu_device_native_context extends Struct {
@@ -1147,6 +1196,36 @@ final class mln_gpu_device_options extends Struct {
   external int power_preference;
 }
 
+final class mln_gpu_image_frame extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_gpu_image_frame_data data;
+  external mln_gpu_sync ready_sync;
+  external mln_gpu_image_release on_release;
+}
+
+final class mln_gpu_image_frame_data extends Union {
+  external mln_gpu_texture_image_frame texture;
+  external mln_metal_image_frame metal;
+  external mln_vulkan_image_frame vulkan;
+  external mln_d3d12_image_frame d3d12;
+  external mln_open_gl_image_frame open_gl;
+  external mln_web_gl_image_frame web_gl;
+  external mln_web_gpu_image_frame web_gpu;
+  external mln_android_hardware_buffer_image_frame android_hardware_buffer;
+  external mln_io_surface_image_frame io_surface;
+}
+
+final class mln_gpu_image_release extends Struct {
+  external mln_gpu_image_release_callback callback;
+  external Pointer<Void> user_data;
+  external mln_user_data_release release_user_data;
+  @Uint64()
+  external int queue;
+}
+
 final class mln_gpu_sync extends Struct {
   @Uint32()
   external int size;
@@ -1156,6 +1235,64 @@ final class mln_gpu_sync extends Struct {
   external int handle;
   @Uint64()
   external int value;
+}
+
+final class mln_gpu_texture_android_hardware_buffer_export extends Struct {
+  @Uint64()
+  external int usage;
+}
+
+final class mln_gpu_texture_data extends Union {
+  external mln_metal_gpu_texture metal;
+  external mln_vulkan_gpu_texture vulkan;
+  external mln_d3d12_gpu_texture d3d12;
+  external mln_open_gl_gpu_texture open_gl;
+  external mln_web_gl_gpu_texture web_gl;
+  external mln_web_gpu_gpu_texture web_gpu;
+  external mln_io_surface_frame io_surface;
+  external mln_android_hardware_buffer_frame android_hardware_buffer;
+  external mln_dma_buf_frame dma_buf;
+  external mln_opaque_fd_gpu_texture opaque_fd;
+  external mln_dxgi_shared_texture_frame dxgi_shared_texture;
+}
+
+final class mln_gpu_texture_dma_buf_export extends Struct {
+  external Pointer<mln_dma_buf_format> formats;
+  @Size()
+  external int format_count;
+}
+
+final class mln_gpu_texture_export extends Struct {
+  @Uint32()
+  external int kind;
+  external mln_gpu_texture_export_data data;
+}
+
+final class mln_gpu_texture_export_data extends Union {
+  external mln_gpu_texture_android_hardware_buffer_export
+  android_hardware_buffer;
+  external mln_gpu_texture_dma_buf_export dma_buf;
+}
+
+final class mln_gpu_texture_image_frame extends Struct {
+  @Uint64()
+  external int texture;
+}
+
+final class mln_gpu_texture_info extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_gpu_texture_data data;
+}
+
+final class mln_gpu_texture_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  external mln_gpu_texture_export export_mode;
 }
 
 final class mln_http_header extends Struct {
@@ -1194,6 +1331,10 @@ final class mln_image_stretch extends Struct {
 }
 
 final class mln_io_surface_frame extends Struct {
+  external Pointer<Void> surface;
+}
+
+final class mln_io_surface_image_frame extends Struct {
   external Pointer<Void> surface;
 }
 
@@ -1326,6 +1467,7 @@ final class mln_map_options extends Struct {
   external mln_camera_detents detents;
   external mln_camera_notches notches;
   external mln_camera_momentum momentum;
+  external mln_color clear_color;
 }
 
 final class mln_map_snapshot extends Struct {
@@ -1351,6 +1493,7 @@ final class mln_map_snapshot extends Struct {
   external bool globe_rendering;
   external mln_map_transition_settings transitions;
   external mln_north_direction north_direction;
+  external mln_color clear_color;
 }
 
 final class mln_map_tile_settings extends Struct {
@@ -1411,6 +1554,14 @@ final class mln_metal_borrowed_textures_target extends Struct {
 final class mln_metal_device_descriptor extends Struct {
   external Pointer<Void> device;
   external Pointer<Void> command_queue;
+}
+
+final class mln_metal_gpu_texture extends Struct {
+  external Pointer<Void> texture;
+}
+
+final class mln_metal_image_frame extends Struct {
+  external Pointer<Void> texture;
 }
 
 final class mln_metal_layer_target extends Struct {
@@ -1583,6 +1734,17 @@ final class mln_opaque_fd_frame extends Struct {
   external int depth_format;
 }
 
+final class mln_opaque_fd_gpu_texture extends Struct {
+  @Int32()
+  external int fd;
+  @Uint64()
+  external int allocation_size;
+  @Bool()
+  external bool dedicated;
+  @Uint32()
+  external int format;
+}
+
 final class mln_open_gl_borrowed_textures_target extends Struct {
   external mln_logical_size logical_size;
   @Uint32()
@@ -1597,6 +1759,20 @@ final class mln_open_gl_borrowed_textures_target extends Struct {
   external Pointer<Uint32> depth_textures;
   @Size()
   external int depth_texture_count;
+}
+
+final class mln_open_gl_gpu_texture extends Struct {
+  @Uint32()
+  external int texture;
+}
+
+final class mln_open_gl_image_frame extends Struct {
+  @Uint32()
+  external int texture;
+  @Uint32()
+  external int width;
+  @Uint32()
+  external int height;
 }
 
 final class mln_open_gl_surface_target extends Struct {
@@ -1804,6 +1980,14 @@ final class mln_premultiplied_rgba8_image extends Struct {
   external Pointer<Uint8> pixels;
   @Size()
   external int byte_length;
+}
+
+final class mln_projected_point extends Struct {
+  external mln_screen_point point;
+  @Double()
+  external double camera_distance;
+  @Bool()
+  external bool occluded;
 }
 
 final class mln_projection_definition extends Struct {
@@ -2405,6 +2589,8 @@ final class mln_style_image_info extends Struct {
   external bool sdf;
   @Bool()
   external bool keep_unused;
+  @Bool()
+  external bool dynamic;
 }
 
 final class mln_style_image_options extends Struct {
@@ -2589,6 +2775,30 @@ final class mln_vulkan_device_descriptor extends Struct {
   external Pointer<Void> enabled_features;
 }
 
+final class mln_vulkan_gpu_texture extends Struct {
+  @Uint64()
+  external int image;
+  @Uint64()
+  external int image_view;
+  @Uint32()
+  external int format;
+  @Uint32()
+  external int initial_layout;
+}
+
+final class mln_vulkan_image_frame extends Struct {
+  @Uint64()
+  external int device;
+  @Uint64()
+  external int image;
+  @Uint32()
+  external int width;
+  @Uint32()
+  external int height;
+  @Uint32()
+  external int layout;
+}
+
 final class mln_vulkan_surface_target extends Struct {
   external mln_logical_size logical_size;
   @Uint64()
@@ -2655,6 +2865,20 @@ final class mln_web_gl_context_descriptor extends Struct {
   external int context;
 }
 
+final class mln_web_gl_gpu_texture extends Struct {
+  @Uint32()
+  external int texture;
+}
+
+final class mln_web_gl_image_frame extends Struct {
+  @Uint32()
+  external int texture;
+  @Uint32()
+  external int width;
+  @Uint32()
+  external int height;
+}
+
 final class mln_web_gl_texture_frame extends Struct {
   @Uint32()
   external int texture;
@@ -2662,6 +2886,23 @@ final class mln_web_gl_texture_frame extends Struct {
   external int target;
   @Uint32()
   external int depth_texture;
+}
+
+final class mln_web_gpu_device_descriptor extends Struct {
+  @Uint32()
+  external int device;
+}
+
+final class mln_web_gpu_gpu_texture extends Struct {
+  @Uint32()
+  external int texture;
+}
+
+final class mln_web_gpu_image_frame extends Struct {
+  @Uint64()
+  external int device;
+  @Uint32()
+  external int texture;
 }
 
 final class mln_wgl_context_descriptor extends Struct {
@@ -2812,6 +3053,10 @@ const MLN_D3D12_COMPOSITION_KIND_SWAP_CHAIN_PANEL = 2;
 const MLN_DEPTH_STENCIL_FORMAT_FLAG_DEPTH24_STENCIL8 = 1;
 const MLN_DEPTH_STENCIL_FORMAT_FLAG_DEPTH32_FLOAT_STENCIL8 = 2;
 
+// mln_dynamic_image_target_kind
+const MLN_DYNAMIC_IMAGE_TARGET_KIND_STYLE_IMAGE = 1;
+const MLN_DYNAMIC_IMAGE_TARGET_KIND_IMAGE_SOURCE = 2;
+
 // mln_feature_id_type
 const MLN_FEATURE_ID_TYPE_STRING = 1;
 const MLN_FEATURE_ID_TYPE_UINT = 2;
@@ -2942,6 +3187,7 @@ const MLN_GPU_DEVICE_KIND_D3D12 = 3;
 const MLN_GPU_DEVICE_KIND_WGL = 4;
 const MLN_GPU_DEVICE_KIND_EGL = 5;
 const MLN_GPU_DEVICE_KIND_WEB_GL = 6;
+const MLN_GPU_DEVICE_KIND_WEB_GPU = 7;
 
 // mln_gpu_device_option_field
 const MLN_GPU_DEVICE_OPTION_BACKEND = 1;
@@ -2967,6 +3213,17 @@ const MLN_GPU_EXPORT_KIND_FLAG_ANDROID_HARDWARE_BUFFER = 4;
 const MLN_GPU_EXPORT_KIND_FLAG_DXGI_SHARED_HANDLE = 8;
 const MLN_GPU_EXPORT_KIND_FLAG_OPAQUE_FD = 16;
 
+// mln_gpu_image_frame_kind
+const MLN_GPU_IMAGE_FRAME_KIND_TEXTURE = 1;
+const MLN_GPU_IMAGE_FRAME_KIND_METAL = 2;
+const MLN_GPU_IMAGE_FRAME_KIND_VULKAN = 3;
+const MLN_GPU_IMAGE_FRAME_KIND_D3D12 = 4;
+const MLN_GPU_IMAGE_FRAME_KIND_OPEN_GL = 5;
+const MLN_GPU_IMAGE_FRAME_KIND_WEB_GL = 6;
+const MLN_GPU_IMAGE_FRAME_KIND_WEB_GPU = 7;
+const MLN_GPU_IMAGE_FRAME_KIND_ANDROID_HARDWARE_BUFFER = 8;
+const MLN_GPU_IMAGE_FRAME_KIND_IO_SURFACE = 9;
+
 // mln_gpu_power_preference
 const MLN_GPU_POWER_PREFERENCE_LOW_POWER = 1;
 const MLN_GPU_POWER_PREFERENCE_HIGH_PERFORMANCE = 2;
@@ -2988,6 +3245,30 @@ const MLN_GPU_SYNC_KIND_FLAG_VULKAN_TIMELINE_SEMAPHORE = 8;
 const MLN_GPU_SYNC_KIND_FLAG_SYNC_FD = 16;
 const MLN_GPU_SYNC_KIND_FLAG_METAL_SHARED_EVENT = 32;
 const MLN_GPU_SYNC_KIND_FLAG_D3D12_FENCE = 64;
+
+// mln_gpu_texture_export_kind
+const MLN_GPU_TEXTURE_EXPORT_KIND_NONE = 0;
+const MLN_GPU_TEXTURE_EXPORT_KIND_IO_SURFACE = 1;
+const MLN_GPU_TEXTURE_EXPORT_KIND_ANDROID_HARDWARE_BUFFER = 2;
+const MLN_GPU_TEXTURE_EXPORT_KIND_DMA_BUF = 3;
+const MLN_GPU_TEXTURE_EXPORT_KIND_OPAQUE_FD = 4;
+const MLN_GPU_TEXTURE_EXPORT_KIND_DXGI_SHARED_HANDLE = 5;
+
+// mln_gpu_texture_kind
+const MLN_GPU_TEXTURE_KIND_METAL = 1;
+const MLN_GPU_TEXTURE_KIND_VULKAN = 2;
+const MLN_GPU_TEXTURE_KIND_D3D12 = 3;
+const MLN_GPU_TEXTURE_KIND_OPEN_GL = 4;
+const MLN_GPU_TEXTURE_KIND_WEB_GL = 5;
+const MLN_GPU_TEXTURE_KIND_WEB_GPU = 6;
+const MLN_GPU_TEXTURE_KIND_IO_SURFACE = 7;
+const MLN_GPU_TEXTURE_KIND_ANDROID_HARDWARE_BUFFER = 8;
+const MLN_GPU_TEXTURE_KIND_DMA_BUF = 9;
+const MLN_GPU_TEXTURE_KIND_OPAQUE_FD = 10;
+const MLN_GPU_TEXTURE_KIND_DXGI_SHARED_TEXTURE = 11;
+
+// mln_gpu_texture_option_field
+const MLN_GPU_TEXTURE_OPTION_EXPORT = 1;
 
 // mln_image_source_option_field
 const MLN_IMAGE_SOURCE_OPTION_COORDINATES = 1;
@@ -3071,6 +3352,7 @@ const MLN_MAP_OPTION_ELASTICITY = 4194304;
 const MLN_MAP_OPTION_DETENTS = 8388608;
 const MLN_MAP_OPTION_NOTCHES = 16777216;
 const MLN_MAP_OPTION_MOMENTUM = 33554432;
+const MLN_MAP_OPTION_CLEAR_COLOR = 67108864;
 
 // mln_momentum_model
 const MLN_MOMENTUM_MODEL_NONE = 0;
@@ -3775,6 +4057,56 @@ external int mln_gpu_device_wrap(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
+@Native<
+  Int32 Function(
+    mln_gpu_device,
+    Uint32,
+    Uint32,
+    Pointer<mln_gpu_texture_options>,
+    Pointer<mln_gpu_texture>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_gpu_texture_create(
+  int device,
+  int width,
+  int height,
+  Pointer<mln_gpu_texture_options> options,
+  Pointer<mln_gpu_texture> out_texture,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_gpu_texture,
+    Uint32,
+    Pointer<mln_gpu_texture_info>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_gpu_texture_get_info(
+  int texture,
+  int kind,
+  Pointer<mln_gpu_texture_info> out_info,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_gpu_texture,
+    Pointer<Pointer<Void>>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_gpu_texture_view_begin(
+  int texture,
+  Pointer<Pointer<Void>> out_scope,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Void Function(Pointer<Void>)>()
+external void mln_gpu_texture_view_end(Pointer<Void> scope);
+
 @Native<Int32 Function(Uint64, Pointer<mln_diagnostic>)>()
 external int mln_handle_dispose(
   int handle,
@@ -4384,7 +4716,7 @@ external int mln_map_move_style_layer(
     Pointer<mln_map_view>,
     Pointer<mln_lat_lng>,
     Size,
-    Pointer<mln_screen_point>,
+    Pointer<mln_projected_point>,
     Pointer<mln_diagnostic>,
   )
 >()
@@ -4393,7 +4725,7 @@ external int mln_map_pixels_for_lat_lngs(
   Pointer<mln_map_view> view,
   Pointer<mln_lat_lng> coordinates,
   int coordinate_count,
-  Pointer<mln_screen_point> out_points,
+  Pointer<mln_projected_point> out_points,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4572,6 +4904,27 @@ external int mln_map_resize(
 @Native<Int32 Function(mln_map, Pointer<mln_diagnostic>)>()
 external int mln_map_service_driver_work(
   int map,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Uint32,
+    Uint32,
+    Pointer<mln_style_image_options>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_set_dynamic_style_image(
+  int map,
+  mln_buffer_view image_id,
+  int width,
+  int height,
+  Pointer<mln_style_image_options> options,
+  Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
@@ -4789,6 +5142,25 @@ external int mln_map_update_camera(
 @Native<
   Int32 Function(
     mln_map,
+    Pointer<mln_gpu_image_frame>,
+    Pointer<mln_dynamic_image_region>,
+    Size,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_update_dynamic_images(
+  int map,
+  Pointer<mln_gpu_image_frame> frame,
+  Pointer<mln_dynamic_image_region> regions,
+  int region_count,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     mln_buffer_view,
     Pointer<mln_image_source_options>,
     Pointer<mln_completion>,
@@ -4799,6 +5171,23 @@ external int mln_map_update_image_source(
   int map,
   mln_buffer_view source_id,
   Pointer<mln_image_source_options> options,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
+    mln_buffer_view,
+    Pointer<mln_premultiplied_rgba8_image>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_update_style_image(
+  int map,
+  mln_buffer_view image_id,
+  Pointer<mln_premultiplied_rgba8_image> image,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );

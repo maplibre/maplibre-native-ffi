@@ -1546,7 +1546,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Finds the screen points of coordinates in <c>view</c>, or in the map's
+    /// Finds where coordinates land on screen in <c>view</c>, or in the map's
     /// current view when <c>view</c> is null.
     /// </summary>
     /// <remarks>
@@ -1557,10 +1557,9 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// registry. Over terrain, coordinates convert on the ground that the map
     /// drew when the view shares its coordinate system.</para>
     /// <para>Each point is in the copy of the world nearest the camera's
-    /// center. On a globe, a coordinate on the far side also gets a point;
-    /// <c>MapHandle.GetLocationInfo()</c> with
-    /// <c>ViewLocationInfoField.Occluded</c> says whether the globe hides
-    /// it.</para>
+    /// center. A coordinate behind the camera or on the far side of a globe
+    /// also gets a point, which <c>ProjectedPoint</c> tells apart from one that
+    /// draws.</para>
     /// <para>See <c>mln_map_pixels_for_lat_lngs</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/view_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>
@@ -1572,11 +1571,11 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// coordinate is invalid.</description></item>
     /// </list>
     /// </remarks>
-    public ScreenPoint[] PixelsForLatLngs(MapView? view, LatLng[] coordinates)
+    public ProjectedPoint[] PixelsForLatLngs(MapView? view, LatLng[] coordinates)
     {
         using var scope = new NativeCallScope(this);
         var nativeView = view is null ? default(mln_map_view) : NativeMapView(view.Value);
-        var outPoints = scope.OutputArray<mln_screen_point>(coordinates.Length);
+        var outPoints = scope.OutputArray<mln_projected_point>(coordinates.Length);
         Check(
             NativeMethods.mln_map_pixels_for_lat_lngs(
                 NativeHandle,
@@ -1590,10 +1589,10 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             )
         );
         scope.Accept();
-        return NativeCallScope.CopyArray<mln_screen_point, ScreenPoint>(
+        return NativeCallScope.CopyArray<mln_projected_point, ProjectedPoint>(
             outPoints,
             (nuint)(coordinates.Length),
-            static item => CopyScreenPoint(item)
+            static item => CopyProjectedPoint(item)
         );
     }
 
@@ -2102,6 +2101,52 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     {
         using var call = Enter(this);
         Check(NativeMethods.mln_map_service_driver_work(NativeHandle, Diagnostic));
+    }
+
+    /// <summary>
+    /// Adds a dynamic image to the map's style, or replaces the image named
+    /// <c>imageId</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>A dynamic image starts transparent at <c>width</c> by
+    /// <c>height</c> physical pixels. Publish its frames with
+    /// <c>MapHandle.UpdateStyleImageAsync()</c> or
+    /// <c>MapHandle.UpdateDynamicImagesAsync()</c>. Replacing an existing image
+    /// discards its previous frame.</para>
+    /// <para>See <c>mln_map_set_dynamic_style_image</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>width</c> or
+    /// <c>height</c> is zero, or when <c>options</c> is
+    /// invalid.</description></item>
+    /// <item><description><c>Status.InvalidState</c> while the style isn't
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
+    /// describes.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> SetDynamicStyleImageAsync(
+        string imageId,
+        uint width,
+        uint height,
+        StyleImageOptions? options = null
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeOptions = options is null
+            ? default(mln_style_image_options)
+            : NativeStyleImageOptions(options, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_set_dynamic_style_image(
+            NativeHandle,
+            scope.Utf8(imageId),
+            width,
+            height,
+            options is null ? null : &nativeOptions,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
     }
 
     /// <summary>
@@ -2636,6 +2681,64 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Publishes frames of dynamic style images and/or empty image sources from
+    /// one GPU texture and requests a redraw.
+    /// </summary>
+    /// <remarks>
+    /// <para>Each entry in <c>regions</c> names either a dynamic style image or
+    /// an empty image source (one with no <c>url</c> or static image) and its
+    /// rectangle inside <c>frame</c>. Every target updates atomically: a frame
+    /// the map draws shows all of the new frames or none of them, without
+    /// editing the style or reloading sources. Each style image rectangle must
+    /// match its registered size; image sources accept any positive size in
+    /// bounds.</para>
+    /// <para>GPU texture frames belong to the rendering device that draws them.
+    /// When a render target detaches, is abandoned, or loses its device, the
+    /// library drops its references to published GPU textures and invokes
+    /// <c>on_release</c>. After a device change, affected dynamic images and
+    /// image sources draw nothing until the host publishes again for the new
+    /// device.</para>
+    /// <para>See <c>mln_map_update_dynamic_images</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.Unsupported</c> when this build or platform
+    /// lacks <c>frame</c>'s texture or <c>ready_sync</c>
+    /// kind.</description></item>
+    /// <item><description><c>Status.NotFound</c> when the style has no image or
+    /// source with one of the names.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when a style image or
+    /// image source is static, or while the style isn't loaded, as
+    /// <c>MapHandle.SetStyleAsync()</c> describes.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when a style image
+    /// rectangle's size differs from its registered size, two of <c>regions</c>
+    /// name the same target, or a source isn't an image
+    /// source.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> UpdateDynamicImagesAsync(
+        GpuImageFrame frame,
+        DynamicImageRegion[] regions
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeFrame = NativeGpuImageFrame(frame, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_update_dynamic_images(
+            NativeHandle,
+            &nativeFrame,
+            scope.Array<mln_dynamic_image_region, DynamicImageRegion>(
+                regions,
+                static (item, scope) => NativeDynamicImageRegion(item, scope)
+            ),
+            checked((nuint)regions.Length),
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Changes what <c>options</c> sets of an image source: its corners, and
     /// its image, from a URL or from pixels. The source keeps what
     /// <c>options</c> doesn't set.
@@ -2670,6 +2773,47 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             NativeHandle,
             scope.Utf8(sourceId),
             &nativeOptions,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
+    /// Publishes new CPU pixels for a dynamic style image and requests a
+    /// redraw.
+    /// </summary>
+    /// <remarks>
+    /// <para>Updating pixels does not edit the style or re-layout tiles. When
+    /// frames arrive faster than the map draws, the renderer skips superseded
+    /// frames and keeps the newest until replaced or removed.</para>
+    /// <para>See <c>mln_map_update_style_image</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>image</c> is
+    /// invalid.</description></item>
+    /// <item><description><c>Status.NotFound</c> when the style has no image
+    /// named <c>imageId</c>.</description></item>
+    /// <item><description><c>Status.InvalidState</c> when the image is static,
+    /// or while the style isn't loaded, as <c>MapHandle.SetStyleAsync()</c>
+    /// describes.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when <c>image</c>'s
+    /// dimensions differ from the registered image's.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> UpdateStyleImageAsync(
+        string imageId,
+        PremultipliedRgba8Image image
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeImage = NativePremultipliedRgba8Image(image, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_update_style_image(
+            NativeHandle,
+            scope.Utf8(imageId),
+            &nativeImage,
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2971,6 +3115,32 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
+        public void SetDynamicStyleImage(
+            string imageId,
+            uint width,
+            uint height,
+            StyleImageOptions? options = null
+        )
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            var nativeOptions = options is null
+                ? default(mln_style_image_options)
+                : NativeStyleImageOptions(options, scope);
+            Check(
+                NativeMethods.mln_map_set_dynamic_style_image(
+                    receiverHandle,
+                    scope.Utf8(imageId),
+                    width,
+                    height,
+                    options is null ? null : &nativeOptions,
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
         public void SetFeatureState(FeatureStateSelector selector, string state)
         {
             var receiverHandle = owner.NativeHandle;
@@ -3143,6 +3313,27 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
+        public void UpdateDynamicImages(GpuImageFrame frame, DynamicImageRegion[] regions)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            var nativeFrame = NativeGpuImageFrame(frame, scope);
+            Check(
+                NativeMethods.mln_map_update_dynamic_images(
+                    receiverHandle,
+                    &nativeFrame,
+                    scope.Array<mln_dynamic_image_region, DynamicImageRegion>(
+                        regions,
+                        static (item, scope) => NativeDynamicImageRegion(item, scope)
+                    ),
+                    checked((nuint)regions.Length),
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
         public void UpdateImageSource(string sourceId, ImageSourceOptions options)
         {
             var receiverHandle = owner.NativeHandle;
@@ -3153,6 +3344,23 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                     receiverHandle,
                     scope.Utf8(sourceId),
                     &nativeOptions,
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
+        public void UpdateStyleImage(string imageId, PremultipliedRgba8Image image)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            var nativeImage = NativePremultipliedRgba8Image(image, scope);
+            Check(
+                NativeMethods.mln_map_update_style_image(
+                    receiverHandle,
+                    scope.Utf8(imageId),
+                    &nativeImage,
                     null,
                     Diagnostic
                 )

@@ -16,3 +16,33 @@
 [tools]
 "github:wasm-bindgen/wasm-bindgen" = "0.2.130"
 "aqua:WebAssembly/binaryen" = "133"
+
+[env]
+# mln-rs's `c-web:build` rebuilds std for size with this nightly. Keep it in
+# sync with `MLN_NIGHTLY` in third_party/mln-rs/.config/mise/config.toml.
+MLN_NIGHTLY = "nightly-2026-11-04"
+
+[deps.rust-nightly]
+auto = true
+description = "Install the nightly Rust toolchain that mln-rs's browser release build uses"
+# Run through a task so mise's Bash task shell handles it on Windows too,
+# without adding a Windows-wide override that would run outside MISE_ENV=web.
+run = "mise -E web run --no-deps sync-rust-nightly"
+
+[tasks.sync-rust-nightly]
+hide = true
+description = "Install the nightly Rust toolchain that mln-rs's browser release build uses."
+run = '''
+toolchain="${MLN_NIGHTLY:?MLN_NIGHTLY must be set}"
+
+if rustup component list --installed --toolchain "$toolchain" 2>/dev/null | grep -q '^rust-src$' &&
+  rustup target list --installed --toolchain "$toolchain" 2>/dev/null | grep -q '^wasm32-unknown-unknown$'; then
+  exit 0
+fi
+
+rustup toolchain install "$toolchain" \
+  --profile minimal \
+  --component rust-src \
+  --target wasm32-unknown-unknown \
+  --no-self-update
+'''

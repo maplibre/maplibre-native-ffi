@@ -123,6 +123,34 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_gpu_texture_create(
+        MlnGpuDevice device,
+        uint width,
+        uint height,
+        mln_gpu_texture_options* options,
+        MlnGpuTexture* out_texture,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_gpu_texture_get_info(
+        MlnGpuTexture texture,
+        mln_gpu_texture_kind kind,
+        mln_gpu_texture_info* out_info,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_gpu_texture_view_begin(
+        MlnGpuTexture texture,
+        void** out_scope,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial void mln_gpu_texture_view_end(void* scope);
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_handle_dispose(
         ulong handle,
         mln_diagnostic* out_diagnostic
@@ -489,7 +517,7 @@ internal static unsafe partial class NativeMethods
         mln_map_view* view,
         mln_lat_lng* coordinates,
         nuint coordinate_count,
-        mln_screen_point* out_points,
+        mln_projected_point* out_points,
         mln_diagnostic* out_diagnostic
     );
 
@@ -607,6 +635,17 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_set_dynamic_style_image(
+        MlnMap map,
+        mln_buffer_view image_id,
+        uint width,
+        uint height,
+        mln_style_image_options* options,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_set_feature_state(
         MlnMap map,
         mln_feature_state_selector* selector,
@@ -719,10 +758,29 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_update_dynamic_images(
+        MlnMap map,
+        mln_gpu_image_frame* frame,
+        mln_dynamic_image_region* regions,
+        nuint region_count,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_update_image_source(
         MlnMap map,
         mln_buffer_view source_id,
         mln_image_source_options* options,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_update_style_image(
+        MlnMap map,
+        mln_buffer_view image_id,
+        mln_premultiplied_rgba8_image* image,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
