@@ -6384,6 +6384,12 @@ export interface RuntimeOptions {
    * default.
    */
   userAgent?: string;
+  /**
+   * Maximum number of background workers shared by this runtime's maps. Workers
+   * start on demand. Omit for automatic sizing. An explicit count must be
+   * positive and can exceed the automatic limit. Native only.
+   */
+  workerThreadCount?: number;
 }
 
 /**
@@ -6990,6 +6996,46 @@ export interface Vec4 {
 }
 
 /**
+ * Whether a video source's video plays or pauses.
+ *
+ * See `mln_video_playback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export const VideoPlayback = {
+  playing: 0,
+  paused: 1,
+} as const;
+/** One of the VideoPlayback values, or a value this binding does not know. */
+export type VideoPlayback =
+  | (typeof VideoPlayback)[keyof typeof VideoPlayback]
+  | (number & {});
+
+/**
+ * Changes to a video source, for `MapHandle.updateVideoSource()`.
+ *
+ * When both `playback` and `position_ms` are set, `VideoPlayback.paused` pauses
+ * before seeking so the sought frame shows paused, and `VideoPlayback.playing`
+ * seeks before playing so playback resumes from `position_ms`.
+ *
+ * See `mln_video_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+export interface VideoSourceOptions {
+  /**
+   * The video's four corners, clockwise from the top left.
+   */
+  coordinates?: readonly LatLng[];
+  /**
+   * Plays or pauses the video.
+   */
+  playback?: VideoPlayback;
+  /**
+   * Moves the video to this position in milliseconds from its start.
+   */
+  positionMs?: number;
+}
+
+/**
  * A bearing result, as `MapHandle.getBearingForHeading()` reports it.
  *
  * See `mln_view_bearing_result` in the
@@ -7020,7 +7066,7 @@ export interface ViewLocationInfo {
    * Whether the view's projection represents geographic coordinates with a
    * meaningful North direction (true on Mercator, the globe, and spherical
    * registered projections; false on planar projections such as `identity` or
-   * `org.maplibre.planar`). Always populated.
+   * `org.maplibre.mlnrs.plugin.planar`). Always populated.
    */
   readonly isGeographic: boolean;
   /**

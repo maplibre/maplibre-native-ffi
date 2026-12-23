@@ -317,6 +317,8 @@
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/StyleLayerInfo.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/StyleLayerVisibility.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/StyleSourceOptions.g.cs",
+    "bindings/dotnet/src/Maplibre.NativeFfi/Style/VideoPlayback.g.cs",
+    "bindings/dotnet/src/Maplibre.NativeFfi/Style/VideoSourceOptions.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/VulkanImageFrame.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/WebGlImageFrame.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Style/WebGpuImageFrame.g.cs",

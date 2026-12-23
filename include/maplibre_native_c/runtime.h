@@ -453,9 +453,18 @@ MLN_API mln_status mln_network_set_mode(
   mln_network_mode mode, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
+/** The fields that mln_runtime_options sets explicitly. */
+typedef enum MLN_BINDING("kind=bitmask") mln_runtime_option_field : uint32_t {
+  MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT = 1U << 0U,
+} mln_runtime_option_field;
+
+/** A set of mln_runtime_option_field bits. */
+typedef uint32_t mln_runtime_option_fields;
+
 /** Options for mln_runtime_create(). */
 typedef struct mln_runtime_options {
   uint32_t size;
+  mln_runtime_option_fields fields;
   /**
    * The directory that `asset://` URLs load from. Empty uses the working
    * directory, or the app's assets on Android.
@@ -479,6 +488,13 @@ typedef struct mln_runtime_options {
    * library's default.
    */
   mln_buffer_view user_agent;
+  /**
+   * Maximum number of background workers shared by this runtime's maps.
+   * Workers start on demand. Omit for automatic sizing. An explicit count
+   * must be positive and can exceed the automatic limit. Native only.
+   */
+  uint32_t worker_thread_count
+    MLN_BINDING("mask=fields;bit=MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT");
 } mln_runtime_options;
 
 /** Statistics about the frames that a map renders. */

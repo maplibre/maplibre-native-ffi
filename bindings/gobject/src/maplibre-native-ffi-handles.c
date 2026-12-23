@@ -3377,6 +3377,42 @@ maplibre_native_ffi_map_update_style_image_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
+void maplibre_native_ffi_map_update_video_source_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  MaplibreNativeFfiVideoSourceOptions* options, GAsyncReadyCallback callback,
+  gpointer user_data
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(options));
+  MaplibreNativeFfiAsync async_;
+  maplibre_native_ffi_async_init(
+    &async_, self, maplibre_native_ffi_map_update_video_source_async, callback,
+    user_data, TRUE
+  );
+  mln_video_source_options options_native_;
+  maplibre_native_ffi_video_source_options_to_native(
+    options, &options_native_, &async_.call
+  );
+  if (!maplibre_native_ffi_async_begin(
+        &async_, maplibre_native_ffi_command_decode,
+        (GDestroyNotify)maplibre_native_ffi_command_completion_free
+      ))
+    return;
+  mln_status status_ = mln_map_update_video_source(
+    self->handle, maplibre_native_ffi_text_view(source_id), &options_native_,
+    async_.completion_argument, &async_.diagnostic
+  );
+  maplibre_native_ffi_async_end(&async_, status_);
+}
+
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_video_source_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+) {
+  g_return_val_if_fail(g_task_is_valid(result, self), NULL);
+  return g_task_propagate_pointer(G_TASK(result), error);
+}
+
 GPtrArray* maplibre_native_ffi_map_world_points_for_lat_lngs(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiMapView* view,
   const MaplibreNativeFfiLatLng* coordinates, gsize coordinate_count,
@@ -3610,6 +3646,20 @@ MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
   return maplibre_native_ffi_registry_builder_wrap_handle(
     out_builder_, NULL, FALSE, NULL
   );
+}
+
+gboolean maplibre_native_ffi_registry_builder_enable_experimental_style(
+  MaplibreNativeFfiRegistryBuilder* self, GError** error
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_REGISTRY_BUILDER(self), FALSE);
+  g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
+  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
+  mln_status status_ =
+    mln_registry_builder_enable_experimental_style(self->handle, &diagnostic_);
+  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
+    return FALSE;
+  }
+  return TRUE;
 }
 
 gboolean maplibre_native_ffi_registry_builder_load_plugin(

@@ -1,4 +1,4 @@
 headers = maplibreNativeRuntime.h
 headerFilter = maplibreNativeRuntime.h
 package = org.maplibre.nativeffi.internal.runtime
-linkerOpts = -lsqlite3 -lobjc -liconv -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework Foundation -framework IOSurface -framework Metal -framework Network -framework QuartzCore -framework AppKit
+linkerOpts = -lsqlite3 -lobjc -liconv -framework AVFoundation -framework CoreFoundation -framework CoreGraphics -framework CoreMedia -framework CoreText -framework CoreVideo -framework Foundation -framework IOSurface -framework Metal -framework Network -framework QuartzCore -framework AppKit

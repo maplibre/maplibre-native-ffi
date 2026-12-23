@@ -71,7 +71,7 @@ public struct ViewLocationInfo: Equatable, Hashable, Sendable {
   /// Whether the view's projection represents geographic coordinates with a
   /// meaningful North direction (true on Mercator, the globe, and spherical
   /// registered projections; false on planar projections such as `identity` or
-  /// `org.maplibre.planar`). Always populated.
+  /// `org.maplibre.mlnrs.plugin.planar`). Always populated.
   public var isGeographic: Bool
   /// Whether the globe hides the location from the camera. False on planar
   /// projections.

@@ -5294,6 +5294,7 @@ fn generated_input_mln_runtime_options<'py>(
 ) -> PyResult<sys::mln_runtime_options> {
     let mut raw: sys::mln_runtime_options = unsafe { std::mem::zeroed() };
     raw.size = std::mem::size_of::<sys::mln_runtime_options>() as _;
+    raw.fields = 0;
     raw.asset_path = storage.buffer(value.getattr("asset_path")?, true)?;
     raw.cache_path = storage.buffer(value.getattr("cache_path")?, true)?;
     let field = value.getattr("registry")?;
@@ -5306,6 +5307,10 @@ fn generated_input_mln_runtime_options<'py>(
             .input()
     };
     raw.user_agent = storage.buffer(value.getattr("user_agent")?, true)?;
+    if let Some(field) = generated_present(value, "worker_thread_count")? {
+        raw.worker_thread_count = field.extract::<u32>()?;
+        raw.fields |= sys::MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT;
+    }
     Ok(raw)
 }
 
@@ -5574,6 +5579,33 @@ fn generated_input_mln_vec3<'py>(
     raw.x = value.getattr("x")?.extract::<f64>()?;
     raw.y = value.getattr("y")?.extract::<f64>()?;
     raw.z = value.getattr("z")?.extract::<f64>()?;
+    Ok(raw)
+}
+
+fn generated_input_mln_video_source_options<'py>(
+    value: &Bound<'py, PyAny>,
+    storage: &mut GeneratedInputStorage<'py>,
+) -> PyResult<sys::mln_video_source_options> {
+    let mut raw: sys::mln_video_source_options = unsafe { std::mem::zeroed() };
+    raw.size = std::mem::size_of::<sys::mln_video_source_options>() as _;
+    raw.fields = 0;
+    if let Some(field) = generated_present(value, "coordinates")? {
+        raw.coordinates = {
+            let items =
+                generated_items(&field, |item| generated_input_mln_lat_lng(&item, storage))?;
+            raw.coordinate_count = generated_length(items.len())?;
+            storage.keep_array(items)
+        };
+        raw.fields |= sys::MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+    }
+    if let Some(field) = generated_present(value, "playback")? {
+        raw.playback = field.extract::<sys::mln_video_playback>()?;
+        raw.fields |= sys::MLN_VIDEO_SOURCE_OPTION_PLAYBACK;
+    }
+    if let Some(field) = generated_present(value, "position_ms")? {
+        raw.position_ms = field.extract::<f64>()?;
+        raw.fields |= sys::MLN_VIDEO_SOURCE_OPTION_POSITION_MS;
+    }
     Ok(raw)
 }
 
@@ -8507,6 +8539,54 @@ impl MapHandle {
             })
         }
     }
+    #[pyo3(signature = (source_id, options))]
+    fn update_video_source(
+        &self,
+        py: Python<'_>,
+        source_id: &Bound<'_, PyAny>,
+        options: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let source_id_value = storage.buffer(source_id.clone(), true)?;
+        let options_value = generated_input_mln_video_source_options(&options.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.command(|completion, diagnostic| {
+                sys::mln_map_update_video_source(
+                    handle,
+                    source_id_value,
+                    &options_value,
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
+    #[pyo3(signature = (source_id, options))]
+    fn _discard_update_video_source(
+        &self,
+        py: Python<'_>,
+        source_id: &Bound<'_, PyAny>,
+        options: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let storage = &mut call.storage;
+        let source_id_value = storage.buffer(source_id.clone(), true)?;
+        let options_value = generated_input_mln_video_source_options(&options.clone(), storage)?;
+        let handle = self.input();
+        unsafe {
+            call.discard(|completion, diagnostic| {
+                sys::mln_map_update_video_source(
+                    handle,
+                    source_id_value,
+                    &options_value,
+                    completion,
+                    diagnostic,
+                )
+            })
+        }
+    }
     #[pyo3(signature = (view, coordinates))]
     fn world_points_for_lat_lngs(
         &self,
@@ -8580,6 +8660,17 @@ impl RegistryBuilderHandle {
             })
         }?;
         unsafe { RegistryBuilderHandle::adopt(py, out_builder, Vec::new()) }
+    }
+    #[pyo3(signature = ())]
+    fn enable_experimental_style(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let mut call = GeneratedCall::new(py);
+        let handle = self.input();
+        unsafe {
+            call.status(|diagnostic| {
+                sys::mln_registry_builder_enable_experimental_style(handle, diagnostic)
+            })
+        }?;
+        Ok(py.None())
     }
     #[pyo3(signature = (plugin))]
     fn load_plugin(&self, py: Python<'_>, plugin: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {

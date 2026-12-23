@@ -150,7 +150,9 @@ function(mln_ffi_add_web_package target)
     DEPENDS "${package}/maplibre_native_c_bg.wasm")
   add_library(${target} INTERFACE)
   add_dependencies(${target} ${target}_build)
-  mln_ffi_add_mln_rs_components(${target} FEATURES ${feature})
+  # The features that mln-rs's tools/web-build.sh builds the crate with.
+  mln_ffi_add_mln_rs_components(${target} --no-default-features --features
+                                "${feature},mlt,layers,video,plugins")
 
   mln_ffi_c_version(MLN_FFI_SCHEMA_VERSION)
   mln_ffi_artifact_backend_json()

@@ -28,8 +28,8 @@ typedef struct mln_plugin_host mln_plugin_host MLN_BINDING("native_only=true");
 
 /**
  * Entry point called once by mln_registry_builder_load_plugin() to register a
- * plugin's layers, expression functions, projections, style members, or target
- * routers against `host`.
+ * plugin's layers, expression functions, projections, style members, or feature
+ * transforms against `host`.
  */
 MLN_BINDING("native_only=true;synchronous=true")
 typedef mln_status (*mln_plugin_entry_fn)(
@@ -129,11 +129,24 @@ MLN_API mln_status mln_registry_builder_create(
 ) MLN_NOEXCEPT;
 
 /**
+ * Enables experimental core style features for every map using this registry.
+ * Off by default. Experimental syntax and behavior can change or disappear.
+ * Plugin registrations are independent of this setting.
+ *
+ * Returns MLN_STATUS_INVALID_STATE if the builder has already been built or
+ * is loading a plugin.
+ */
+MLN_API mln_status mln_registry_builder_enable_experimental_style(
+  mln_registry_builder builder, mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
  * Loads a compiled plugin module into `builder`.
  *
  * Locates or instantiates the plugin described by `plugin` and runs its entry
  * point synchronously so the plugin can register layer types, expression
- * functions, projections, style members, and target routers against `builder`.
+ * functions, projections, style members, and feature transforms against
+ * `builder`.
  *
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT if `plugin` is null or malformed, or if the

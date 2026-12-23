@@ -720,6 +720,44 @@ public extension MapHandle {
       )
     }
   }
+
+  /// Changes what `options` sets of a video source: its corners, whether its
+  /// video plays or pauses, and its playback position in milliseconds from its
+  /// start. The source keeps what `options` doesn't set.
+  ///
+  /// A video source's video plays from when the style adds the source, muted
+  /// and looping, through the map's video players. Moving the corners keeps the
+  /// video playing; read the corners with `MapHandle.getStyleSourceJson()`.
+  ///
+  /// See `mln_map_update_video_source` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `options` is null, sets unknown fields, a
+  ///   number of corners other than four, an invalid coordinate, an unknown
+  ///   playback value, or a `position_ms` that is negative, not finite, or out
+  ///   of range.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a video
+  ///   source. The source keeps its corners and playback state.
+  /// - `Status.invalidState` while the style isn't loaded, as
+  ///   `MapHandle.setStyle()` describes.
+  @discardableResult
+  func updateVideoSource(
+    _ bindingArg0: String,
+    options bindingArg1: VideoSourceOptions
+  ) async throws -> CommandCompletion {
+    try await nativeCommand { raw, arena, completion, diagnostic in
+      try mln_map_update_video_source(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
+        completion,
+        diagnostic
+      )
+    }
+  }
 }
 
 public extension MapHandleDiscarding {
@@ -947,6 +985,20 @@ public extension MapHandleDiscarding {
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in try mln_map_update_style_image(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
+        nil,
+        diagnostic
+      ) }
+  }
+
+  func updateVideoSource(
+    _ bindingArg0: String,
+    options bindingArg1: VideoSourceOptions
+  ) throws {
+    try owner
+      .nativeInvoke { raw, arena, diagnostic in try mln_map_update_video_source(
         raw,
         arena.view(bindingArg0),
         arena.store(bindingArg1.nativeValue(arena: arena)),

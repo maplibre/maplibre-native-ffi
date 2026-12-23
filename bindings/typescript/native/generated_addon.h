@@ -1160,6 +1160,10 @@ bool mln_ts_write_unit_bezier(
 bool mln_ts_write_vec3(
   mln_ts_call* call, napi_value value, mln_vec3* out, const char* path
 );
+bool mln_ts_write_video_source_options(
+  mln_ts_call* call, napi_value value, mln_video_source_options* out,
+  const char* path
+);
 bool mln_ts_write_vulkan_borrowed_texture(
   mln_ts_call* call, napi_value value, mln_vulkan_borrowed_texture* out,
   const char* path

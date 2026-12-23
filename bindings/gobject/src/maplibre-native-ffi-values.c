@@ -34491,10 +34491,12 @@ void maplibre_native_ffi_runtime_event_handler_to_native(
 
 struct _MaplibreNativeFfiRuntimeOptions {
   GObject parent_instance;
+  guint64 fields;
   char* asset_path;
   char* cache_path;
   MaplibreNativeFfiRegistry* registry;
   char* user_agent;
+  guint32 worker_thread_count;
 };
 
 enum {
@@ -34503,6 +34505,7 @@ enum {
   RUNTIME_OPTIONS_PROP_CACHE_PATH,
   RUNTIME_OPTIONS_PROP_REGISTRY,
   RUNTIME_OPTIONS_PROP_USER_AGENT,
+  RUNTIME_OPTIONS_PROP_WORKER_THREAD_COUNT,
   RUNTIME_OPTIONS_N_PROPERTIES
 };
 
@@ -34542,6 +34545,9 @@ static void maplibre_native_ffi_runtime_options_get_property(
     case RUNTIME_OPTIONS_PROP_USER_AGENT:
       g_value_set_string(value, self->user_agent);
       break;
+    case RUNTIME_OPTIONS_PROP_WORKER_THREAD_COUNT:
+      g_value_set_uint(value, self->worker_thread_count);
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -34573,6 +34579,11 @@ static void maplibre_native_ffi_runtime_options_set_property(
         self, g_value_get_string(value)
       );
       break;
+    case RUNTIME_OPTIONS_PROP_WORKER_THREAD_COUNT:
+      maplibre_native_ffi_runtime_options_set_worker_thread_count(
+        self, g_value_get_uint(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -34595,6 +34606,10 @@ static void maplibre_native_ffi_runtime_options_class_init(
     );
   runtime_options_properties[RUNTIME_OPTIONS_PROP_USER_AGENT] =
     g_param_spec_string("user-agent", NULL, NULL, "", PROPERTY_FLAGS);
+  runtime_options_properties[RUNTIME_OPTIONS_PROP_WORKER_THREAD_COUNT] =
+    g_param_spec_uint(
+      "worker-thread-count", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS
+    );
   g_object_class_install_properties(
     object_class, RUNTIME_OPTIONS_N_PROPERTIES, runtime_options_properties
   );
@@ -34700,6 +34715,36 @@ void maplibre_native_ffi_runtime_options_set_user_agent(
     );
 }
 
+guint32 maplibre_native_ffi_runtime_options_get_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_RUNTIME_OPTIONS(self), 0);
+  return self->worker_thread_count;
+}
+
+gboolean maplibre_native_ffi_runtime_options_has_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_RUNTIME_OPTIONS(self), FALSE);
+  return (self->fields & MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT) != 0;
+}
+
+void maplibre_native_ffi_runtime_options_set_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RUNTIME_OPTIONS(self));
+  gboolean was_set =
+    (self->fields & MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT) != 0;
+  gboolean changed = self->worker_thread_count != value;
+  self->worker_thread_count = value;
+  self->fields |= MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      runtime_options_properties[RUNTIME_OPTIONS_PROP_WORKER_THREAD_COUNT]
+    );
+}
+
 void maplibre_native_ffi_runtime_options_to_native(
   const MaplibreNativeFfiRuntimeOptions* self, mln_runtime_options* out,
   MaplibreNativeFfiCall* call
@@ -34707,6 +34752,7 @@ void maplibre_native_ffi_runtime_options_to_native(
   (void)call;
   memset(out, 0, sizeof *out);
   out->size = sizeof *out;
+  out->fields = (mln_runtime_option_fields)self->fields;
   out->asset_path = maplibre_native_ffi_text_view(self->asset_path);
   out->cache_path = maplibre_native_ffi_text_view(self->cache_path);
   out->registry =
@@ -34714,6 +34760,7 @@ void maplibre_native_ffi_runtime_options_to_native(
       ? (mln_registry)maplibre_native_ffi_registry_get_id(self->registry)
       : MLN_HANDLE_NULL;
   out->user_agent = maplibre_native_ffi_text_view(self->user_agent);
+  out->worker_thread_count = (uint32_t)(self->worker_thread_count);
 }
 
 struct _MaplibreNativeFfiSourceFeature {
@@ -36967,6 +37014,236 @@ maplibre_native_ffi_texture_readback_result_from_native(
   self->data = maplibre_native_ffi_bytes_new(in->data.data, in->data.size);
   maplibre_native_ffi_texture_image_info_read(&self->info, &in->info);
   return self;
+}
+
+struct _MaplibreNativeFfiVideoSourceOptions {
+  GObject parent_instance;
+  guint64 fields;
+  GPtrArray* coordinates;
+  MaplibreNativeFfiVideoPlayback playback;
+  gdouble position_ms;
+};
+
+enum {
+  VIDEO_SOURCE_OPTIONS_PROP_0,
+  VIDEO_SOURCE_OPTIONS_PROP_PLAYBACK,
+  VIDEO_SOURCE_OPTIONS_PROP_POSITION_MS,
+  VIDEO_SOURCE_OPTIONS_N_PROPERTIES
+};
+
+static GParamSpec*
+  video_source_options_properties[VIDEO_SOURCE_OPTIONS_N_PROPERTIES];
+
+G_DEFINE_FINAL_TYPE(
+  MaplibreNativeFfiVideoSourceOptions, maplibre_native_ffi_video_source_options,
+  G_TYPE_OBJECT
+)
+
+static void maplibre_native_ffi_video_source_options_finalize(GObject* object) {
+  MaplibreNativeFfiVideoSourceOptions* self =
+    MAPLIBRE_NATIVE_FFI_VIDEO_SOURCE_OPTIONS(object);
+  g_clear_pointer(&self->coordinates, g_ptr_array_unref);
+  G_OBJECT_CLASS(maplibre_native_ffi_video_source_options_parent_class)
+    ->finalize(object);
+}
+
+static void maplibre_native_ffi_video_source_options_get_property(
+  GObject* object, guint id, GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVideoSourceOptions* self =
+    MAPLIBRE_NATIVE_FFI_VIDEO_SOURCE_OPTIONS(object);
+  switch (id) {
+    case VIDEO_SOURCE_OPTIONS_PROP_PLAYBACK:
+      g_value_set_enum(value, self->playback);
+      break;
+    case VIDEO_SOURCE_OPTIONS_PROP_POSITION_MS:
+      g_value_set_double(value, self->position_ms);
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_video_source_options_set_property(
+  GObject* object, guint id, const GValue* value, GParamSpec* pspec
+) {
+  MaplibreNativeFfiVideoSourceOptions* self =
+    MAPLIBRE_NATIVE_FFI_VIDEO_SOURCE_OPTIONS(object);
+  switch (id) {
+    case VIDEO_SOURCE_OPTIONS_PROP_PLAYBACK:
+      maplibre_native_ffi_video_source_options_set_playback(
+        self, g_value_get_enum(value)
+      );
+      break;
+    case VIDEO_SOURCE_OPTIONS_PROP_POSITION_MS:
+      maplibre_native_ffi_video_source_options_set_position_ms(
+        self, g_value_get_double(value)
+      );
+      break;
+    default:
+      G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
+  }
+}
+
+static void maplibre_native_ffi_video_source_options_class_init(
+  MaplibreNativeFfiVideoSourceOptionsClass* klass
+) {
+  GObjectClass* object_class = G_OBJECT_CLASS(klass);
+  object_class->finalize = maplibre_native_ffi_video_source_options_finalize;
+  object_class->get_property =
+    maplibre_native_ffi_video_source_options_get_property;
+  object_class->set_property =
+    maplibre_native_ffi_video_source_options_set_property;
+  video_source_options_properties[VIDEO_SOURCE_OPTIONS_PROP_PLAYBACK] =
+    g_param_spec_enum(
+      "playback", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_VIDEO_PLAYBACK, 0,
+      PROPERTY_FLAGS
+    );
+  video_source_options_properties[VIDEO_SOURCE_OPTIONS_PROP_POSITION_MS] =
+    g_param_spec_double(
+      "position-ms", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
+    );
+  g_object_class_install_properties(
+    object_class, VIDEO_SOURCE_OPTIONS_N_PROPERTIES,
+    video_source_options_properties
+  );
+}
+
+static void maplibre_native_ffi_video_source_options_init(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  self->coordinates = g_ptr_array_new_with_free_func(
+    (GDestroyNotify)maplibre_native_ffi_lat_lng_free
+  );
+}
+
+MaplibreNativeFfiVideoSourceOptions*
+maplibre_native_ffi_video_source_options_new(void) {
+  return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_VIDEO_SOURCE_OPTIONS, NULL);
+}
+
+GPtrArray* maplibre_native_ffi_video_source_options_get_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self), NULL);
+  return self->coordinates;
+}
+
+gboolean maplibre_native_ffi_video_source_options_has_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self), FALSE
+  );
+  return (self->fields & MLN_VIDEO_SOURCE_OPTION_COORDINATES) != 0;
+}
+
+void maplibre_native_ffi_video_source_options_set_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self,
+  const MaplibreNativeFfiLatLng* value, gsize value_count
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self));
+  GPtrArray* previous = self->coordinates;
+  self->coordinates = g_ptr_array_new_full(
+    (guint)value_count, (GDestroyNotify)maplibre_native_ffi_lat_lng_free
+  );
+  for (gsize index = 0; index < value_count; index++) {
+    g_ptr_array_add(
+      self->coordinates, maplibre_native_ffi_lat_lng_copy(&value[index])
+    );
+  }
+  if (previous != NULL) g_ptr_array_unref(previous);
+  self->fields |= MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+}
+
+MaplibreNativeFfiVideoPlayback
+maplibre_native_ffi_video_source_options_get_playback(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self),
+    (MaplibreNativeFfiVideoPlayback)0
+  );
+  return self->playback;
+}
+
+gboolean maplibre_native_ffi_video_source_options_has_playback(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self), FALSE
+  );
+  return (self->fields & MLN_VIDEO_SOURCE_OPTION_PLAYBACK) != 0;
+}
+
+void maplibre_native_ffi_video_source_options_set_playback(
+  MaplibreNativeFfiVideoSourceOptions* self,
+  MaplibreNativeFfiVideoPlayback value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_VIDEO_SOURCE_OPTION_PLAYBACK) != 0;
+  gboolean changed = self->playback != value;
+  self->playback = value;
+  self->fields |= MLN_VIDEO_SOURCE_OPTION_PLAYBACK;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      video_source_options_properties[VIDEO_SOURCE_OPTIONS_PROP_PLAYBACK]
+    );
+}
+
+gdouble maplibre_native_ffi_video_source_options_get_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self), 0);
+  return self->position_ms;
+}
+
+gboolean maplibre_native_ffi_video_source_options_has_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self
+) {
+  g_return_val_if_fail(
+    MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self), FALSE
+  );
+  return (self->fields & MLN_VIDEO_SOURCE_OPTION_POSITION_MS) != 0;
+}
+
+void maplibre_native_ffi_video_source_options_set_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self, gdouble value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_VIDEO_SOURCE_OPTIONS(self));
+  gboolean was_set = (self->fields & MLN_VIDEO_SOURCE_OPTION_POSITION_MS) != 0;
+  gboolean changed = self->position_ms != value;
+  self->position_ms = value;
+  self->fields |= MLN_VIDEO_SOURCE_OPTION_POSITION_MS;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      video_source_options_properties[VIDEO_SOURCE_OPTIONS_PROP_POSITION_MS]
+    );
+}
+
+void maplibre_native_ffi_video_source_options_to_native(
+  const MaplibreNativeFfiVideoSourceOptions* self,
+  mln_video_source_options* out, MaplibreNativeFfiCall* call
+) {
+  memset(out, 0, sizeof *out);
+  out->size = sizeof *out;
+  out->fields = (mln_video_source_option_fields)self->fields;
+  if (self->coordinates != NULL && self->coordinates->len > 0) {
+    mln_lat_lng* items = maplibre_native_ffi_call_alloc(
+      call, self->coordinates->len, sizeof *items
+    );
+    for (guint index = 0; index < self->coordinates->len; index++) {
+      maplibre_native_ffi_lat_lng_to_native(
+        self->coordinates->pdata[index], &items[index], call
+      );
+    }
+    out->coordinates = items;
+    out->coordinate_count = self->coordinates->len;
+  }
+  out->playback = (mln_video_playback)(self->playback);
+  out->position_ms = (double)(self->position_ms);
 }
 
 G_DEFINE_BOXED_TYPE(

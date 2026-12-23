@@ -6,9 +6,10 @@
 # package has always had, so the CMake package, pkg-config, the artifact
 # descriptor, and the bindings see no difference.
 #
-# A native preset builds the crate with its default features, every native
-# render backend, and the crate builds the ones that the target has. A web
-# preset picks one backend (mln_ffi_web.cmake).
+# A native preset builds the crate with its default features, which include the
+# render backends that the target has. On macOS they include Metal alone, so its
+# presets add Vulkan and OpenGL. A web preset picks one backend
+# (mln_ffi_web.cmake).
 
 set(MLN_FFI_MLN_RS_DIR "${PROJECT_SOURCE_DIR}/third_party/mln-rs")
 set(MLN_FFI_LIBRARY_NAME maplibre-native-c)
@@ -584,6 +585,10 @@ function(mln_ffi_add_c_api_library target)
                       MLN_FFI_SHARED_SUPPORTED)
   mln_ffi_library_files()
   mln_ffi_cargo_environment(environment rustc_arguments)
+  set(feature_arguments)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    set(feature_arguments --features vulkan,gl)
+  endif()
 
   set(crate_types staticlib)
   if(shared_supported)
@@ -620,6 +625,7 @@ function(mln_ffi_add_c_api_library target)
       "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
       --package
       mln-rs-c
+      ${feature_arguments}
       --lib
       --crate-type
       ${crate_types}
@@ -753,20 +759,14 @@ function(mln_ffi_add_c_api_library target)
       MLN_FFI_NATIVE_LIBRARIES_FILE
       "${native_libraries}")
 
-  mln_ffi_add_mln_rs_components(${target})
+  mln_ffi_add_mln_rs_components(${target} ${feature_arguments})
 endfunction()
 
 # The components that the library carries: mln-rs, the Rust
 # crates that Cargo builds into it, as cargo-about lists them, and the Rust
-# standard library. FEATURES names the crate's features for a build without its
-# default ones, as each web preset builds.
+# standard library. The arguments after `target` are the feature arguments that
+# Cargo builds the crate with.
 function(mln_ffi_add_mln_rs_components target)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "FEATURES")
-  set(feature_arguments)
-  if(arg_FEATURES)
-    list(JOIN arg_FEATURES "," features)
-    set(feature_arguments --no-default-features --features "${features}")
-  endif()
   find_program(CARGO_ABOUT_EXECUTABLE cargo-about REQUIRED)
   find_program(RUSTC_EXECUTABLE rustc REQUIRED)
   mln_ffi_add_component(
@@ -799,7 +799,7 @@ function(mln_ffi_add_mln_rs_components target)
       "${license_config}"
       --target
       "${MLN_FFI_RUST_TARGET}"
-      ${feature_arguments}
+      ${ARGN}
       --locked
       --fail
       --format

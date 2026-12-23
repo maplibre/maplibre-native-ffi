@@ -99,6 +99,7 @@ import type {
   StyleLayerInfo,
   StyleSourceOptions,
   TextureReadbackResult,
+  VideoSourceOptions,
   ViewBearingResult,
   ViewLocationInfo,
   ViewLocationInfoField,
@@ -2855,6 +2856,44 @@ export class MapHandle extends Owner {
   }
 
   /**
+   * Changes what `options` sets of a video source: its corners, whether its
+   * video plays or pauses, and its playback position in milliseconds from its
+   * start. The source keeps what `options` doesn't set.
+   *
+   * A video source's video plays from when the style adds the source, muted and
+   * looping, through the map's video players. Moving the corners keeps the
+   * video playing; read the corners with `MapHandle.getStyleSourceJson()`.
+   *
+   * See `mln_map_update_video_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `options` is null, sets unknown fields, a
+   *   number of corners other than four, an invalid coordinate, an unknown
+   *   playback value, or a `position_ms` that is negative, not finite, or out
+   *   of range.
+   * - `Status.notFound` when the style has no source named `sourceId`.
+   * - `Status.invalidArgument` when the source named `sourceId` isn't a video
+   *   source. The source keeps its corners and playback state.
+   * - `Status.invalidState` while the style isn't loaded, as
+   *   `MapHandle.setStyle()` describes.
+   */
+  updateVideoSource(
+    sourceId: string,
+    options: VideoSourceOptions,
+  ): Promise<CommandCompletion> {
+    return command((completion) =>
+      native.mln_map_update_video_source(
+        this.id,
+        sourceId,
+        options,
+        completion,
+      ),
+    );
+  }
+
+  /**
    * Finds the world-square points of coordinates in `view`'s projection, or in
    * the map's current projection when `view` is null.
    *
@@ -3501,6 +3540,34 @@ export class MapHandleDiscarding {
       undefined,
     );
   }
+
+  /**
+   * Changes what `options` sets of a video source: its corners, whether its
+   * video plays or pauses, and its playback position in milliseconds from its
+   * start. The source keeps what `options` doesn't set.
+   *
+   * A video source's video plays from when the style adds the source, muted and
+   * looping, through the map's video players. Moving the corners keeps the
+   * video playing; read the corners with `MapHandle.getStyleSourceJson()`.
+   *
+   * See `mln_map_update_video_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.invalidArgument` when `options` is null, sets unknown fields, a
+   *   number of corners other than four, an invalid coordinate, an unknown
+   *   playback value, or a `position_ms` that is negative, not finite, or out
+   *   of range.
+   */
+  updateVideoSource(sourceId: string, options: VideoSourceOptions): void {
+    native.mln_map_update_video_source(
+      this.#owner.id,
+      sourceId,
+      options,
+      undefined,
+    );
+  }
 }
 
 /**
@@ -3664,11 +3731,26 @@ export class RegistryBuilderHandle extends Owner {
   }
 
   /**
+   * Enables experimental core style features for every map using this registry.
+   * Off by default. Experimental syntax and behavior can change or disappear.
+   * Plugin registrations are independent of this setting.
+   *
+   * Returns `Status.invalidState` if the builder has already been built or is
+   * loading a plugin.
+   *
+   * See `mln_registry_builder_enable_experimental_style` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   */
+  enableExperimentalStyle(): void {
+    native.mln_registry_builder_enable_experimental_style(this.id);
+  }
+
+  /**
    * Loads a compiled plugin module into `builder`.
    *
    * Locates or instantiates the plugin described by `plugin` and runs its entry
    * point synchronously so the plugin can register layer types, expression
-   * functions, projections, style members, and target routers against
+   * functions, projections, style members, and feature transforms against
    * `builder`.
    *
    * See `mln_registry_builder_load_plugin` in the

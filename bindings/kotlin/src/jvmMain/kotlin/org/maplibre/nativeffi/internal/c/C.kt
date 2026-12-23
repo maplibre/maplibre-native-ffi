@@ -575,6 +575,16 @@ internal actual object C {
       JAVA_LONG,
       JAVA_LONG,
     )
+  private val mln_map_update_video_source =
+    Ffm.downcall(
+      "mln_map_update_video_source",
+      JAVA_INT,
+      JAVA_LONG,
+      mln_buffer_view,
+      JAVA_LONG,
+      JAVA_LONG,
+      JAVA_LONG,
+    )
   private val mln_map_world_points_for_lat_lngs =
     Ffm.downcall(
       "mln_map_world_points_for_lat_lngs",
@@ -594,6 +604,8 @@ internal actual object C {
     Ffm.downcall("mln_registry_builder_build", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_create =
     Ffm.downcall("mln_registry_builder_create", JAVA_INT, JAVA_BOOLEAN, JAVA_LONG, JAVA_LONG)
+  private val mln_registry_builder_enable_experimental_style =
+    Ffm.downcall("mln_registry_builder_enable_experimental_style", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_load_plugin =
     Ffm.downcall("mln_registry_builder_load_plugin", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_registry_builder_register_source_type =
@@ -1618,6 +1630,21 @@ internal actual object C {
       outDiagnostic,
     ) as Int
 
+  actual fun mln_map_update_video_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_map_update_video_source.invokeExact(
+      map,
+      Ffm.value(sourceId, mln_buffer_view),
+      options,
+      completion,
+      outDiagnostic,
+    ) as Int
+
   actual fun mln_map_world_points_for_lat_lngs(
     map: Long,
     view: Long,
@@ -1653,6 +1680,11 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int =
     mln_registry_builder_create.invokeExact(includeBuiltins, outBuilder, outDiagnostic) as Int
+
+  actual fun mln_registry_builder_enable_experimental_style(
+    builder: Long,
+    outDiagnostic: Long,
+  ): Int = mln_registry_builder_enable_experimental_style.invokeExact(builder, outDiagnostic) as Int
 
   actual fun mln_registry_builder_load_plugin(
     builder: Long,

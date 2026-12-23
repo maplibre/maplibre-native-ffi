@@ -1975,6 +1975,22 @@ final class TileOperation extends _Enum {
   };
 }
 
+/// Whether a video source's video plays or pauses.
+///
+/// See `mln_video_playback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class VideoPlayback extends _Enum {
+  const VideoPlayback.fromRawValue(super.rawValue);
+  static const playing = VideoPlayback.fromRawValue(0);
+  static const paused = VideoPlayback.fromRawValue(1);
+  @override
+  String toString() => switch (rawValue) {
+    0 => 'VideoPlayback.playing',
+    1 => 'VideoPlayback.paused',
+    _ => 'VideoPlayback($rawValue)',
+  };
+}
+
 /// The fields that `MapHandle.getLocationInfo()` computes.
 ///
 /// See `mln_view_location_info_field` in the
@@ -8286,7 +8302,7 @@ final class ViewLocationInfo extends _Value {
   /// Whether the view's projection represents geographic coordinates with a
   /// meaningful North direction (true on Mercator, the globe, and spherical
   /// registered projections; false on planar projections such as `identity` or
-  /// `org.maplibre.planar`). Always populated.
+  /// `org.maplibre.mlnrs.plugin.planar`). Always populated.
   final bool isGeographic;
 
   /// Whether the globe hides the location from the camera. False on planar
@@ -10979,6 +10995,54 @@ final class ImageSourceOptions extends _Value {
       _describe('ImageSourceOptions', const ['coordinates', 'url', 'image']);
 }
 
+/// Changes to a video source, for `MapHandle.updateVideoSource()`.
+///
+/// When both `playback` and `position_ms` are set, `VideoPlayback.paused`
+/// pauses before seeking so the sought frame shows paused, and
+/// `VideoPlayback.playing` seeks before playing so playback resumes from
+/// `position_ms`.
+///
+/// See `mln_video_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+final class VideoSourceOptions extends _Value {
+  VideoSourceOptions({
+    List<LatLng>? coordinates,
+    this.playback,
+    this.positionMs,
+  }) : coordinates = coordinates == null
+           ? null
+           : List.unmodifiable(coordinates);
+
+  /// The video's four corners, clockwise from the top left.
+  final List<LatLng>? coordinates;
+
+  /// Plays or pauses the video.
+  final VideoPlayback? playback;
+
+  /// Moves the video to this position in milliseconds from its start.
+  final double? positionMs;
+
+  /// A copy of this value with the given members replaced.
+  VideoSourceOptions copyWith({
+    List<LatLng>? coordinates,
+    VideoPlayback? playback,
+    double? positionMs,
+  }) => VideoSourceOptions(
+    coordinates: coordinates ?? this.coordinates,
+    playback: playback ?? this.playback,
+    positionMs: positionMs ?? this.positionMs,
+  );
+
+  @override
+  List<Object?> get _members => [coordinates, playback, positionMs];
+  @override
+  String toString() => _describe('VideoSourceOptions', const [
+    'coordinates',
+    'playback',
+    'positionMs',
+  ]);
+}
+
 /// Whether the library may use the network, and how it decides.
 ///
 /// See `mln_network_state` in the
@@ -11675,6 +11739,7 @@ final class RuntimeOptions extends _Value {
     this.cachePath = '',
     this.registry,
     this.userAgent = '',
+    this.workerThreadCount,
   });
 
   /// The directory that `asset://` URLs load from. Empty uses the working
@@ -11696,27 +11761,41 @@ final class RuntimeOptions extends _Value {
   /// library's default.
   final String userAgent;
 
+  /// Maximum number of background workers shared by this runtime's maps.
+  /// Workers start on demand. Omit for automatic sizing. An explicit count must
+  /// be positive and can exceed the automatic limit. Native only.
+  final int? workerThreadCount;
+
   /// A copy of this value with the given members replaced.
   RuntimeOptions copyWith({
     String? assetPath,
     String? cachePath,
     RegistryHandle? registry,
     String? userAgent,
+    int? workerThreadCount,
   }) => RuntimeOptions(
     assetPath: assetPath ?? this.assetPath,
     cachePath: cachePath ?? this.cachePath,
     registry: registry ?? this.registry,
     userAgent: userAgent ?? this.userAgent,
+    workerThreadCount: workerThreadCount ?? this.workerThreadCount,
   );
 
   @override
-  List<Object?> get _members => [assetPath, cachePath, registry, userAgent];
+  List<Object?> get _members => [
+    assetPath,
+    cachePath,
+    registry,
+    userAgent,
+    workerThreadCount,
+  ];
   @override
   String toString() => _describe('RuntimeOptions', const [
     'assetPath',
     'cachePath',
     'registry',
     'userAgent',
+    'workerThreadCount',
   ]);
 }
 

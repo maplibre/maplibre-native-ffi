@@ -1989,6 +1989,25 @@ GType maplibre_native_ffi_tile_operation_get_type(void) G_GNUC_CONST;
   (maplibre_native_ffi_tile_operation_get_type())
 
 /**
+ * MaplibreNativeFfiVideoPlayback:
+ * @MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PLAYING:
+ * @MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PAUSED:
+ *
+ * Whether a video source's video plays or pauses.
+ *
+ * See `mln_video_playback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+typedef enum {
+  MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PLAYING = 0,
+  MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PAUSED = 1,
+} MaplibreNativeFfiVideoPlayback;
+
+GType maplibre_native_ffi_video_playback_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VIDEO_PLAYBACK \
+  (maplibre_native_ffi_video_playback_get_type())
+
+/**
  * MaplibreNativeFfiViewLocationInfoField:
  * @MAPLIBRE_NATIVE_FFI_VIEW_LOCATION_INFO_OCCLUDED: Whether the globe hides the
  *   location from the camera.

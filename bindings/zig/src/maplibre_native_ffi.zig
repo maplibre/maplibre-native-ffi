@@ -1967,6 +1967,32 @@ pub const Map = struct {
         return call.submit("mln_map_update_style_image", .handle, self, call.command, null, diagnostic, .{ image_id, image });
     }
 
+    /// Changes what `options` sets of a video source: its corners, whether its
+    /// video plays or pauses, and its playback position in milliseconds from its
+    /// start. The source keeps what `options` doesn't set.
+    ///
+    /// A video source's video plays from when the style adds the source, muted and
+    /// looping, through the map's video players. Moving the corners keeps the video
+    /// playing; read the corners with `Map.getStyleSourceJson()`.
+    ///
+    /// See `mln_map_update_video_source` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    ///
+    /// Errors:
+    ///
+    /// - `error.InvalidArgument` when `options` is null, sets unknown fields, a
+    ///   number of corners other than four, an invalid coordinate, an unknown
+    ///   playback value, or a `position_ms` that is negative, not finite, or out of
+    ///   range.
+    /// - `error.NotFound` when the style has no source named `source_id`.
+    /// - `error.InvalidArgument` when the source named `source_id` isn't a video
+    ///   source. The source keeps its corners and playback state.
+    /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
+    ///   describes.
+    pub fn updateVideoSource(self: Map, allocator: std.mem.Allocator, source_id: []const u8, options: VideoSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+        return call.submit("mln_map_update_video_source", .handle, self, call.command, allocator, diagnostic, .{ source_id, options });
+    }
+
     /// Finds the world-square points of coordinates in `view`'s projection, or in
     /// the map's current projection when `view` is null.
     ///
@@ -2108,11 +2134,25 @@ pub const RegistryBuilder = struct {
         return call.invoke("mln_registry_builder_create", .none, {}, null, diagnostic, .{ include_builtins, call.adopt(RegistryBuilder) });
     }
 
+    /// Enables experimental core style features for every map using this registry.
+    /// Off by default. Experimental syntax and behavior can change or disappear.
+    /// Plugin registrations are independent of this setting.
+    ///
+    /// Returns `error.InvalidState` if the builder has already been built or is
+    /// loading a plugin.
+    ///
+    /// See `mln_registry_builder_enable_experimental_style` in the
+    /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+    pub fn enableExperimentalStyle(self: RegistryBuilder, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        return call.invoke("mln_registry_builder_enable_experimental_style", .handle, self, null, diagnostic, .{});
+    }
+
     /// Loads a compiled plugin module into `builder`.
     ///
     /// Locates or instantiates the plugin described by `plugin` and runs its entry
     /// point synchronously so the plugin can register layer types, expression
-    /// functions, projections, style members, and target routers against `builder`.
+    /// functions, projections, style members, and feature transforms against
+    /// `builder`.
     ///
     /// See `mln_registry_builder_load_plugin` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -11082,13 +11122,19 @@ pub const RuntimeOptions = struct {
     /// browser, when the resource transform doesn't set its own. Empty uses the
     /// library's default.
     user_agent: []const u8 = &.{},
+    /// Maximum number of background workers shared by this runtime's maps.
+    /// Workers start on demand. Omit for automatic sizing. An explicit count
+    /// must be positive and can exceed the automatic limit. Native only.
+    worker_thread_count: ?u32 = null,
     pub fn toNative(self: RuntimeOptions) status.Error!c.mln_runtime_options {
         var raw = std.mem.zeroes(c.mln_runtime_options);
+        raw.fields = 0;
         raw.size = @sizeOf(c.mln_runtime_options);
         raw.asset_path = marshal.view(self.asset_path);
         raw.cache_path = marshal.view(self.cache_path);
         raw.registry = if (self.registry) |handle| handle.raw else 0;
         raw.user_agent = marshal.view(self.user_agent);
+        marshal.present(&raw.fields, c.MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT, &raw.worker_thread_count, self.worker_thread_count);
         return raw;
     }
 };
@@ -11897,6 +11943,65 @@ pub const Vec4 = struct {
     }
 };
 
+/// Whether a video source's video plays or pauses.
+///
+/// See `mln_video_playback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const VideoPlayback = enum(u32) {
+    playing = 0,
+    paused = 1,
+    _,
+    pub const fromNative = marshal.EnumMethods(@This()).fromNative;
+    pub const toNative = marshal.EnumMethods(@This()).toNative;
+};
+
+/// Changes to a video source, for `Map.updateVideoSource()`.
+///
+/// When both `playback` and `position_ms` are set, `VideoPlayback.paused`
+/// pauses before seeking so the sought frame shows paused, and
+/// `VideoPlayback.playing` seeks before playing so playback resumes from
+/// `position_ms`.
+///
+/// See `mln_video_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+pub const VideoSourceOptions = struct {
+    /// The video's four corners, clockwise from the top left.
+    coordinates: ?[]const LatLng = null,
+    /// Plays or pauses the video.
+    playback: ?VideoPlayback = null,
+    /// Moves the video to this position in milliseconds from its start.
+    position_ms: ?f64 = null,
+    pub fn toNative(self: VideoSourceOptions, allocator: std.mem.Allocator) status.Error!c.mln_video_source_options {
+        var raw = std.mem.zeroes(c.mln_video_source_options);
+        raw.fields = 0;
+        raw.size = @sizeOf(c.mln_video_source_options);
+        if (self.coordinates) |item| {
+            raw.fields |= c.MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+            raw.coordinates = blk: {
+                const items = try allocator.alloc(c.mln_lat_lng, item.len);
+                for (item, 0..) |array_item_0, index| items[index] = array_item_0.toNative();
+                break :blk items.ptr;
+            };
+        }
+        raw.coordinate_count = std.math.cast(@TypeOf(raw.coordinate_count), if (self.coordinates) |items| items.len else 0) orelse return error.InvalidArgument;
+        marshal.present(&raw.fields, c.MLN_VIDEO_SOURCE_OPTION_PLAYBACK, &raw.playback, self.playback);
+        marshal.present(&raw.fields, c.MLN_VIDEO_SOURCE_OPTION_POSITION_MS, &raw.position_ms, self.position_ms);
+        return raw;
+    }
+
+    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_video_source_options) status.Error!VideoSourceOptions {
+        return .{
+            .coordinates = if (raw.fields & c.MLN_VIDEO_SOURCE_OPTION_COORDINATES != 0) blk: {
+                const copied = try allocator.alloc(LatLng, raw.coordinate_count);
+                for (try marshal.nativeSlice(c.mln_lat_lng, raw.coordinates, raw.coordinate_count), 0..) |item, index| copied[index] = LatLng.fromNative(item);
+                break :blk copied;
+            } else null,
+            .playback = if (raw.fields & c.MLN_VIDEO_SOURCE_OPTION_PLAYBACK != 0) VideoPlayback.fromNative(raw.playback) else null,
+            .position_ms = if (raw.fields & c.MLN_VIDEO_SOURCE_OPTION_POSITION_MS != 0) raw.position_ms else null,
+        };
+    }
+};
+
 /// A bearing result, as `Map.getBearingForHeading()` reports it.
 ///
 /// See `mln_view_bearing_result` in the
@@ -11924,7 +12029,7 @@ pub const ViewLocationInfo = struct {
     /// Whether the view's projection represents geographic coordinates with a
     /// meaningful North direction (true on Mercator, the globe, and spherical
     /// registered projections; false on planar projections such as `identity`
-    /// or `org.maplibre.planar`). Always populated.
+    /// or `org.maplibre.mlnrs.plugin.planar`). Always populated.
     is_geographic: bool = false,
     /// Whether the globe hides the location from the camera. False on planar
     /// projections.
@@ -13014,6 +13119,11 @@ pub const MapDiscarding = struct {
     pub fn updateStyleImage(self: MapDiscarding, image_id: []const u8, image: PremultipliedRgba8Image, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_update_style_image", .handle, map, null, diagnostic, .{ image_id, image });
+    }
+
+    pub fn updateVideoSource(self: MapDiscarding, allocator: std.mem.Allocator, source_id: []const u8, options: VideoSourceOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+        const map = self.receiver;
+        return call.discard("mln_map_update_video_source", .handle, map, allocator, diagnostic, .{ source_id, options });
     }
 };
 

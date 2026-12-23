@@ -824,6 +824,76 @@ public struct StyleSourceOptions: Equatable, Hashable, Sendable {
   }
 }
 
+/// Whether a video source's video plays or pauses.
+///
+/// See `mln_video_playback` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct VideoPlayback: RawRepresentable, CustomStringConvertible,
+  NativeOpenValue, Equatable, Hashable, Sendable
+{
+  public let rawValue: UInt32
+  public init(rawValue: UInt32) {
+    self.rawValue = rawValue
+  }
+
+  public static let playing: VideoPlayback = .init(rawValue: 0)
+  public static let paused: VideoPlayback = .init(rawValue: 1)
+  public var description: String {
+    switch rawValue {
+    case 0: return "playing"
+    case 1: return "paused"
+    default: return "VideoPlayback(\(rawValue))"
+    }
+  }
+}
+
+/// Changes to a video source, for `MapHandle.updateVideoSource()`.
+///
+/// When both `playback` and `position_ms` are set, `VideoPlayback.paused`
+/// pauses before seeking so the sought frame shows paused, and
+/// `VideoPlayback.playing` seeks before playing so playback resumes from
+/// `position_ms`.
+///
+/// See `mln_video_source_options` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+public struct VideoSourceOptions: Equatable, Hashable, Sendable {
+  /// The video's four corners, clockwise from the top left.
+  public var coordinates: [LatLng]?
+  /// Plays or pauses the video.
+  public var playback: VideoPlayback?
+  /// Moves the video to this position in milliseconds from its start.
+  public var positionMs: Double?
+  public init(
+    coordinates: [LatLng]? = nil,
+    playback: VideoPlayback? = nil,
+    positionMs: Double? = nil
+  ) {
+    self.coordinates = coordinates
+    self.playback = playback
+    self.positionMs = positionMs
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_video_source_options {
+    var raw = mln_video_source_options()
+    raw.fields = 0
+    raw.size = UInt32(MemoryLayout<mln_video_source_options>.size)
+    if let item = coordinates {
+      raw.fields |= MLN_VIDEO_SOURCE_OPTION_COORDINATES.rawValue; raw
+        .coordinates = arena.array(item.map { $0.nativeValue() })
+    }
+    raw.coordinate_count = try NativeInputArena.count(coordinates?.count ?? 0)
+    if let item = playback {
+      raw.fields |= MLN_VIDEO_SOURCE_OPTION_PLAYBACK.rawValue; raw
+        .playback = mln_video_playback(rawValue: item.rawValue)
+    }
+    if let item = positionMs {
+      raw.fields |= MLN_VIDEO_SOURCE_OPTION_POSITION_MS.rawValue; raw
+        .position_ms = item
+    }
+    return raw
+  }
+}
+
 /// A premultiplied 2D `VK_FORMAT_R8G8B8A8_UNORM` Vulkan `VkImage` on `device`
 /// with `VK_IMAGE_USAGE_TRANSFER_SRC_BIT` and row zero at the top.
 ///
