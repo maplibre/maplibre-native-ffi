@@ -1142,6 +1142,21 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_map_update_video_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_update_video_source(
+      map.toULong(),
+      sourceId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      options.toCPointer(),
+      completion.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_map_world_points_for_lat_lngs(
     map: Long,
     view: Long,
@@ -1190,6 +1205,15 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_registry_builder_create(
       includeBuiltins,
       outBuilder.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
+  actual fun mln_registry_builder_enable_experimental_style(
+    builder: Long,
+    outDiagnostic: Long,
+  ): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_registry_builder_enable_experimental_style(
+      builder.toULong(),
       outDiagnostic.toCPointer(),
     )
 

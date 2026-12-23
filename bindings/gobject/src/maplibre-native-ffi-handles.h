@@ -3470,6 +3470,59 @@ maplibre_native_ffi_map_update_style_image_finish(
 );
 
 /**
+ * maplibre_native_ffi_map_update_video_source_async:
+ * @source_id: the UTF-8 text
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Changes what `options` sets of a video source: its corners, whether its video
+ * plays or pauses, and its playback position in milliseconds from its start.
+ * The source keeps what `options` doesn't set.
+ *
+ * A video source's video plays from when the style adds the source, muted and
+ * looping, through the map's video players. Moving the corners keeps the video
+ * playing; read the corners with
+ * `maplibre_native_ffi_map_get_style_source_json_async()`.
+ *
+ * See `mln_map_update_video_source` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ *
+ * It fails with these errors:
+ *
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `options` is null, sets
+ *   unknown fields, a number of corners other than four, an invalid coordinate,
+ *   an unknown playback value, or a `position_ms` that is negative, not finite,
+ *   or out of range.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
+ *   `source_id`.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
+ *   `source_id` isn't a video source. The source keeps its corners and playback
+ *   state.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` while the style isn't loaded, as
+ *   `maplibre_native_ffi_map_set_style_async()` describes.
+ *
+ * Without `callback`, nothing reports whether the call succeeds.
+ */
+void maplibre_native_ffi_map_update_video_source_async(
+  MaplibreNativeFfiMap* self, const char* source_id,
+  MaplibreNativeFfiVideoSourceOptions* options, GAsyncReadyCallback callback,
+  gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_update_video_source_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_update_video_source_async` started.
+ *
+ * Returns: (transfer full): the command's completion, or %NULL with `error` set
+ */
+MaplibreNativeFfiCommandCompletion*
+maplibre_native_ffi_map_update_video_source_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
  * maplibre_native_ffi_map_world_points_for_lat_lngs:
  * @view: (nullable): the value, or %NULL
  * @coordinates: (array length=coordinate_count): the items
@@ -3698,13 +3751,33 @@ MaplibreNativeFfiRegistryBuilder* maplibre_native_ffi_registry_builder_create(
 );
 
 /**
+ * maplibre_native_ffi_registry_builder_enable_experimental_style:
+ *
+ * Enables experimental core style features for every map using this registry.
+ * Off by default. Experimental syntax and behavior can change or disappear.
+ * Plugin registrations are independent of this setting.
+ *
+ * Returns `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_STATE` if the builder has already
+ * been built or is loading a plugin.
+ *
+ * See `mln_registry_builder_enable_experimental_style` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+ *
+ * Returns: %TRUE on success, or %FALSE with `error` set
+ */
+gboolean maplibre_native_ffi_registry_builder_enable_experimental_style(
+  MaplibreNativeFfiRegistryBuilder* self, GError** error
+);
+
+/**
  * maplibre_native_ffi_registry_builder_load_plugin:
  *
  * Loads a compiled plugin module into `builder`.
  *
  * Locates or instantiates the plugin described by `plugin` and runs its entry
  * point synchronously so the plugin can register layer types, expression
- * functions, projections, style members, and target routers against `builder`.
+ * functions, projections, style members, and feature transforms against
+ * `builder`.
  *
  * See `mln_registry_builder_load_plugin` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).

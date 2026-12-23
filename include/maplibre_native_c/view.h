@@ -92,7 +92,7 @@ typedef struct mln_view_location_info {
    * Whether the view's projection represents geographic coordinates with a
    * meaningful North direction (true on Mercator, the globe, and spherical
    * registered projections; false on planar projections such as `identity` or
-   * `org.maplibre.planar`). Always populated.
+   * `org.maplibre.mlnrs.plugin.planar`). Always populated.
    */
   bool is_geographic;
   /**

@@ -130,13 +130,33 @@ public sealed unsafe partial class RegistryBuilderHandle
     }
 
     /// <summary>
+    /// Enables experimental core style features for every map using this
+    /// registry. Off by default. Experimental syntax and behavior can change or
+    /// disappear. Plugin registrations are independent of this setting.
+    /// </summary>
+    /// <remarks>
+    /// <para>Returns <c>Status.InvalidState</c> if the builder has already been
+    /// built or is loading a plugin.</para>
+    /// <para>See <c>mln_registry_builder_enable_experimental_style</c> in the
+    /// <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
+    /// </remarks>
+    public void EnableExperimentalStyle()
+    {
+        using var call = Enter(this);
+        Check(
+            NativeMethods.mln_registry_builder_enable_experimental_style(NativeHandle, Diagnostic)
+        );
+    }
+
+    /// <summary>
     /// Loads a compiled plugin module into <c>builder</c>.
     /// </summary>
     /// <remarks>
     /// <para>Locates or instantiates the plugin described by <c>plugin</c> and
     /// runs its entry point synchronously so the plugin can register layer
-    /// types, expression functions, projections, style members, and target
-    /// routers against <c>builder</c>.</para>
+    /// types, expression functions, projections, style members, and feature
+    /// transforms against <c>builder</c>.</para>
     /// <para>See <c>mln_registry_builder_load_plugin</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html">C API reference</see>.</para>
     /// <para>Errors:</para>

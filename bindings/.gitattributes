@@ -316,6 +316,8 @@
 /dotnet/src/Maplibre.NativeFfi/Style/StyleLayerInfo.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/StyleLayerVisibility.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/StyleSourceOptions.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Style/VideoPlayback.g.cs linguist-generated=true
+/dotnet/src/Maplibre.NativeFfi/Style/VideoSourceOptions.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/VulkanImageFrame.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/WebGlImageFrame.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Style/WebGpuImageFrame.g.cs linguist-generated=true

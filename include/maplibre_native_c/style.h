@@ -93,6 +93,24 @@ typedef enum MLN_BINDING(
 /** A set of mln_image_source_option_field bits. */
 typedef uint32_t mln_image_source_option_fields;
 
+/** Whether a video source's video plays or pauses. */
+typedef enum mln_video_playback : uint32_t {
+  MLN_VIDEO_PLAYBACK_PLAYING = 0,
+  MLN_VIDEO_PLAYBACK_PAUSED = 1,
+} mln_video_playback;
+
+/** The fields that mln_video_source_options sets. */
+typedef enum MLN_BINDING(
+  "kind=bitmask"
+) mln_video_source_option_field : uint32_t {
+  MLN_VIDEO_SOURCE_OPTION_COORDINATES = 1U << 0U,
+  MLN_VIDEO_SOURCE_OPTION_PLAYBACK = 1U << 1U,
+  MLN_VIDEO_SOURCE_OPTION_POSITION_MS = 1U << 2U,
+} mln_video_source_option_field;
+
+/** A set of mln_video_source_option_field bits. */
+typedef uint32_t mln_video_source_option_fields;
+
 /** The fields that mln_style_image_options sets. */
 typedef enum MLN_BINDING(
   "kind=bitmask"
@@ -210,6 +228,31 @@ typedef struct mln_image_source_options {
   mln_premultiplied_rgba8_image image
     MLN_BINDING("mask=fields;bit=MLN_IMAGE_SOURCE_OPTION_IMAGE");
 } mln_image_source_options;
+
+/**
+ * Changes to a video source, for mln_map_update_video_source().
+ *
+ * When both `playback` and `position_ms` are set, `MLN_VIDEO_PLAYBACK_PAUSED`
+ * pauses before seeking so the sought frame shows paused, and
+ * `MLN_VIDEO_PLAYBACK_PLAYING` seeks before playing so playback resumes from
+ * `position_ms`.
+ */
+typedef struct mln_video_source_options {
+  uint32_t size;
+  mln_video_source_option_fields fields;
+  /** The video's four corners, clockwise from the top left. */
+  const mln_lat_lng* coordinates MLN_BINDING(
+    "length=coordinate_count;mask=fields;"
+    "bit=MLN_VIDEO_SOURCE_OPTION_COORDINATES"
+  );
+  size_t coordinate_count;
+  /** Plays or pauses the video. */
+  mln_video_playback playback
+    MLN_BINDING("mask=fields;bit=MLN_VIDEO_SOURCE_OPTION_PLAYBACK");
+  /** Moves the video to this position in milliseconds from its start. */
+  double position_ms
+    MLN_BINDING("mask=fields;bit=MLN_VIDEO_SOURCE_OPTION_POSITION_MS");
+} mln_video_source_options;
 
 /**
  * Options for a style image, as the
@@ -777,6 +820,37 @@ MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_update_image_source(
   mln_map map, mln_buffer_view source_id,
   const mln_image_source_options* options, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Changes what `options` sets of a video source: its corners, whether its
+ * video plays or pauses, and its playback position in milliseconds from its
+ * start. The source keeps what `options` doesn't set.
+ *
+ * A video source's video plays from when the style adds the source, muted and
+ * looping, through the map's video players. Moving the corners keeps the video
+ * playing; read the corners with mln_map_get_style_source_json().
+ *
+ * Returns:
+ * - MLN_STATUS_INVALID_ARGUMENT when `options` is null, sets unknown fields, a
+ *   number of corners other than four, an invalid coordinate, an unknown
+ *   playback value, or a `position_ms` that is negative, not finite, or out of
+ *   range.
+ *
+ * Completes with:
+ * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
+ * - MLN_STATUS_INVALID_ARGUMENT when the source named `source_id` isn't a
+ *   video source. The source keeps its corners and playback state.
+ * - MLN_STATUS_FAILED when `playback` or `position_ms` is set and the video's
+ *   player has already failed. The source keeps its corners.
+ * - MLN_STATUS_INVALID_STATE while the style isn't loaded, as
+ *   mln_map_set_style() describes.
+ */
+MLN_BINDING("execution=command")
+MLN_API mln_status mln_map_update_video_source(
+  mln_map map, mln_buffer_view source_id,
+  const mln_video_source_options* options, const mln_completion* completion,
   mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 

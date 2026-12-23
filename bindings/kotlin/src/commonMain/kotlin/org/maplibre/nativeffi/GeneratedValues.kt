@@ -4464,6 +4464,46 @@ public class TileOperation(@get:JvmName("getRawValue") public val rawValue: UInt
 }
 
 /**
+ * Whether a video source's video plays or pauses.
+ *
+ * Later versions may add values; an unknown one keeps its `rawValue`.
+ *
+ * See `mln_video_playback` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public class VideoPlayback(@get:JvmName("getRawValue") public val rawValue: UInt) {
+  override fun toString(): String =
+    when (rawValue) {
+      0u -> "PLAYING"
+      1u -> "PAUSED"
+      else -> "VideoPlayback($rawValue)"
+    }
+
+  override fun equals(other: Any?): Boolean = other is VideoPlayback && other.rawValue == rawValue
+
+  override fun hashCode(): Int = rawValue.hashCode()
+
+  public companion object {
+    @JvmField public val PLAYING: VideoPlayback = VideoPlayback(PLAYING_VALUE)
+    /** The `rawValue` of [PLAYING]. */
+    public const val PLAYING_VALUE: UInt = 0u
+    @JvmField public val PAUSED: VideoPlayback = VideoPlayback(PAUSED_VALUE)
+    /** The `rawValue` of [PAUSED]. */
+    public const val PAUSED_VALUE: UInt = 1u
+
+    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
+    @JvmStatic
+    @JvmName("of")
+    public fun of(rawValue: UInt): VideoPlayback =
+      when (rawValue) {
+        PLAYING_VALUE -> PLAYING
+        PAUSED_VALUE -> PAUSED
+        else -> VideoPlayback(rawValue)
+      }
+  }
+}
+
+/**
  * The fields that `MapHandle.getLocationInfo()` computes.
  *
  * Later versions may add flags; unknown bits keep their place in `rawValue`.
@@ -6939,7 +6979,17 @@ public data class RuntimeOptions(
    * transform doesn't set its own. Empty uses the library's default.
    */
   public val userAgent: String = "",
+  /**
+   * Maximum number of background workers shared by this runtime's maps. Workers start on demand.
+   * Omit for automatic sizing. An explicit count must be positive and can exceed the automatic
+   * limit. Native only.
+   */
+  @get:JvmSynthetic public val workerThreadCount: UInt? = null,
 ) {
+  @PublishedApi
+  @JvmName("getWorkerThreadCount")
+  internal fun workerThreadCountForJava(): Int? = workerThreadCount?.toInt()
+
   @PublishedApi
   internal fun withAssetPath(assetPath: String): RuntimeOptions = copy(assetPath = assetPath)
 
@@ -6951,6 +7001,10 @@ public data class RuntimeOptions(
 
   @PublishedApi
   internal fun withUserAgent(userAgent: String): RuntimeOptions = copy(userAgent = userAgent)
+
+  @PublishedApi
+  internal fun withWorkerThreadCount(workerThreadCount: Int): RuntimeOptions =
+    copy(workerThreadCount = workerThreadCount.toUInt())
 
   public companion object {
     /**
@@ -8653,7 +8707,7 @@ public data class ViewLocationInfo(
   /**
    * Whether the view's projection represents geographic coordinates with a meaningful North
    * direction (true on Mercator, the globe, and spherical registered projections; false on planar
-   * projections such as `identity` or `org.maplibre.planar`). Always populated.
+   * projections such as `identity` or `org.maplibre.mlnrs.plugin.planar`). Always populated.
    */
   public val isGeographic: Boolean,
   /** Whether the globe hides the location from the camera. False on planar projections. */
@@ -10852,6 +10906,44 @@ public data class ImageSourceOptions(
      * `withX` methods.
      */
     @JvmStatic @PublishedApi internal fun of(): ImageSourceOptions = ImageSourceOptions()
+  }
+}
+
+/**
+ * Changes to a video source, for `MapHandle.updateVideoSource()`.
+ *
+ * When both `playback` and `position_ms` are set, `VideoPlayback.PAUSED` pauses before seeking so
+ * the sought frame shows paused, and `VideoPlayback.PLAYING` seeks before playing so playback
+ * resumes from `position_ms`.
+ *
+ * See `mln_video_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+public data class VideoSourceOptions(
+  /** The video's four corners, clockwise from the top left. */
+  public val coordinates: List<LatLng>? = null,
+  /** Plays or pauses the video. */
+  public val playback: VideoPlayback? = null,
+  /** Moves the video to this position in milliseconds from its start. */
+  public val positionMs: Double? = null,
+) {
+  @PublishedApi
+  internal fun withCoordinates(coordinates: List<LatLng>): VideoSourceOptions =
+    copy(coordinates = coordinates)
+
+  @PublishedApi
+  internal fun withPlayback(playback: VideoPlayback): VideoSourceOptions = copy(playback = playback)
+
+  @PublishedApi
+  internal fun withPositionMs(positionMs: Double): VideoSourceOptions =
+    copy(positionMs = positionMs)
+
+  public companion object {
+    /**
+     * Creates a value from the members without defaults, for Java, which sets the others with the
+     * `withX` methods.
+     */
+    @JvmStatic @PublishedApi internal fun of(): VideoSourceOptions = VideoSourceOptions()
   }
 }
 

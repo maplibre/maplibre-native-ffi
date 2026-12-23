@@ -45,11 +45,29 @@ public extension RegistryBuilderHandle {
       ) } result: { try RegistryBuilderHandle(adopting: value0) }
   }
 
+  /// Enables experimental core style features for every map using this
+  /// registry. Off by default. Experimental syntax and behavior can change or
+  /// disappear. Plugin registrations are independent of this setting.
+  ///
+  /// Returns `Status.invalidState` if the builder has already been built or is
+  /// loading a plugin.
+  ///
+  /// See `mln_registry_builder_enable_experimental_style` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  func enableExperimentalStyle() throws {
+    try nativeInvoke { raw, _, diagnostic in
+      mln_registry_builder_enable_experimental_style(
+        raw,
+        diagnostic
+      )
+    }
+  }
+
   /// Loads a compiled plugin module into `builder`.
   ///
   /// Locates or instantiates the plugin described by `plugin` and runs its
   /// entry point synchronously so the plugin can register layer types,
-  /// expression functions, projections, style members, and target routers
+  /// expression functions, projections, style members, and feature transforms
   /// against `builder`.
   ///
   /// See `mln_registry_builder_load_plugin` in the

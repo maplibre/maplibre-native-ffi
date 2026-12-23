@@ -678,6 +678,8 @@ pub const MLN_RUNTIME_EVENT_MAP_SPRITE_LOADED: mln_runtime_event_type = 23;
 pub const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR: mln_runtime_event_type = 24;
 pub const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH: mln_runtime_event_type = 25;
 pub const MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED: mln_runtime_event_type = 26;
+pub type mln_runtime_option_field = u32;
+pub const MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT: mln_runtime_option_field = 1;
 pub type mln_source_feature_query_option_field = u32;
 pub const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS: mln_source_feature_query_option_field =
     1;
@@ -759,6 +761,13 @@ pub const MLN_TILE_OPERATION_START_PARSE: mln_tile_operation = 4;
 pub const MLN_TILE_OPERATION_END_PARSE: mln_tile_operation = 5;
 pub const MLN_TILE_OPERATION_ERROR: mln_tile_operation = 6;
 pub const MLN_TILE_OPERATION_CANCELLED: mln_tile_operation = 7;
+pub type mln_video_playback = u32;
+pub const MLN_VIDEO_PLAYBACK_PLAYING: mln_video_playback = 0;
+pub const MLN_VIDEO_PLAYBACK_PAUSED: mln_video_playback = 1;
+pub type mln_video_source_option_field = u32;
+pub const MLN_VIDEO_SOURCE_OPTION_COORDINATES: mln_video_source_option_field = 1;
+pub const MLN_VIDEO_SOURCE_OPTION_PLAYBACK: mln_video_source_option_field = 2;
+pub const MLN_VIDEO_SOURCE_OPTION_POSITION_MS: mln_video_source_option_field = 4;
 pub type mln_view_location_info_field = u32;
 pub const MLN_VIEW_LOCATION_INFO_OCCLUDED: mln_view_location_info_field = 1;
 pub const MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION: mln_view_location_info_field = 2;
@@ -2735,10 +2744,12 @@ pub struct mln_runtime_event_tile_action {
 #[derive(Debug, Clone, Copy)]
 pub struct mln_runtime_options {
     pub size: u32,
+    pub fields: mln_runtime_option_fields,
     pub asset_path: mln_buffer_view,
     pub cache_path: mln_buffer_view,
     pub registry: mln_registry,
     pub user_agent: mln_buffer_view,
+    pub worker_thread_count: u32,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -2936,6 +2947,16 @@ pub struct mln_vec4 {
     pub y: f64,
     pub z: f64,
     pub w: f64,
+}
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct mln_video_source_options {
+    pub size: u32,
+    pub fields: mln_video_source_option_fields,
+    pub coordinates: *const mln_lat_lng,
+    pub coordinate_count: usize,
+    pub playback: mln_video_playback,
+    pub position_ms: f64,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -3264,6 +3285,7 @@ pub type mln_runtime_event_callback = Option<
     unsafe extern "C" fn(user_data: *mut std::ffi::c_void, events: *const mln_event_batch_view),
 >;
 pub type mln_runtime_event_flags = u64;
+pub type mln_runtime_option_fields = u32;
 pub type mln_source_feature_query_option_fields = u32;
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -3277,6 +3299,7 @@ pub type mln_style_source_option_fields = u32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct mln_tile_request(pub u64);
 pub type mln_user_data_release = Option<unsafe extern "C" fn(user_data: *mut std::ffi::c_void)>;
+pub type mln_video_source_option_fields = u32;
 pub type mln_view_location_info_fields = u32;
 pub type mln_vulkan_non_dispatchable_handle = u64;
 pub type mln_wake_callback = Option<unsafe extern "C" fn(user_data: *mut std::ffi::c_void)>;
@@ -3894,6 +3917,13 @@ unsafe extern "C" {
         completion: *const mln_completion,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
+    pub fn mln_map_update_video_source(
+        map: mln_map,
+        source_id: mln_buffer_view,
+        options: *const mln_video_source_options,
+        completion: *const mln_completion,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
     pub fn mln_map_world_points_for_lat_lngs(
         map: mln_map,
         view: *const mln_map_view,
@@ -3918,6 +3948,10 @@ unsafe extern "C" {
     pub fn mln_registry_builder_create(
         include_builtins: bool,
         out_builder: *mut mln_registry_builder,
+        out_diagnostic: *mut mln_diagnostic,
+    ) -> mln_status;
+    pub fn mln_registry_builder_enable_experimental_style(
+        builder: mln_registry_builder,
         out_diagnostic: *mut mln_diagnostic,
     ) -> mln_status;
     pub fn mln_registry_builder_load_plugin(

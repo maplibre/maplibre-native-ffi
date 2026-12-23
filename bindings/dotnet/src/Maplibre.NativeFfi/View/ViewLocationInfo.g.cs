@@ -16,7 +16,8 @@ public sealed record ViewLocationInfo
     /// Whether the view's projection represents geographic coordinates with a
     /// meaningful North direction (true on Mercator, the globe, and spherical
     /// registered projections; false on planar projections such as
-    /// <c>identity</c> or <c>org.maplibre.planar</c>). Always populated.
+    /// <c>identity</c> or <c>org.maplibre.mlnrs.plugin.planar</c>). Always
+    /// populated.
     /// </summary>
     public bool IsGeographic { get; init; }
 

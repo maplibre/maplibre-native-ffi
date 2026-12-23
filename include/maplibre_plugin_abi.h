@@ -185,7 +185,7 @@ struct mln_plugin_host {
 
 /**
  * Host-to-guest RPC callback invoked by the host for registered layers,
- * expression functions, projections, style members, target routers, and
+ * expression functions, projections, style members, and
  * after-GPU cleanup notifications.
  *
  * Return `MLN_STATUS_UNSUPPORTED` for optional guest opcodes that a plugin does
@@ -243,7 +243,6 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_REGISTER_EXPRESSION = 0x0002u,
   MLN_PLUGIN_HOST_OP_REGISTER_PROJECTION = 0x0003u,
   MLN_PLUGIN_HOST_OP_REGISTER_MEMBER = 0x0004u,
-  MLN_PLUGIN_HOST_OP_REGISTER_ROUTER = 0x0005u,
   MLN_PLUGIN_HOST_OP_REGISTER_FEATURE_TRANSFORM = 0x0006u,
   MLN_PLUGIN_HOST_OP_CLOCK_NOW_NS = 0x0010u,
 
@@ -401,7 +400,7 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_FRAME_QUERY_CX_PUSH_FEATURE_JSON = 0x0A13u,
   MLN_PLUGIN_HOST_OP_FRAME_QUERY_CX_PUSH_POINT_FEATURE = 0x0A14u,
 
-  /* 0x0B00: Style extensions (ExprCompileCx, StyleView, Routes &
+  /* 0x0B00: Style extensions (ExprCompileCx, StyleView &
      FeatureTransform) */
   MLN_PLUGIN_HOST_OP_EXPR_COMPILE = 0x0B01u,
   MLN_PLUGIN_HOST_OP_COMPILED_EXPR_RELEASE = 0x0B02u,
@@ -409,8 +408,6 @@ typedef enum mln_plugin_host_op : uint32_t {
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_ROOT_MEMBER = 0x0B11u,
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_LAYER_MEMBER = 0x0B12u,
   MLN_PLUGIN_HOST_OP_STYLE_VIEW_LAYER_INFOS = 0x0B13u,
-  MLN_PLUGIN_HOST_OP_ROUTES_TARGET = 0x0B20u,
-  MLN_PLUGIN_HOST_OP_ROUTES_ROUTE = 0x0B21u,
   MLN_PLUGIN_HOST_OP_TRANSFORM_PLAN_ATTACH = 0x0B30u,
   MLN_PLUGIN_HOST_OP_TRANSFORM_CX_INFO = 0x0B40u,
   MLN_PLUGIN_HOST_OP_TRANSFORM_CX_LOAD_FEATURE = 0x0B41u,
@@ -455,10 +452,9 @@ typedef enum mln_plugin_guest_op : uint32_t {
   MLN_PLUGIN_GUEST_OP_PROJECTION_FORWARD = 0x0301u,
   MLN_PLUGIN_GUEST_OP_PROJECTION_INVERSE = 0x0302u,
 
-  /* 0x0400: StyleMember, TargetRouter & FeatureTransform */
+  /* 0x0400: StyleMember & FeatureTransform */
   MLN_PLUGIN_GUEST_OP_MEMBER_PARSE = 0x0401u,
   MLN_PLUGIN_GUEST_OP_MEMBER_DESTROY_VALUE = 0x0402u,
-  MLN_PLUGIN_GUEST_OP_ROUTER_ROUTE = 0x0403u,
   MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_PLAN = 0x0404u,
   MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_RUN = 0x0405u,
 } mln_plugin_guest_op;
@@ -845,12 +841,6 @@ typedef struct mln_plugin_layer_hit_frame_req {
 typedef struct mln_plugin_member_parse_req {
   uint64_t compile_cx;
 } mln_plugin_member_parse_req;
-
-/** Request POD for `MLN_PLUGIN_GUEST_OP_ROUTER_ROUTE` (16 bytes). */
-typedef struct mln_plugin_router_route_req {
-  uint64_t style_view;
-  uint64_t routes;
-} mln_plugin_router_route_req;
 
 /** Request POD for `MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_PLAN` (16 bytes). */
 typedef struct mln_plugin_feature_transform_plan_req {

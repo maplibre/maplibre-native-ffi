@@ -3899,11 +3899,17 @@ internal static unsafe class GeneratedValues
         Required(value.CachePath, "RuntimeOptions.CachePath must not be null.");
         Required(value.UserAgent, "RuntimeOptions.UserAgent must not be null.");
         var native = new mln_runtime_options();
+        native.fields = 0;
         native.size = (uint)sizeof(mln_runtime_options);
         native.asset_path = scope.Utf8(value.AssetPath);
         native.cache_path = scope.Utf8(value.CachePath);
         native.registry = scope.UseOptional(value.Registry);
         native.user_agent = scope.Utf8(value.UserAgent);
+        native.fields |= Put(
+            value.WorkerThreadCount,
+            ref native.worker_thread_count,
+            MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT
+        );
         return native;
     }
 
@@ -4258,6 +4264,37 @@ internal static unsafe class GeneratedValues
     }
 
     internal static Vec4 CopyVec4(mln_vec4 value) => new(value.x, value.y, value.z, value.w);
+
+    internal static mln_video_source_options NativeVideoSourceOptions(
+        VideoSourceOptions value,
+        NativeCallScope scope
+    )
+    {
+        var native = new mln_video_source_options();
+        native.fields = 0;
+        native.size = (uint)sizeof(mln_video_source_options);
+        if (value.CoordinatesStorage?.Items is { } fieldCoordinates)
+        {
+            native.fields |= MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+            native.coordinates = scope.Array<mln_lat_lng, LatLng>(
+                fieldCoordinates,
+                static (item, scope) => NativeLatLng(item)
+            );
+            native.coordinate_count = checked((nuint)fieldCoordinates.Length);
+        }
+        native.fields |= Put(
+            value.Playback,
+            ref native.playback,
+            MLN_VIDEO_SOURCE_OPTION_PLAYBACK,
+            static present => (mln_video_playback)present
+        );
+        native.fields |= Put(
+            value.PositionMs,
+            ref native.position_ms,
+            MLN_VIDEO_SOURCE_OPTION_POSITION_MS
+        );
+        return native;
+    }
 
     internal static ViewBearingResult CopyViewBearingResult(mln_view_bearing_result value) =>
         new(value.has_bearing != 0, value.bearing);

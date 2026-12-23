@@ -83,11 +83,26 @@ private constructor(
     }
 
   /**
+   * Enables experimental core style features for every map using this registry. Off by default.
+   * Experimental syntax and behavior can change or disappear. Plugin registrations are independent
+   * of this setting.
+   *
+   * Returns `Status.INVALID_STATE` if the builder has already been built or is loading a plugin.
+   *
+   * See `mln_registry_builder_enable_experimental_style` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+   */
+  public fun enableExperimentalStyle(): Unit =
+    nativeCall(this, binding) {
+      check(C.mln_registry_builder_enable_experimental_style(handle, diagnostic))
+    }
+
+  /**
    * Loads a compiled plugin module into `builder`.
    *
    * Locates or instantiates the plugin described by `plugin` and runs its entry point synchronously
    * so the plugin can register layer types, expression functions, projections, style members, and
-   * target routers against `builder`.
+   * feature transforms against `builder`.
    *
    * See `mln_registry_builder_load_plugin` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
