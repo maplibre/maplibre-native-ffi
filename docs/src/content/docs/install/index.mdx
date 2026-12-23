@@ -45,6 +45,13 @@ race.
 In a browser, a package carries one backend, so that a page downloads only the
 one it draws with: WebGPU, the default, or WebGL 2.
 
+## Windows N
+
+On Windows, the library loads Media Foundation, which plays video sources. The N
+editions of Windows leave it out, so the library fails to load there until the
+user installs the
+[Media Feature Pack](https://support.microsoft.com/en-us/windows/media-feature-pack-for-windows-n-8622b390-4ce6-43c9-9b42-549e5328e407).
+
 ## Web
 
 In a browser, the library is a WebAssembly module for one backend, WebGPU or
