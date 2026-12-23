@@ -11218,6 +11218,17 @@ bool mln_ts_write_runtime_options(
     if (!mln_ts_read_text_view(call, member, &out->user_agent, child))
       return false;
   }
+  if (!mln_ts_member(call, value, "workerThreadCount", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "workerThreadCount");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->worker_thread_count = (uint32_t)number;
+    }
+    out->fields |= MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT;
+  }
   return true;
 }
 
@@ -11808,6 +11819,52 @@ bool mln_ts_write_vec3(
     double number = 0;
     if (!mln_ts_read_double(call, member, &number, child)) return false;
     out->z = (double)number;
+  }
+  return true;
+}
+
+bool mln_ts_write_video_source_options(
+  mln_ts_call* call, napi_value value, mln_video_source_options* out,
+  const char* path
+) {
+  napi_value member;
+  char child[256];
+  (void)child;
+  if (!mln_ts_member(call, value, "coordinates", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "coordinates");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      mln_lat_lng* items = NULL;
+      size_t count = 0;
+      if (!mln_ts_write_list_lat_lng(
+            call, member, UINT32_MAX, &items, &count, child
+          ))
+        return false;
+      out->coordinates = items;
+      out->coordinate_count = (size_t)count;
+    }
+    out->fields |= MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+  }
+  if (!mln_ts_member(call, value, "playback", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "playback");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->playback = (mln_video_playback)number;
+    }
+    out->fields |= MLN_VIDEO_SOURCE_OPTION_PLAYBACK;
+  }
+  if (!mln_ts_member(call, value, "positionMs", &member)) return false;
+  mln_ts_path(child, sizeof child, path, "positionMs");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      double number = 0;
+      if (!mln_ts_read_double(call, member, &number, child)) return false;
+      out->position_ms = (double)number;
+    }
+    out->fields |= MLN_VIDEO_SOURCE_OPTION_POSITION_MS;
   }
   return true;
 }

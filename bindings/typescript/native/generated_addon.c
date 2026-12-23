@@ -3624,6 +3624,48 @@ done:
   return mln_ts_end(call);
 }
 
+static napi_value mln_ts_export_mln_map_update_video_source(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_map arg_map = 0;
+  mln_buffer_view arg_source_id = {0};
+  mln_video_source_options arg_options;
+  mln_completion arg_completion;
+  const mln_completion* present_completion = NULL;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 4)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
+    arg_map = (mln_map)number;
+  }
+  if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
+    goto done;
+  memset(&arg_options, 0, sizeof arg_options);
+  arg_options.size = sizeof arg_options;
+  if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
+  if (!mln_ts_write_video_source_options(
+        call, call->argv[2], &arg_options, "options"
+      ))
+    goto done;
+  if (!mln_ts_read_completion(
+        call, call->argv[3], true, NULL, &arg_completion, &present_completion
+      ))
+    goto done;
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status = mln_map_update_video_source(
+    arg_map, arg_source_id, &arg_options, present_completion, &diagnostic
+  );
+  if (status == MLN_STATUS_OK) mln_ts_accept(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
 static napi_value mln_ts_export_mln_map_world_points_for_lat_lngs(
   napi_env env, napi_callback_info info
 ) {
@@ -3796,6 +3838,29 @@ static napi_value mln_ts_export_mln_registry_builder_dispose(
   diagnostic.message[0] = '\0';
   status = mln_handle_dispose(arg_handle, &diagnostic);
   if (status == MLN_STATUS_OK) mln_ts_consume(call);
+  if (!mln_ts_check(call, status, &diagnostic)) goto done;
+done:
+  return mln_ts_end(call);
+}
+
+static napi_value mln_ts_export_mln_registry_builder_enable_experimental_style(
+  napi_env env, napi_callback_info info
+) {
+  mln_ts_call call_state;
+  mln_ts_call* call = &call_state;
+  mln_registry_builder arg_builder = 0;
+  mln_diagnostic diagnostic;
+  mln_status status;
+  if (!mln_ts_begin(call, env, info, 1)) return NULL;
+  {
+    uint64_t number = 0;
+    if (!mln_ts_read_u64(call, call->argv[0], &number, "builder")) goto done;
+    arg_builder = (mln_registry_builder)number;
+  }
+  diagnostic.size = sizeof diagnostic;
+  diagnostic.message[0] = '\0';
+  status =
+    mln_registry_builder_enable_experimental_style(arg_builder, &diagnostic);
   if (!mln_ts_check(call, status, &diagnostic)) goto done;
 done:
   return mln_ts_end(call);
@@ -5253,6 +5318,7 @@ static const mln_ts_export exports[] = {
    mln_ts_export_mln_map_update_dynamic_images},
   {"mln_map_update_image_source", mln_ts_export_mln_map_update_image_source},
   {"mln_map_update_style_image", mln_ts_export_mln_map_update_style_image},
+  {"mln_map_update_video_source", mln_ts_export_mln_map_update_video_source},
   {"mln_map_world_points_for_lat_lngs",
    mln_ts_export_mln_map_world_points_for_lat_lngs},
   {"mln_network_get_state", mln_ts_export_mln_network_get_state},
@@ -5260,6 +5326,8 @@ static const mln_ts_export exports[] = {
   {"mln_registry_builder_build", mln_ts_export_mln_registry_builder_build},
   {"mln_registry_builder_create", mln_ts_export_mln_registry_builder_create},
   {"mln_registry_builder_dispose", mln_ts_export_mln_registry_builder_dispose},
+  {"mln_registry_builder_enable_experimental_style",
+   mln_ts_export_mln_registry_builder_enable_experimental_style},
   {"mln_registry_builder_load_plugin",
    mln_ts_export_mln_registry_builder_load_plugin},
   {"mln_registry_builder_register_source_type",

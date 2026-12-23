@@ -2439,11 +2439,15 @@ final class mln_runtime_event_tile_action extends Struct {
 final class mln_runtime_options extends Struct {
   @Uint32()
   external int size;
+  @Uint32()
+  external int fields;
   external mln_buffer_view asset_path;
   external mln_buffer_view cache_path;
   @Uint64()
   external int registry;
   external mln_buffer_view user_agent;
+  @Uint32()
+  external int worker_thread_count;
 }
 
 final class mln_screen_box extends Struct {
@@ -2697,6 +2701,20 @@ final class mln_vec4 extends Struct {
   external double z;
   @Double()
   external double w;
+}
+
+final class mln_video_source_options extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int fields;
+  external Pointer<mln_lat_lng> coordinates;
+  @Size()
+  external int coordinate_count;
+  @Uint32()
+  external int playback;
+  @Double()
+  external double position_ms;
 }
 
 final class mln_view_bearing_result extends Struct {
@@ -3706,6 +3724,9 @@ const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR = 24;
 const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH = 25;
 const MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26;
 
+// mln_runtime_option_field
+const MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT = 1;
+
 // mln_source_feature_query_option_field
 const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1;
 
@@ -3799,6 +3820,15 @@ const MLN_TILE_OPERATION_START_PARSE = 4;
 const MLN_TILE_OPERATION_END_PARSE = 5;
 const MLN_TILE_OPERATION_ERROR = 6;
 const MLN_TILE_OPERATION_CANCELLED = 7;
+
+// mln_video_playback
+const MLN_VIDEO_PLAYBACK_PLAYING = 0;
+const MLN_VIDEO_PLAYBACK_PAUSED = 1;
+
+// mln_video_source_option_field
+const MLN_VIDEO_SOURCE_OPTION_COORDINATES = 1;
+const MLN_VIDEO_SOURCE_OPTION_PLAYBACK = 2;
+const MLN_VIDEO_SOURCE_OPTION_POSITION_MS = 4;
 
 // mln_view_location_info_field
 const MLN_VIEW_LOCATION_INFO_OCCLUDED = 1;
@@ -5195,6 +5225,23 @@ external int mln_map_update_style_image(
 @Native<
   Int32 Function(
     mln_map,
+    mln_buffer_view,
+    Pointer<mln_video_source_options>,
+    Pointer<mln_completion>,
+    Pointer<mln_diagnostic>,
+  )
+>()
+external int mln_map_update_video_source(
+  int map,
+  mln_buffer_view source_id,
+  Pointer<mln_video_source_options> options,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
+  Int32 Function(
+    mln_map,
     Pointer<mln_map_view>,
     Pointer<mln_lat_lng>,
     Size,
@@ -5242,6 +5289,12 @@ external int mln_registry_builder_build(
 external int mln_registry_builder_create(
   bool include_builtins,
   Pointer<mln_registry_builder> out_builder,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<Int32 Function(mln_registry_builder, Pointer<mln_diagnostic>)>()
+external int mln_registry_builder_enable_experimental_style(
+  int builder,
   Pointer<mln_diagnostic> out_diagnostic,
 );
 

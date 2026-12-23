@@ -786,6 +786,15 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_update_video_source(
+        MlnMap map,
+        mln_buffer_view source_id,
+        mln_video_source_options* options,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_world_points_for_lat_lngs(
         MlnMap map,
         mln_map_view* view,
@@ -818,6 +827,12 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_registry_builder_create(
         byte include_builtins,
         MlnRegistryBuilder* out_builder,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_registry_builder_enable_experimental_style(
+        MlnRegistryBuilder builder,
         mln_diagnostic* out_diagnostic
     );
 

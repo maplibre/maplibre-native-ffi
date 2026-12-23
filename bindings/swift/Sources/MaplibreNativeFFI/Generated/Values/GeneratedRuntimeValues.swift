@@ -1810,25 +1810,36 @@ public struct RuntimeOptions: Equatable, Hashable, Sendable {
   /// browser, when the resource transform doesn't set its own. Empty uses the
   /// library's default.
   public var userAgent: String
+  /// Maximum number of background workers shared by this runtime's maps.
+  /// Workers start on demand. Omit for automatic sizing. An explicit count must
+  /// be positive and can exceed the automatic limit. Native only.
+  public var workerThreadCount: UInt32?
   public init(
     assetPath: String = "",
     cachePath: String = "",
     registry: RegistryHandle? = nil,
-    userAgent: String = ""
+    userAgent: String = "",
+    workerThreadCount: UInt32? = nil
   ) {
     self.assetPath = assetPath
     self.cachePath = cachePath
     self.registry = registry
     self.userAgent = userAgent
+    self.workerThreadCount = workerThreadCount
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_runtime_options {
     var raw = mln_runtime_options()
+    raw.fields = 0
     raw.size = UInt32(MemoryLayout<mln_runtime_options>.size)
     raw.asset_path = arena.view(assetPath)
     raw.cache_path = arena.view(cachePath)
     raw.registry = registry.map { arena.use($0.handle) } ?? 0
     raw.user_agent = arena.view(userAgent)
+    if let item = workerThreadCount {
+      raw.fields |= MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT.rawValue; raw
+        .worker_thread_count = item
+    }
     return raw
   }
 }

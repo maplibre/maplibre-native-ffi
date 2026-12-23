@@ -1,5 +1,7 @@
 [build-system]
-requires = ["maturin>=1.15.0,<2"]
+# maturin 1.17.0 takes the build machine as the target of cibuildwheel's Android
+# build, and refuses its Android Python.
+requires = ["maturin>=1.15.0,<1.17"]
 build-backend = "maturin"
 
 # CI builds the extension once; packaging stamps the wheel version and API pin.

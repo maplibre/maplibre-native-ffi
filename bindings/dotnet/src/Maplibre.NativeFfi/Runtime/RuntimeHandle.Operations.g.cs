@@ -109,7 +109,7 @@ public sealed unsafe partial class RuntimeHandle
         using var scope = new NativeCallScope(null);
         var nativeOptions = options is null
             ? default(mln_runtime_options)
-            : NativeRuntimeOptions(options.Value, scope);
+            : NativeRuntimeOptions(options, scope);
         MlnRuntime outRuntime = default;
         Check(
             NativeMethods.mln_runtime_create(

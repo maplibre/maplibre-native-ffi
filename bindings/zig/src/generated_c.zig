@@ -788,6 +788,9 @@ pub const MLN_RUNTIME_EVENT_MAP_SPRITE_ERROR: mln_runtime_event_type = 24;
 pub const MLN_RUNTIME_EVENT_MAP_CAMERA_NOTCH: mln_runtime_event_type = 25;
 pub const MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED: mln_runtime_event_type = 26;
 
+pub const mln_runtime_option_field = u32;
+pub const MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT: mln_runtime_option_field = 1;
+
 pub const mln_source_feature_query_option_field = u32;
 pub const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS: mln_source_feature_query_option_field = 1;
 
@@ -882,6 +885,15 @@ pub const MLN_TILE_OPERATION_END_PARSE: mln_tile_operation = 5;
 pub const MLN_TILE_OPERATION_ERROR: mln_tile_operation = 6;
 pub const MLN_TILE_OPERATION_CANCELLED: mln_tile_operation = 7;
 
+pub const mln_video_playback = u32;
+pub const MLN_VIDEO_PLAYBACK_PLAYING: mln_video_playback = 0;
+pub const MLN_VIDEO_PLAYBACK_PAUSED: mln_video_playback = 1;
+
+pub const mln_video_source_option_field = u32;
+pub const MLN_VIDEO_SOURCE_OPTION_COORDINATES: mln_video_source_option_field = 1;
+pub const MLN_VIDEO_SOURCE_OPTION_PLAYBACK: mln_video_source_option_field = 2;
+pub const MLN_VIDEO_SOURCE_OPTION_POSITION_MS: mln_video_source_option_field = 4;
+
 pub const mln_view_location_info_field = u32;
 pub const MLN_VIEW_LOCATION_INFO_OCCLUDED: mln_view_location_info_field = 1;
 pub const MLN_VIEW_LOCATION_INFO_TERRAIN_ELEVATION: mln_view_location_info_field = 2;
@@ -961,6 +973,7 @@ pub const mln_resource_transform_request = u64;
 pub const mln_runtime = u64;
 pub const mln_runtime_event_callback = ?*const fn (user_data: ?*anyopaque, events: [*c]const mln_event_batch_view) callconv(.c) void;
 pub const mln_runtime_event_flags = u64;
+pub const mln_runtime_option_fields = u32;
 pub const mln_source_feature_query_option_fields = u32;
 pub const mln_style_expression = u64;
 pub const mln_style_expression_input_fields = u32;
@@ -970,6 +983,7 @@ pub const mln_style_image_option_fields = u32;
 pub const mln_style_source_option_fields = u32;
 pub const mln_tile_request = u64;
 pub const mln_user_data_release = ?*const fn (user_data: ?*anyopaque) callconv(.c) void;
+pub const mln_video_source_option_fields = u32;
 pub const mln_view_location_info_fields = u32;
 pub const mln_vulkan_non_dispatchable_handle = u64;
 pub const mln_wake_callback = ?*const fn (user_data: ?*anyopaque) callconv(.c) void;
@@ -2705,10 +2719,12 @@ pub const mln_runtime_event_tile_action = extern struct {
 
 pub const mln_runtime_options = extern struct {
     size: u32 = std.mem.zeroes(u32),
+    fields: mln_runtime_option_fields = std.mem.zeroes(mln_runtime_option_fields),
     asset_path: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
     cache_path: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
     registry: mln_registry = std.mem.zeroes(mln_registry),
     user_agent: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
+    worker_thread_count: u32 = std.mem.zeroes(u32),
 };
 
 pub const mln_screen_box = extern struct {
@@ -2884,6 +2900,15 @@ pub const mln_vec4 = extern struct {
     y: f64 = std.mem.zeroes(f64),
     z: f64 = std.mem.zeroes(f64),
     w: f64 = std.mem.zeroes(f64),
+};
+
+pub const mln_video_source_options = extern struct {
+    size: u32 = std.mem.zeroes(u32),
+    fields: mln_video_source_option_fields = std.mem.zeroes(mln_video_source_option_fields),
+    coordinates: [*c]const mln_lat_lng = std.mem.zeroes([*c]const mln_lat_lng),
+    coordinate_count: usize = std.mem.zeroes(usize),
+    playback: mln_video_playback = std.mem.zeroes(mln_video_playback),
+    position_ms: f64 = std.mem.zeroes(f64),
 };
 
 pub const mln_view_bearing_result = extern struct {
@@ -3161,11 +3186,13 @@ pub extern fn mln_map_update_camera(map: mln_map, update: [*c]const mln_camera_u
 pub extern fn mln_map_update_dynamic_images(map: mln_map, frame: [*c]const mln_gpu_image_frame, regions: [*c]const mln_dynamic_image_region, region_count: usize, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_update_image_source(map: mln_map, source_id: mln_buffer_view, options: [*c]const mln_image_source_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_update_style_image(map: mln_map, image_id: mln_buffer_view, image: [*c]const mln_premultiplied_rgba8_image, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_map_update_video_source(map: mln_map, source_id: mln_buffer_view, options: [*c]const mln_video_source_options, completion: [*c]const mln_completion, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_map_world_points_for_lat_lngs(map: mln_map, view: [*c]const mln_map_view, coordinates: [*c]const mln_lat_lng, coordinate_count: usize, out_points: [*c]mln_world_point, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_network_get_state(out_state: [*c]mln_network_state, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_network_set_mode(mode: mln_network_mode, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_build(builder: mln_registry_builder, out_registry: [*c]mln_registry, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_create(include_builtins: bool, out_builder: [*c]mln_registry_builder, out_diagnostic: [*c]mln_diagnostic) mln_status;
+pub extern fn mln_registry_builder_enable_experimental_style(builder: mln_registry_builder, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_load_plugin(builder: mln_registry_builder, plugin: [*c]const mln_plugin_module, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_registry_builder_register_source_type(builder: mln_registry_builder, options: [*c]const mln_plugin_source_type_options, handler: [*c]const mln_plugin_source_handler, out_diagnostic: [*c]mln_diagnostic) mln_status;
 pub extern fn mln_resource_request_complete(handle: mln_resource_request, response: [*c]const mln_resource_response, out_diagnostic: [*c]mln_diagnostic) mln_status;

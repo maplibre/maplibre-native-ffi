@@ -32,12 +32,14 @@ global using static Maplibre.NativeFfi.Internal.C.mln_rendered_feature_query_opt
 global using static Maplibre.NativeFfi.Internal.C.mln_resource_request_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_resource_response_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_resource_transform_error_field;
+global using static Maplibre.NativeFfi.Internal.C.mln_runtime_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_source_feature_query_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_expression_input_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_expression_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_image_info_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_image_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_style_source_option_field;
+global using static Maplibre.NativeFfi.Internal.C.mln_video_source_option_field;
 global using static Maplibre.NativeFfi.Internal.C.mln_view_location_info_field;
 global using Maplibre.NativeFfi.Internal.Callback;
 global using Maplibre.NativeFfi.Internal.Memory;

@@ -1621,6 +1621,10 @@ G_GNUC_INTERNAL MaplibreNativeFfiTextureReadbackResult*
 maplibre_native_ffi_texture_readback_result_from_native(
   const mln_texture_readback_result* in
 );
+G_GNUC_INTERNAL void maplibre_native_ffi_video_source_options_to_native(
+  const MaplibreNativeFfiVideoSourceOptions* self,
+  mln_video_source_options* out, MaplibreNativeFfiCall* call
+);
 G_GNUC_INTERNAL MaplibreNativeFfiViewBearingResult*
 maplibre_native_ffi_view_bearing_result_from_native(
   const mln_view_bearing_result* in

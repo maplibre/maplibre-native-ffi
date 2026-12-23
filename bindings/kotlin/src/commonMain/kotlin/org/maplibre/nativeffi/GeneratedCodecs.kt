@@ -130,16 +130,22 @@ internal fun NativeCall.writeLogHandler(value: LogHandler): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putRuntimeOptions(target: Long, value: RuntimeOptions) {
-  writeU32(target, w(40, 64, 36).toUInt())
-  putView(target + w(4, 8), value.assetPath)
-  putView(target + w(12, 24), value.cachePath)
-  writeI64(target + w(24, 40, 20), value.registry?.let { argument(it, it.binding) } ?: 0L)
-  putView(target + w(32, 48, 28), value.userAgent)
+  writeU32(target, w(48, 72, 44).toUInt())
+  var fields = 0u
+  putView(target + 8, value.assetPath)
+  putView(target + w(16, 24), value.cachePath)
+  writeI64(target + w(24, 40), value.registry?.let { argument(it, it.binding) } ?: 0L)
+  putView(target + w(32, 48), value.userAgent)
+  value.workerThreadCount?.let {
+    fields = fields or 1u
+    writeU32(target + w(40, 64), it)
+  }
+  writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeRuntimeOptions(value: RuntimeOptions): Long =
-  allocate(w(40, 64, 36), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
+  allocate(w(48, 72, 44), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeCall.putStyleExpressionOptions(target: Long, value: StyleExpressionOptions) {
@@ -945,6 +951,30 @@ internal fun NativeArena.putImageSourceOptions(target: Long, value: ImageSourceO
 @JvmSynthetic
 internal fun NativeArena.writeImageSourceOptions(value: ImageSourceOptions): Long =
   allocate(w(48, 72), w(4, 8)).also { putImageSourceOptions(it, value) }
+
+@JvmSynthetic
+internal fun NativeArena.putVideoSourceOptions(target: Long, value: VideoSourceOptions) {
+  writeU32(target, w(32, 40, 28).toUInt())
+  var fields = 0u
+  value.coordinates?.let {
+    fields = fields or 1u
+    writeAddress(target + 8, array(it, 16, w(8, 8, 4)) { at, item -> putLatLng(at, item) })
+    writeSize(target + w(12, 16), it.size.toULong())
+  }
+  value.playback?.let {
+    fields = fields or 2u
+    writeU32(target + w(16, 24), it.rawValue)
+  }
+  value.positionMs?.let {
+    fields = fields or 4u
+    writeF64(target + w(24, 32, 20), it)
+  }
+  writeU32(target + 4, fields)
+}
+
+@JvmSynthetic
+internal fun NativeArena.writeVideoSourceOptions(value: VideoSourceOptions): Long =
+  allocate(w(32, 40, 28), w(8, 8, 4)).also { putVideoSourceOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putGestureInput(target: Long, value: GestureInput) {

@@ -3871,6 +3871,38 @@ Pointer<raw.mln_image_source_options> _writeImageSourceOptions(
   return result;
 }
 
+Pointer<raw.mln_video_source_options> _writeVideoSourceOptions(
+  VideoSourceOptions value,
+  Allocator arena, {
+  Pointer<raw.mln_video_source_options>? into,
+}) {
+  final result = into ?? arena<raw.mln_video_source_options>();
+  result.ref.size = sizeOf<raw.mln_video_source_options>();
+  if (value.coordinates != null) {
+    result.ref.fields |= raw.MLN_VIDEO_SOURCE_OPTION_COORDINATES;
+    result.ref.coordinates = arena<raw.mln_lat_lng>(
+      value.coordinates!.isEmpty ? 1 : value.coordinates!.length,
+    );
+    result.ref.coordinate_count = value.coordinates!.length;
+    for (var index = 0; index < value.coordinates!.length; index++) {
+      _writeLatLng(
+        value.coordinates![index],
+        arena,
+        into: result.ref.coordinates + index,
+      );
+    }
+  }
+  if (value.playback != null) {
+    result.ref.fields |= raw.MLN_VIDEO_SOURCE_OPTION_PLAYBACK;
+    result.ref.playback = value.playback!.rawValue;
+  }
+  if (value.positionMs != null) {
+    result.ref.fields |= raw.MLN_VIDEO_SOURCE_OPTION_POSITION_MS;
+    result.ref.position_ms = value.positionMs!;
+  }
+  return result;
+}
+
 NetworkState _readNetworkState(raw.mln_network_state source) => NetworkState(
   mode: NetworkMode.fromRawValue(source.mode),
   status: NetworkStatus.fromRawValue(source.status),
@@ -4274,6 +4306,14 @@ Pointer<raw.mln_runtime_options> _writeRuntimeOptions(
   result.ref.cache_path = nativeStringView(value.cachePath, arena).value;
   result.ref.registry = (value.registry?._handle.raw ?? 0);
   result.ref.user_agent = nativeStringView(value.userAgent, arena).value;
+  if (value.workerThreadCount != null) {
+    result.ref.fields |= raw.MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT;
+    result.ref.worker_thread_count = _nativeInteger(
+      value.workerThreadCount!,
+      0,
+      4294967295,
+    );
+  }
   return result;
 }
 
@@ -6214,6 +6254,16 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
           _handle.raw,
           nativeStringView(imageId, arena).value,
           _writePremultipliedRgba8Image(image, arena),
+          completion,
+          nativeDiagnostic,
+        ),
+      );
+  void updateVideoSource(String sourceId, VideoSourceOptions options) =>
+      _discard(
+        (arena, completion) => raw.mln_map_update_video_source(
+          _handle.raw,
+          nativeStringView(sourceId, arena).value,
+          _writeVideoSourceOptions(options, arena),
           completion,
           nativeDiagnostic,
         ),
@@ -8324,6 +8374,41 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
     ),
   );
 
+  /// Changes what `options` sets of a video source: its corners, whether its
+  /// video plays or pauses, and its playback position in milliseconds from its
+  /// start. The source keeps what `options` doesn't set.
+  ///
+  /// A video source's video plays from when the style adds the source, muted
+  /// and looping, through the map's video players. Moving the corners keeps the
+  /// video playing; read the corners with `MapHandle.getStyleSourceJson()`.
+  ///
+  /// See `mln_map_update_video_source` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+  ///
+  /// Errors:
+  ///
+  /// - `Status.invalidArgument` when `options` is null, sets unknown fields, a
+  ///   number of corners other than four, an invalid coordinate, an unknown
+  ///   playback value, or a `position_ms` that is negative, not finite, or out
+  ///   of range.
+  /// - `Status.notFound` when the style has no source named `sourceId`.
+  /// - `Status.invalidArgument` when the source named `sourceId` isn't a video
+  ///   source. The source keeps its corners and playback state.
+  /// - `Status.invalidState` while the style isn't loaded, as
+  ///   `MapHandle.setStyle()` describes.
+  Future<CommandCompletion> updateVideoSource(
+    String sourceId,
+    VideoSourceOptions options,
+  ) => _command(
+    (arena, completion) => raw.mln_map_update_video_source(
+      _handle.raw,
+      nativeStringView(sourceId, arena).value,
+      _writeVideoSourceOptions(options, arena),
+      completion,
+      nativeDiagnostic,
+    ),
+  );
+
   /// Finds the world-square points of coordinates in `view`'s projection, or in
   /// the map's current projection when `view` is null.
   ///
@@ -8538,11 +8623,27 @@ final class RegistryBuilderHandle implements Finalizable {
         );
       });
 
+  /// Enables experimental core style features for every map using this
+  /// registry. Off by default. Experimental syntax and behavior can change or
+  /// disappear. Plugin registrations are independent of this setting.
+  ///
+  /// Returns `Status.invalidState` if the builder has already been built or is
+  /// loading a plugin.
+  ///
+  /// See `mln_registry_builder_enable_experimental_style` in the
+  /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+  void enableExperimentalStyle() => _check(
+    raw.mln_registry_builder_enable_experimental_style(
+      _handle.raw,
+      nativeDiagnostic,
+    ),
+  );
+
   /// Loads a compiled plugin module into `builder`.
   ///
   /// Locates or instantiates the plugin described by `plugin` and runs its
   /// entry point synchronously so the plugin can register layer types,
-  /// expression functions, projections, style members, and target routers
+  /// expression functions, projections, style members, and feature transforms
   /// against `builder`.
   ///
   /// See `mln_registry_builder_load_plugin` in the

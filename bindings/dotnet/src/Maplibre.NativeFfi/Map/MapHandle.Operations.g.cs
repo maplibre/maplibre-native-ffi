@@ -2821,6 +2821,52 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
+    /// Changes what <c>options</c> sets of a video source: its corners, whether
+    /// its video plays or pauses, and its playback position in milliseconds
+    /// from its start. The source keeps what <c>options</c> doesn't set.
+    /// </summary>
+    /// <remarks>
+    /// <para>A video source's video plays from when the style adds the source,
+    /// muted and looping, through the map's video players. Moving the corners
+    /// keeps the video playing; read the corners with
+    /// <c>MapHandle.GetStyleSourceJsonAsync()</c>.</para>
+    /// <para>See <c>mln_map_update_video_source</c> in the <see
+    /// href="https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html">C API reference</see>.</para>
+    /// <para>Errors:</para>
+    /// <list type="bullet">
+    /// <item><description><c>Status.InvalidArgument</c> when <c>options</c> is
+    /// null, sets unknown fields, a number of corners other than four, an
+    /// invalid coordinate, an unknown playback value, or a <c>position_ms</c>
+    /// that is negative, not finite, or out of range.</description></item>
+    /// <item><description><c>Status.NotFound</c> when the style has no source
+    /// named <c>sourceId</c>.</description></item>
+    /// <item><description><c>Status.InvalidArgument</c> when the source named
+    /// <c>sourceId</c> isn't a video source. The source keeps its corners and
+    /// playback state.</description></item>
+    /// <item><description><c>Status.InvalidState</c> while the style isn't
+    /// loaded, as <c>MapHandle.SetStyleAsync()</c>
+    /// describes.</description></item>
+    /// </list>
+    /// </remarks>
+    public Task<CommandCompletion> UpdateVideoSourceAsync(
+        string sourceId,
+        VideoSourceOptions options
+    )
+    {
+        using var scope = new NativeCallScope(this);
+        var nativeOptions = NativeVideoSourceOptions(options, scope);
+        mln_completion nativeCompletion;
+        var nativeStatus = NativeMethods.mln_map_update_video_source(
+            NativeHandle,
+            scope.Utf8(sourceId),
+            &nativeOptions,
+            NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
+            Diagnostic
+        );
+        return scope.Accepted(nativePending.Submitted(nativeStatus));
+    }
+
+    /// <summary>
     /// Finds the world-square points of coordinates in <c>view</c>'s
     /// projection, or in the map's current projection when <c>view</c> is null.
     /// </summary>
@@ -3361,6 +3407,23 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
                     receiverHandle,
                     scope.Utf8(imageId),
                     &nativeImage,
+                    null,
+                    Diagnostic
+                )
+            );
+            scope.Accept();
+        }
+
+        public void UpdateVideoSource(string sourceId, VideoSourceOptions options)
+        {
+            var receiverHandle = owner.NativeHandle;
+            using var scope = new NativeCallScope(owner);
+            var nativeOptions = NativeVideoSourceOptions(options, scope);
+            Check(
+                NativeMethods.mln_map_update_video_source(
+                    receiverHandle,
+                    scope.Utf8(sourceId),
+                    &nativeOptions,
                     null,
                     Diagnostic
                 )

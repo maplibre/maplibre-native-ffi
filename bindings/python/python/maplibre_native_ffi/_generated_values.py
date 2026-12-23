@@ -2132,6 +2132,17 @@ class TileOperation(UnknownIntEnum):
     CANCELLED = 7
 
 
+class VideoPlayback(UnknownIntEnum):
+    """Whether a video source's video plays or pauses.
+
+    See `mln_video_playback` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    PLAYING = 0
+    PAUSED = 1
+
+
 class ViewLocationInfoField(IntFlag):
     """The fields that `MapHandle.get_location_info()` computes.
 
@@ -7989,6 +8000,12 @@ class RuntimeOptions:
     library's default.
     """
 
+    worker_thread_count: int | None = None
+    """Maximum number of background workers shared by this runtime's maps.
+    Workers start on demand. Omit for automatic sizing. An explicit count
+    must be positive and can exceed the automatic limit. Native only.
+    """
+
 
 @dataclass(frozen=True, slots=True)
 class ScreenBox:
@@ -8537,6 +8554,32 @@ class Vec4:
 
 
 @dataclass(frozen=True, slots=True)
+class VideoSourceOptions:
+    """Changes to a video source, for `MapHandle.update_video_source()`.
+
+    When both `playback` and `position_ms` are set, `VideoPlayback.PAUSED`
+    pauses before seeking so the sought frame shows paused, and
+    `VideoPlayback.PLAYING` seeks before playing so playback resumes from
+    `position_ms`.
+
+    See `mln_video_source_options` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+    """
+
+    coordinates: Sequence[LatLng] | None = None
+    """The video's four corners, clockwise from the top left."""
+
+    playback: VideoPlayback | None = None
+    """Plays or pauses the video."""
+
+    position_ms: float | None = None
+    """Moves the video to this position in milliseconds from its start."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "coordinates", _sequence(self.coordinates))
+
+
+@dataclass(frozen=True, slots=True)
 class ViewBearingResult:
     """A bearing result, as `MapHandle.get_bearing_for_heading()` reports it.
 
@@ -8571,7 +8614,7 @@ class ViewLocationInfo:
     """Whether the view's projection represents geographic coordinates with a
     meaningful North direction (true on Mercator, the globe, and spherical
     registered projections; false on planar projections such as `identity` or
-    `org.maplibre.planar`). Always populated.
+    `org.maplibre.mlnrs.plugin.planar`). Always populated.
     """
 
     occluded: bool | None

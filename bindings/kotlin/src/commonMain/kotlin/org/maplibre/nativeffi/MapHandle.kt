@@ -2109,6 +2109,44 @@ private constructor(
     }
 
   /**
+   * Changes what `options` sets of a video source: its corners, whether its video plays or pauses,
+   * and its playback position in milliseconds from its start. The source keeps what `options`
+   * doesn't set.
+   *
+   * A video source's video plays from when the style adds the source, muted and looping, through
+   * the map's video players. Moving the corners keeps the video playing; read the corners with
+   * `MapHandle.getStyleSourceJson()`.
+   *
+   * See `mln_map_update_video_source` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   *
+   * Errors:
+   *
+   * - `Status.INVALID_ARGUMENT` when `options` is null, sets unknown fields, a number of corners
+   *   other than four, an invalid coordinate, an unknown playback value, or a `position_ms` that is
+   *   negative, not finite, or out of range.
+   * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
+   * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a video source. The source
+   *   keeps its corners and playback state.
+   * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
+   */
+  public fun updateVideoSource(
+    sourceId: String,
+    options: VideoSourceOptions,
+  ): Completion<CommandCompletion> =
+    nativeCommand(this, binding) {
+      check(
+        C.mln_map_update_video_source(
+          handle,
+          view(sourceId),
+          writeVideoSourceOptions(options),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /**
    * Finds the world-square points of coordinates in `view`'s projection, or in the map's current
    * projection when `view` is null.
    *
@@ -2532,6 +2570,20 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
           handle,
           view(imageId),
           writePremultipliedRgba8Image(image),
+          completion,
+          diagnostic,
+        ),
+      )
+    }
+
+  /** [MapHandle.updateVideoSource] without its completion. */
+  public fun updateVideoSource(sourceId: String, options: VideoSourceOptions): Unit =
+    nativeDiscard(owner, binding) {
+      check(
+        C.mln_map_update_video_source(
+          handle,
+          view(sourceId),
+          writeVideoSourceOptions(options),
           completion,
           diagnostic,
         ),

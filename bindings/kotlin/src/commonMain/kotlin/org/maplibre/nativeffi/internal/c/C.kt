@@ -491,6 +491,14 @@ internal expect object C {
     outDiagnostic: Long,
   ): Int
 
+  fun mln_map_update_video_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
   fun mln_map_world_points_for_lat_lngs(
     map: Long,
     view: Long,
@@ -511,6 +519,8 @@ internal expect object C {
     outBuilder: Long,
     outDiagnostic: Long,
   ): Int
+
+  fun mln_registry_builder_enable_experimental_style(builder: Long, outDiagnostic: Long): Int
 
   fun mln_registry_builder_load_plugin(builder: Long, plugin: Long, outDiagnostic: Long): Int
 

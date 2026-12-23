@@ -727,6 +727,15 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int
 
+  @JvmStatic
+  actual external fun mln_map_update_video_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
   @CriticalNative
   @JvmStatic
   actual external fun mln_map_world_points_for_lat_lngs(
@@ -753,6 +762,12 @@ internal actual object C {
   actual external fun mln_registry_builder_create(
     includeBuiltins: Boolean,
     outBuilder: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_registry_builder_enable_experimental_style(
+    builder: Long,
     outDiagnostic: Long,
   ): Int
 
