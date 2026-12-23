@@ -55,7 +55,7 @@ jobs:
           ref: ${{ env.PUBLISH_SHA }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           cache: false
           # Zig hashes each archive for the Zig package's manifest.
@@ -135,7 +135,7 @@ jobs:
             build/packages/native/release/SHA256SUMS
       # A tagged release remains a draft until every uploaded asset is verified.
       - name: Upload the release assets
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ inputs.tag }}
           target_commitish: ${{ inputs.sha }}
