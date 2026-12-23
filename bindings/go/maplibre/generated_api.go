@@ -2223,6 +2223,28 @@ func (value TileOperation) String() string {
 	return fmt.Sprintf("TileOperation(%d)", value)
 }
 
+// VideoPlayback corresponds to mln_video_playback. Whether a video source's
+// video plays or pauses.
+//
+// See mln_video_playback in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type VideoPlayback uint32
+
+const (
+	VideoPlaybackPlaying VideoPlayback = VideoPlayback(C.MLN_VIDEO_PLAYBACK_PLAYING)
+	VideoPlaybackPaused  VideoPlayback = VideoPlayback(C.MLN_VIDEO_PLAYBACK_PAUSED)
+)
+
+func (value VideoPlayback) String() string {
+	switch value {
+	case 0:
+		return "VideoPlaybackPlaying"
+	case 1:
+		return "VideoPlaybackPaused"
+	}
+	return fmt.Sprintf("VideoPlayback(%d)", value)
+}
+
 // ViewLocationInfoField corresponds to mln_view_location_info_field. The fields
 // that MapHandle.GetLocationInfo() computes.
 //
@@ -9594,15 +9616,21 @@ type RuntimeOptions struct {
 	// when the resource transform doesn't set its own. Empty uses the library's
 	// default.
 	UserAgent string
+	// Maximum number of background workers shared by this runtime's maps. Workers
+	// start on demand. Omit for automatic sizing. An explicit count must be
+	// positive and can exceed the automatic limit. Native only.
+	WorkerThreadCount *uint32
 }
 
 func nativeRuntimeOptions(input RuntimeOptions, arena *bindingArena) C.mln_runtime_options {
 	raw := C.mln_runtime_options{}
 	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	raw.fields = 0
 	raw.asset_path = C.mln_buffer_view{data: arena.bytes([]byte(input.AssetPath)), size: C.size_t(len(input.AssetPath))}
 	raw.cache_path = C.mln_buffer_view{data: arena.bytes([]byte(input.CachePath)), size: C.size_t(len(input.CachePath))}
 	raw.registry = C.mln_registry(arena.leaseOptional(input.Registry.owner()))
 	raw.user_agent = C.mln_buffer_view{data: arena.bytes([]byte(input.UserAgent)), size: C.size_t(len(input.UserAgent))}
+	bindingMasked(&raw.fields, C.MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT, &raw.worker_thread_count, input.WorkerThreadCount, arena, bindingNumber[uint32, C.uint32_t])
 	return raw
 }
 
@@ -10217,6 +10245,44 @@ func copyVec4(raw C.mln_vec4) Vec4 {
 	return result
 }
 
+// VideoSourceOptions corresponds to mln_video_source_options. Changes to a
+// video source, for MapHandle.UpdateVideoSource().
+//
+// When both playback and position_ms are set, VideoPlaybackPaused pauses before
+// seeking so the sought frame shows paused, and VideoPlaybackPlaying seeks
+// before playing so playback resumes from position_ms.
+//
+// See mln_video_source_options in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+type VideoSourceOptions struct {
+	// The video's four corners, clockwise from the top left.
+	Coordinates []LatLng
+	// Plays or pauses the video.
+	Playback *VideoPlayback
+	// Moves the video to this position in milliseconds from its start.
+	PositionMs *float64
+}
+
+func nativeVideoSourceOptions(input VideoSourceOptions, arena *bindingArena) C.mln_video_source_options {
+	raw := C.mln_video_source_options{}
+	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
+	raw.fields = 0
+	if input.Coordinates != nil {
+		{
+			raw.coordinates = (*C.mln_lat_lng)(arena.array(len(input.Coordinates), unsafe.Sizeof(*raw.coordinates)))
+			items := unsafe.Slice(raw.coordinates, len(input.Coordinates))
+			raw.coordinate_count = bindingCountLike(raw.coordinate_count, len(input.Coordinates))
+			for i, item := range input.Coordinates {
+				items[i] = nativeLatLng(item, arena)
+			}
+		}
+		raw.fields |= C.MLN_VIDEO_SOURCE_OPTION_COORDINATES
+	}
+	bindingMasked(&raw.fields, C.MLN_VIDEO_SOURCE_OPTION_PLAYBACK, &raw.playback, input.Playback, arena, bindingNumber[VideoPlayback, C.mln_video_playback])
+	bindingMasked(&raw.fields, C.MLN_VIDEO_SOURCE_OPTION_POSITION_MS, &raw.position_ms, input.PositionMs, arena, bindingNumber[float64, C.double])
+	return raw
+}
+
 // ViewBearingResult corresponds to mln_view_bearing_result. A bearing result,
 // as MapHandle.GetBearingForHeading() reports it.
 //
@@ -10246,7 +10312,7 @@ type ViewLocationInfo struct {
 	// Whether the view's projection represents geographic coordinates with a
 	// meaningful North direction (true on Mercator, the globe, and spherical
 	// registered projections; false on planar projections such as identity or
-	// org.maplibre.planar). Always populated.
+	// org.maplibre.mlnrs.plugin.planar). Always populated.
 	IsGeographic bool
 	// Whether the globe hides the location from the camera. False on planar
 	// projections.
@@ -13988,6 +14054,32 @@ func (receiver *MapHandle) UpdateStyleImage(imageID string, image PremultipliedR
 	}, completionCommand)
 }
 
+// UpdateVideoSource changes what options sets of a video source: its corners,
+// whether its video plays or pauses, and its playback position in milliseconds
+// from its start. The source keeps what options doesn't set.
+//
+// A video source's video plays from when the style adds the source, muted and
+// looping, through the map's video players. Moving the corners keeps the video
+// playing; read the corners with MapHandle.GetStyleSourceJSON().
+//
+// See mln_map_update_video_source in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+//
+// Errors:
+//   - StatusInvalidArgument when options is null, sets unknown fields, a number
+//     of corners other than four, an invalid coordinate, an unknown playback
+//     value, or a position_ms that is negative, not finite, or out of range.
+//   - StatusNotFound when the style has no source named sourceID.
+//   - StatusInvalidArgument when the source named sourceID isn't a video
+//     source. The source keeps its corners and playback state.
+//   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
+//     describes.
+func (receiver *MapHandle) UpdateVideoSource(sourceID string, options VideoSourceOptions) (*Future[CommandCompletion], error) {
+	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_video_source(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeVideoSourceOptions(options, arena), arena), completion, diagnostic))
+	}, completionCommand)
+}
+
 // WorldPointsForLatLngs finds the world-square points of coordinates in view's
 // projection, or in the map's current projection when view is null.
 //
@@ -14084,11 +14176,27 @@ func NewRegistryBuilder(includeBuiltins bool) (*RegistryBuilderHandle, error) {
 	})
 }
 
+// EnableExperimentalStyle enables experimental core style features for every
+// map using this registry. Off by default. Experimental syntax and behavior can
+// change or disappear. Plugin registrations are independent of this setting.
+//
+// Returns StatusInvalidState if the builder has already been built or is
+// loading a plugin.
+//
+// See mln_registry_builder_enable_experimental_style in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
+func (receiver *RegistryBuilderHandle) EnableExperimentalStyle() error {
+	return bindingDo(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_registry_builder_enable_experimental_style(C.mln_registry_builder(raw), diagnostic))
+	})
+}
+
 // LoadPlugin loads a compiled plugin module into builder.
 //
 // Locates or instantiates the plugin described by plugin and runs its entry
 // point synchronously so the plugin can register layer types, expression
-// functions, projections, style members, and target routers against builder.
+// functions, projections, style members, and feature transforms against
+// builder.
 //
 // See mln_registry_builder_load_plugin in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html
@@ -15054,6 +15162,13 @@ func (view MapHandleDiscarding) UpdateStyleImage(imageID string, image Premultip
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
 		return int32(C.mln_map_update_style_image(C.mln_map(raw), bindingView(imageID, arena), bindingStore(nativePremultipliedRgba8Image(image, arena), arena), completion, diagnostic))
+	})
+}
+
+func (view MapHandleDiscarding) UpdateVideoSource(sourceID string, options VideoSourceOptions) error {
+	receiver := view.owner
+	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_update_video_source(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeVideoSourceOptions(options, arena), arena), completion, diagnostic))
 	})
 }
 

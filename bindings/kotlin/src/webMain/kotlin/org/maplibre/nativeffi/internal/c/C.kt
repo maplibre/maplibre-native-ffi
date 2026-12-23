@@ -948,6 +948,21 @@ internal actual object C {
       word(outDiagnostic),
     )
 
+  actual fun mln_map_update_video_source(
+    map: Long,
+    sourceId: Long,
+    options: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_map_update_video_source(
+      bigInt(map),
+      word(sourceId),
+      word(options),
+      word(completion),
+      word(outDiagnostic),
+    )
+
   actual fun mln_map_world_points_for_lat_lngs(
     map: Long,
     view: Long,
@@ -988,6 +1003,12 @@ internal actual object C {
       word(outBuilder),
       word(outDiagnostic),
     )
+
+  actual fun mln_registry_builder_enable_experimental_style(
+    builder: Long,
+    outDiagnostic: Long,
+  ): Int =
+    mln_kw_mln_registry_builder_enable_experimental_style(bigInt(builder), word(outDiagnostic))
 
   actual fun mln_registry_builder_load_plugin(
     builder: Long,
@@ -1888,6 +1909,17 @@ private fun mln_kw_mln_map_update_style_image(
     "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_style_image(p0, p1, p2, p3, p4)",
   )
 
+private fun mln_kw_mln_map_update_video_source(
+  p0: JsBigInt,
+  p1: Int,
+  p2: Int,
+  p3: Int,
+  p4: Int,
+): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_update_video_source(p0, p1, p2, p3, p4)",
+  )
+
 private fun mln_kw_mln_map_world_points_for_lat_lngs(
   p0: JsBigInt,
   p1: Int,
@@ -1911,6 +1943,11 @@ private fun mln_kw_mln_registry_builder_build(p0: JsBigInt, p1: Int, p2: Int): I
 
 private fun mln_kw_mln_registry_builder_create(p0: Int, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_create(p0, p1, p2)")
+
+private fun mln_kw_mln_registry_builder_enable_experimental_style(p0: JsBigInt, p1: Int): Int =
+  js(
+    "globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_registry_builder_enable_experimental_style(p0, p1)",
+  )
 
 private fun mln_kw_mln_registry_builder_load_plugin(p0: JsBigInt, p1: Int, p2: Int): Int =
   js(

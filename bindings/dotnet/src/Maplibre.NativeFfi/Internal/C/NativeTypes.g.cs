@@ -2279,10 +2279,12 @@ internal unsafe struct mln_runtime_event_tile_action
 internal unsafe struct mln_runtime_options
 {
     public uint size;
+    public mln_runtime_option_field fields;
     public mln_buffer_view asset_path;
     public mln_buffer_view cache_path;
     public MlnRegistry registry;
     public mln_buffer_view user_agent;
+    public uint worker_thread_count;
 }
 
 internal unsafe struct mln_screen_box
@@ -2484,6 +2486,16 @@ internal unsafe struct mln_vec4
     public double y;
     public double z;
     public double w;
+}
+
+internal unsafe struct mln_video_source_options
+{
+    public uint size;
+    public mln_video_source_option_field fields;
+    public mln_lat_lng* coordinates;
+    public nuint coordinate_count;
+    public mln_video_playback playback;
+    public double position_ms;
 }
 
 internal unsafe struct mln_view_bearing_result
@@ -3683,6 +3695,11 @@ internal enum mln_runtime_event_type : uint
     MLN_RUNTIME_EVENT_MAP_CAMERA_MOTION_CHANGED = 26,
 }
 
+internal enum mln_runtime_option_field : uint
+{
+    MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT = 1,
+}
+
 internal enum mln_source_feature_query_option_field : uint
 {
     MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1,
@@ -3805,6 +3822,19 @@ internal enum mln_tile_operation : uint
     MLN_TILE_OPERATION_END_PARSE = 5,
     MLN_TILE_OPERATION_ERROR = 6,
     MLN_TILE_OPERATION_CANCELLED = 7,
+}
+
+internal enum mln_video_playback : uint
+{
+    MLN_VIDEO_PLAYBACK_PLAYING = 0,
+    MLN_VIDEO_PLAYBACK_PAUSED = 1,
+}
+
+internal enum mln_video_source_option_field : uint
+{
+    MLN_VIDEO_SOURCE_OPTION_COORDINATES = 1,
+    MLN_VIDEO_SOURCE_OPTION_PLAYBACK = 2,
+    MLN_VIDEO_SOURCE_OPTION_POSITION_MS = 4,
 }
 
 internal enum mln_view_location_info_field : uint

@@ -118,6 +118,7 @@ from ._generated_values import (
     StyleLayerInfo,
     StyleSourceOptions,
     TextureReadbackResult,
+    VideoSourceOptions,
     ViewBearingResult,
     ViewLocationInfo,
     ViewLocationInfoField,
@@ -2075,6 +2076,35 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.update_style_image(image_id, image)
 
+    def update_video_source(
+        self, source_id: str, options: VideoSourceOptions
+    ) -> Future[CommandCompletion]:
+        """Changes what `options` sets of a video source: its corners, whether
+        its video plays or pauses, and its playback position in milliseconds
+        from its start. The source keeps what `options` doesn't set.
+
+        A video source's video plays from when the style adds the source,
+        muted and looping, through the map's video players. Moving the
+        corners keeps the video playing; read the corners with
+        `MapHandle.get_style_source_json()`.
+
+        See `mln_map_update_video_source` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `options` is null, sets unknown
+          fields, a number of corners other than four, an invalid coordinate,
+          an unknown playback value, or a `position_ms` that is negative, not
+          finite, or out of range.
+        - `Status.NOT_FOUND` when the style has no source named `source_id`.
+        - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
+          video source. The source keeps its corners and playback state.
+        - `Status.INVALID_STATE` while the style isn't loaded, as
+          `MapHandle.set_style()` describes.
+        """
+        return self._native.update_video_source(source_id, options)
+
     def world_points_for_lat_lngs(
         self, view: MapView | None, coordinates: Sequence[LatLng]
     ) -> tuple[WorldPoint, ...]:
@@ -2140,13 +2170,26 @@ class _RegistryBuilderHandleOperations(GeneratedOperations):
             None,
         )
 
+    def enable_experimental_style(self) -> None:
+        """Enables experimental core style features for every map using this
+        registry. Off by default. Experimental syntax and behavior can change
+        or disappear. Plugin registrations are independent of this setting.
+
+        Returns `Status.INVALID_STATE` if the builder has already been built
+        or is loading a plugin.
+
+        See `mln_registry_builder_enable_experimental_style` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
+        """
+        return self._native.enable_experimental_style()
+
     def load_plugin(self, plugin: PluginModule) -> None:
         """Loads a compiled plugin module into `builder`.
 
         Locates or instantiates the plugin described by `plugin` and runs its
         entry point synchronously so the plugin can register layer types,
-        expression functions, projections, style members, and target routers
-        against `builder`.
+        expression functions, projections, style members, and feature
+        transforms against `builder`.
 
         See `mln_registry_builder_load_plugin` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/registry_8h.html).
@@ -3218,6 +3261,28 @@ class MapHandleDiscarding:
         - `Status.INVALID_ARGUMENT` when `image` is invalid.
         """
         return self._native._discard_update_style_image(image_id, image)
+
+    def update_video_source(self, source_id: str, options: VideoSourceOptions) -> None:
+        """Changes what `options` sets of a video source: its corners, whether
+        its video plays or pauses, and its playback position in milliseconds
+        from its start. The source keeps what `options` doesn't set.
+
+        A video source's video plays from when the style adds the source,
+        muted and looping, through the map's video players. Moving the
+        corners keeps the video playing; read the corners with
+        `MapHandle.get_style_source_json()`.
+
+        See `mln_map_update_video_source` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+
+        Errors:
+
+        - `Status.INVALID_ARGUMENT` when `options` is null, sets unknown
+          fields, a number of corners other than four, an invalid coordinate,
+          an unknown playback value, or a `position_ms` that is negative, not
+          finite, or out of range.
+        """
+        return self._native._discard_update_video_source(source_id, options)
 
 
 class RuntimeHandleDiscarding:

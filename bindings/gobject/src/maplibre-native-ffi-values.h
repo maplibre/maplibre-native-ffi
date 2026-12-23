@@ -804,6 +804,12 @@ G_DECLARE_FINAL_TYPE(
 )
 typedef struct _MaplibreNativeFfiTextureReadbackResult
   MaplibreNativeFfiTextureReadbackResult;
+#define MAPLIBRE_NATIVE_FFI_TYPE_VIDEO_SOURCE_OPTIONS \
+  (maplibre_native_ffi_video_source_options_get_type())
+G_DECLARE_FINAL_TYPE(
+  MaplibreNativeFfiVideoSourceOptions, maplibre_native_ffi_video_source_options,
+  MAPLIBRE_NATIVE_FFI, VIDEO_SOURCE_OPTIONS, GObject
+)
 typedef struct _MaplibreNativeFfiViewLocationInfo
   MaplibreNativeFfiViewLocationInfo;
 
@@ -26573,13 +26579,16 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * Options for `maplibre_native_ffi_runtime_create()`.
  *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
  * See `mln_runtime_options` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
 /**
  * maplibre_native_ffi_runtime_options_new: (constructor)
  *
- * Creates a `MaplibreNativeFfiRuntimeOptions` whose members are zero or empty.
+ * Creates a `MaplibreNativeFfiRuntimeOptions` whose members are zero, empty, or unset.
  *
  * Returns: (transfer full): the new value
  */
@@ -26694,6 +26703,44 @@ const char* maplibre_native_ffi_runtime_options_get_user_agent(
  */
 void maplibre_native_ffi_runtime_options_set_user_agent(
   MaplibreNativeFfiRuntimeOptions* self, const char* value
+);
+
+/**
+ * MaplibreNativeFfiRuntimeOptions:worker-thread-count: (setter set_worker_thread_count) (getter get_worker_thread_count)
+ *
+ * Maximum number of background workers shared by this runtime's maps. Workers
+ * start on demand. Omit for automatic sizing. An explicit count must be
+ * positive and can exceed the automatic limit. Native only.
+ */
+/**
+ * maplibre_native_ffi_runtime_options_get_worker_thread_count: (get-property worker-thread-count)
+ *
+ * Gets `MaplibreNativeFfiRuntimeOptions:worker-thread-count`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_runtime_options_get_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_options_has_worker_thread_count:
+ *
+ * Whether `MaplibreNativeFfiRuntimeOptions:worker-thread-count` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_runtime_options_has_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_options_set_worker_thread_count: (set-property worker-thread-count)
+ *
+ * Sets `MaplibreNativeFfiRuntimeOptions:worker-thread-count`.
+ */
+void maplibre_native_ffi_runtime_options_set_worker_thread_count(
+  MaplibreNativeFfiRuntimeOptions* self, guint32 value
 );
 
 /**
@@ -28309,6 +28356,140 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_texture_readback_result_free
 )
 
+/**
+ * MaplibreNativeFfiVideoSourceOptions:
+ *
+ * Changes to a video source, for
+ * `maplibre_native_ffi_map_update_video_source_async()`.
+ *
+ * When both `playback` and `position_ms` are set,
+ * `MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PAUSED` pauses before seeking so the
+ * sought frame shows paused, and `MAPLIBRE_NATIVE_FFI_VIDEO_PLAYBACK_PLAYING`
+ * seeks before playing so playback resumes from `position_ms`.
+ *
+ * A member that a `has_` method reports on is unset until its property or
+ * setter sets it.
+ *
+ * See `mln_video_source_options` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+/**
+ * maplibre_native_ffi_video_source_options_new: (constructor)
+ *
+ * Creates a `MaplibreNativeFfiVideoSourceOptions` whose members are zero, empty, or unset.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiVideoSourceOptions*
+maplibre_native_ffi_video_source_options_new(void);
+
+/**
+ * maplibre_native_ffi_video_source_options_get_coordinates:
+ *
+ * Gets the value that `maplibre_native_ffi_video_source_options_set_coordinates` sets.
+ *
+ * Returns: (transfer none) (element-type MaplibreNativeFfiLatLng): the items
+ */
+GPtrArray* maplibre_native_ffi_video_source_options_get_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_has_coordinates:
+ *
+ * Whether the value sets `maplibre_native_ffi_video_source_options_set_coordinates`.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_video_source_options_has_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_set_coordinates:
+ * @value: (array length=value_count): the items
+ *
+ * The video's four corners, clockwise from the top left.
+ */
+void maplibre_native_ffi_video_source_options_set_coordinates(
+  MaplibreNativeFfiVideoSourceOptions* self,
+  const MaplibreNativeFfiLatLng* value, gsize value_count
+);
+
+/**
+ * MaplibreNativeFfiVideoSourceOptions:playback: (setter set_playback) (getter get_playback)
+ *
+ * Plays or pauses the video.
+ */
+/**
+ * maplibre_native_ffi_video_source_options_get_playback: (get-property playback)
+ *
+ * Gets `MaplibreNativeFfiVideoSourceOptions:playback`.
+ *
+ * Returns: the value
+ */
+MaplibreNativeFfiVideoPlayback
+maplibre_native_ffi_video_source_options_get_playback(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_has_playback:
+ *
+ * Whether `MaplibreNativeFfiVideoSourceOptions:playback` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_video_source_options_has_playback(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_set_playback: (set-property playback)
+ *
+ * Sets `MaplibreNativeFfiVideoSourceOptions:playback`.
+ */
+void maplibre_native_ffi_video_source_options_set_playback(
+  MaplibreNativeFfiVideoSourceOptions* self,
+  MaplibreNativeFfiVideoPlayback value
+);
+
+/**
+ * MaplibreNativeFfiVideoSourceOptions:position-ms: (setter set_position_ms) (getter get_position_ms)
+ *
+ * Moves the video to this position in milliseconds from its start.
+ */
+/**
+ * maplibre_native_ffi_video_source_options_get_position_ms: (get-property position-ms)
+ *
+ * Gets `MaplibreNativeFfiVideoSourceOptions:position-ms`.
+ *
+ * Returns: the value
+ */
+gdouble maplibre_native_ffi_video_source_options_get_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_has_position_ms:
+ *
+ * Whether `MaplibreNativeFfiVideoSourceOptions:position-ms` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_video_source_options_has_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self
+);
+
+/**
+ * maplibre_native_ffi_video_source_options_set_position_ms: (set-property position-ms)
+ *
+ * Sets `MaplibreNativeFfiVideoSourceOptions:position-ms`.
+ */
+void maplibre_native_ffi_video_source_options_set_position_ms(
+  MaplibreNativeFfiVideoSourceOptions* self, gdouble value
+);
+
 GType maplibre_native_ffi_view_bearing_result_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_VIEW_BEARING_RESULT \
   (maplibre_native_ffi_view_bearing_result_get_type())
@@ -28391,7 +28572,7 @@ void maplibre_native_ffi_view_location_info_free(
  * Whether the view's projection represents geographic coordinates with a
  * meaningful North direction (true on Mercator, the globe, and spherical
  * registered projections; false on planar projections such as `identity` or
- * `org.maplibre.planar`). Always populated.
+ * `org.maplibre.mlnrs.plugin.planar`). Always populated.
  *
  * Returns: the value
  */

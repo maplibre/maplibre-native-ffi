@@ -75,6 +75,7 @@ import type {
   StyleExpressionOptions,
   StyleImageOptions,
   StyleSourceOptions,
+  VideoSourceOptions,
   ViewBearingResult,
   ViewLocationInfo,
   ViewLocationInfoField,
@@ -458,6 +459,12 @@ export interface NativeOperations {
     image: PremultipliedRgba8Image,
     completion: NativeCompletion | undefined,
   ): void;
+  mln_map_update_video_source(
+    map: bigint,
+    sourceId: string,
+    options: VideoSourceOptions,
+    completion: NativeCompletion | undefined,
+  ): void;
   mln_map_world_points_for_lat_lngs(
     map: bigint,
     view: MapView | undefined,
@@ -468,6 +475,7 @@ export interface NativeOperations {
   mln_registry_builder_build(builder: bigint): bigint;
   mln_registry_builder_create(includeBuiltins: boolean): bigint;
   mln_registry_builder_dispose(handle: bigint, token: object | undefined): void;
+  mln_registry_builder_enable_experimental_style(builder: bigint): void;
   mln_registry_builder_load_plugin(builder: bigint, plugin: PluginModule): void;
   mln_registry_builder_register_source_type(
     builder: bigint,
