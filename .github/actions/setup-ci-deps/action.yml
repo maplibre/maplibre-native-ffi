@@ -90,7 +90,7 @@ runs:
     - name: Install MSYS2 MinGW toolchain
       if: ${{ runner.os == 'Windows' }}
       id: msys2
-      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+      uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
       with:
         msystem: ${{ runner.arch == 'ARM64' && 'CLANGARM64' || 'MINGW64' }}
         path-type: inherit
@@ -398,7 +398,7 @@ runs:
     - name: Install Windows Vulkan SDK
       if:
         ${{ runner.os == 'Windows' && contains(inputs.software-gpu, 'vulkan') }}
-      uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
+      uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
       with:
         # The action's cache key is the OS, architecture and this version, and a
         # hit returns before the runtime is installed, so the entry saved
@@ -500,7 +500,7 @@ runs:
           ${{ steps.toolchain-key.outputs.prefix }}-
 
     - name: Bootstrap repository
-      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       env:
         GITHUB_TOKEN: ${{ github.token }}
       with:
