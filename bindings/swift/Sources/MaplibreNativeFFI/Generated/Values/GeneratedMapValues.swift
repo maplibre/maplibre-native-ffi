@@ -1274,10 +1274,7 @@ public struct CameraTransitionOutcome: RawRepresentable,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The camera finished the change.
   public static let completed: CameraTransitionOutcome = .init(rawValue: 0)
   /// `MapHandle.cancelCameraTransitions()`, a gesture that a gesture recognizer
@@ -1346,10 +1343,7 @@ public struct CameraUpdateMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Moves the camera at once.
   public static let jump: CameraUpdateMode = .init(rawValue: 0)
   /// Animates the camera straight to the target.
@@ -1374,10 +1368,7 @@ public struct ClipDepthRange: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Clip z runs from 0 to w, as in Metal, Vulkan, WebGPU, Direct3D, and OpenGL
   /// with `glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)`.
   public static let zeroToOne: ClipDepthRange = .init(rawValue: 1)
@@ -1434,10 +1425,7 @@ public struct ConstrainMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let none: ConstrainMode = .init(rawValue: 0)
   /// Keeps the world filling the view from top to bottom.
   public static let heightOnly: ConstrainMode = .init(rawValue: 1)
@@ -1756,10 +1744,7 @@ public struct GlobePanMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Holds the camera's bearing fixed while panning and zooming, stopping at
   /// the poles.
   public static let turntable: GlobePanMode = .init(rawValue: 0)
@@ -2019,10 +2004,7 @@ public struct MapMode: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Renders whenever the map changes.
   public static let continuous: MapMode = .init(rawValue: 0)
   /// Renders only when `MapHandle.requestStillImage()` asks for an image.
@@ -2678,10 +2660,7 @@ public struct NorthOrientation: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let up: NorthOrientation = .init(rawValue: 0)
   public static let right: NorthOrientation = .init(rawValue: 1)
   public static let down: NorthOrientation = .init(rawValue: 2)
@@ -2956,10 +2935,7 @@ public struct PaddingKeep: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The center's location, which moves with the focal point, so what the
   /// camera looks at stays in the middle of what the user can see, as when a
   /// keyboard or a sheet opens.
@@ -3091,10 +3067,7 @@ public struct Pole: RawRepresentable, CustomStringConvertible, NativeOpenValue,
   Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let north: Pole = .init(rawValue: 0)
   public static let south: Pole = .init(rawValue: 1)
   public var description: String {
@@ -3213,10 +3186,7 @@ public struct TerrainSkirtLength: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// Far enough to hide the cracks.
   public static let auto: TerrainSkirtLength = .init(rawValue: 0)
   /// No skirts, so they don't show through translucent layers over the terrain.

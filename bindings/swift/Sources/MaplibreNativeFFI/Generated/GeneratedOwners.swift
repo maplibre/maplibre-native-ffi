@@ -4,12 +4,10 @@ internal import MaplibreNativeC
 import Foundation
 
 struct NativeAcquiredFrameHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A rendered frame that the caller holds to read or show.
@@ -37,38 +35,21 @@ public final class AcquiredFrameHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: AcquiredFrameHandle,
-                         rhs: AcquiredFrameHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: AcquiredFrameHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeGestureRecognizerHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A gesture recognizer that moves a map's camera.
@@ -90,39 +71,23 @@ public final class GestureRecognizerHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (
     lhs: GestureRecognizerHandle,
     rhs: GestureRecognizerHandle
-  ) -> Bool {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  ) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeGpuDeviceHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A GPU, and the queue that maps attached to it share.
@@ -150,38 +115,21 @@ public final class GpuDeviceHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: GpuDeviceHandle,
-                         rhs: GpuDeviceHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: GpuDeviceHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeGpuTextureHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A writable premultiplied RGBA8 2D GPU texture allocated on an
@@ -207,38 +155,21 @@ public final class GpuTextureHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: GpuTextureHandle,
-                         rhs: GpuTextureHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: GpuTextureHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeMapHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A map, with its style and camera.
@@ -273,38 +204,21 @@ public final class MapHandle: @unchecked Sendable, NativeReceiver, Identifiable,
   /// The native handle, which no later handle in the process reuses
   /// and runtime events report as their source. It stays valid after
   /// the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: MapHandle,
-                         rhs: MapHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: MapHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeRegistryHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// An immutable registry of layer types, source types, expression functions,
@@ -328,38 +242,21 @@ public final class RegistryHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: RegistryHandle,
-                         rhs: RegistryHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: RegistryHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeRegistryBuilderHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A builder that collects style and rendering registrations for a registry.
@@ -381,38 +278,24 @@ public final class RegistryBuilderHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: RegistryBuilderHandle,
                          rhs: RegistryBuilderHandle) -> Bool
-  {
-    lhs.id == rhs.id
+  { lhs.id == rhs.id
   }
 
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeResourceRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A resource load that a resource provider answers.
@@ -435,38 +318,24 @@ public final class ResourceRequestHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: ResourceRequestHandle,
                          rhs: ResourceRequestHandle) -> Bool
-  {
-    lhs.id == rhs.id
+  { lhs.id == rhs.id
   }
 
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeResourceTransformRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A network request that a resource transform answers with its changes.
@@ -489,39 +358,23 @@ public final class ResourceTransformRequestHandle: @unchecked Sendable,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (
     lhs: ResourceTransformRequestHandle,
     rhs: ResourceTransformRequestHandle
-  ) -> Bool {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  ) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeRuntimeHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A runtime owns maps and the network and cache settings that they share.
@@ -542,38 +395,21 @@ public final class RuntimeHandle: @unchecked Sendable, NativeReceiver,
   /// The native handle, which no later handle in the process reuses
   /// and runtime events report as their source. It stays valid after
   /// the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: RuntimeHandle,
-                         rhs: RuntimeHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: RuntimeHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeStyleExpressionHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A parsed style expression.
@@ -593,38 +429,24 @@ public final class StyleExpressionHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: StyleExpressionHandle,
                          rhs: StyleExpressionHandle) -> Bool
-  {
-    lhs.id == rhs.id
+  { lhs.id == rhs.id
   }
 
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 struct NativeTileRequestHandle: NativeHandle {
-  let raw: UInt64; func disposeAbandoned() -> Bool {
-    mln_handle_dispose(
-      raw,
-      nil
-    ) == MLN_STATUS_OK
-  }
+  let raw: UInt64; func disposeAbandoned() -> Bool { mln_handle_dispose(
+    raw,
+    nil
+  ) == MLN_STATUS_OK }
 }
 
 /// A tile fetch request that a plugin source answers.
@@ -646,36 +468,19 @@ public final class TileRequestHandle: @unchecked Sendable, NativeReceiver,
 
   /// The native handle, which no later handle in the process reuses.
   /// It stays valid after the handle is released.
-  public var id: UInt64 {
-    handle.value.raw
-  }
-
+  public var id: UInt64 { handle.value.raw }
   /// Whether the binding has accepted a release, dispose, or discard of this
   /// handle.
-  public var isClosed: Bool {
-    handle.isClosed
-  }
-
-  public var description: String {
-    handle.description
-  }
-
+  public var isClosed: Bool { handle.isClosed }
+  public var description: String { handle.description }
   public static func == (lhs: TileRequestHandle,
-                         rhs: TileRequestHandle) -> Bool
-  {
-    lhs.id == rhs.id
-  }
-
-  public func hash(into hasher: inout Hasher) {
-    hasher.combine(id)
-  }
+                         rhs: TileRequestHandle) -> Bool { lhs.id == rhs.id }
+  public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 public struct MapHandleDiscarding { let owner: MapHandle }
 public extension MapHandle {
-  var discarding: MapHandleDiscarding {
-    MapHandleDiscarding(owner: self)
-  }
+  var discarding: MapHandleDiscarding { MapHandleDiscarding(owner: self) }
 }
 
 public struct RuntimeHandleDiscarding { let owner: RuntimeHandle }

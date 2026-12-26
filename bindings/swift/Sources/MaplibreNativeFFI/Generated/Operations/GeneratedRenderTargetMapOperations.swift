@@ -338,10 +338,7 @@ public extension MapHandle {
     try await nativeStart(convert: { result in
       if result.pointee
         .value_count ==
-        0
-      {
-        return nil
-      }; return try GpuSync(raw: NativeCompletion.value(
+        0 { return nil }; return try GpuSync(raw: NativeCompletion.value(
         result,
         as: mln_gpu_sync.self
       ))
@@ -496,10 +493,7 @@ public extension MapHandle {
     try await nativeStart(convert: { result in
       if result.pointee
         .value_count ==
-        0
-      {
-        return nil
-      }; return try GpuSync(raw: NativeCompletion.value(
+        0 { return nil }; return try GpuSync(raw: NativeCompletion.value(
         result,
         as: mln_gpu_sync.self
       ))

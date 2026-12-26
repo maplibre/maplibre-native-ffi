@@ -498,10 +498,7 @@ public struct PluginTileNecessity: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let required: PluginTileNecessity = .init(rawValue: 0)
   public static let optional: PluginTileNecessity = .init(rawValue: 1)
   public var description: String {
@@ -618,10 +615,7 @@ public struct StyleRasterDemEncoding: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let mapbox: StyleRasterDemEncoding = .init(rawValue: 0)
   public static let terrarium: StyleRasterDemEncoding = .init(rawValue: 1)
   public var description: String {
@@ -641,10 +635,7 @@ public struct StyleTileScheme: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let xyz: StyleTileScheme = .init(rawValue: 0)
   public static let tms: StyleTileScheme = .init(rawValue: 1)
   public var description: String {

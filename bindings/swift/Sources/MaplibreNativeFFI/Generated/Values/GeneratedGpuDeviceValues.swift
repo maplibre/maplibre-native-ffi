@@ -325,10 +325,7 @@ public struct GpuPowerPreference: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   /// The GPU that draws the least power, such as an integrated one.
   public static let lowPower: GpuPowerPreference = .init(rawValue: 1)
   /// The fastest GPU, such as a discrete one.

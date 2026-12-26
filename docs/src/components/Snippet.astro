@@ -22,30 +22,32 @@ const { page, region } = Astro.props;
   const source = snippetSource(language.id, page);
   return (
     <div data-for-language={language.id}>
-      {source === undefined ? <p>No {language.label} example yet.</p> : (
-         <Code
-           code={extract(source, region)}
-           lang={language.lang}
-           title={language.title}
-           meta={`picker=${language.id}`}
-         />
-       )}
+      {source === undefined ? (
+        <p>No {language.label} example yet.</p>
+      ) : (
+        <Code
+          code={extract(source, region)}
+          lang={language.lang}
+          title={language.title}
+          meta={`picker=${language.id}`}
+        />
+      )}
     </div>
   );
 })}
 
 <script>
-import { languageStorageKey } from "../languages";
+  import { languageStorageKey } from "../languages";
 
-for (const select of document.querySelectorAll<HTMLSelectElement>(
-  ".language-picker select",
-)) {
-  select.addEventListener("change", () => {
-    const picked = select.value;
-    // This block hides, so put its picker back on its own language.
-    select.value = select.dataset.current ?? picked;
-    document.documentElement.dataset.language = picked;
-    localStorage.setItem(languageStorageKey, picked);
-  });
-}
+  for (const select of document.querySelectorAll<HTMLSelectElement>(
+    ".language-picker select",
+  )) {
+    select.addEventListener("change", () => {
+      const picked = select.value;
+      // This block hides, so put its picker back on its own language.
+      select.value = select.dataset.current ?? picked;
+      document.documentElement.dataset.language = picked;
+      localStorage.setItem(languageStorageKey, picked);
+    });
+  }
 </script>
