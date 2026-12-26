@@ -494,6 +494,27 @@ typedef enum mln_plugin_overlap_mode : uint32_t {
   MLN_PLUGIN_OVERLAP_COOPERATIVE = 2u,
 } mln_plugin_overlap_mode;
 
+/** How a layer blends with what is drawn below it. */
+typedef enum mln_plugin_layer_blend : uint32_t {
+  MLN_PLUGIN_LAYER_BLEND_NORMAL = 0u,
+  MLN_PLUGIN_LAYER_BLEND_MULTIPLY = 1u,
+  MLN_PLUGIN_LAYER_BLEND_SCREEN = 2u,
+  MLN_PLUGIN_LAYER_BLEND_OVERLAY = 3u,
+  MLN_PLUGIN_LAYER_BLEND_DARKEN = 4u,
+  MLN_PLUGIN_LAYER_BLEND_LIGHTEN = 5u,
+  MLN_PLUGIN_LAYER_BLEND_COLOR_DODGE = 6u,
+  MLN_PLUGIN_LAYER_BLEND_COLOR_BURN = 7u,
+  MLN_PLUGIN_LAYER_BLEND_HARD_LIGHT = 8u,
+  MLN_PLUGIN_LAYER_BLEND_SOFT_LIGHT = 9u,
+  MLN_PLUGIN_LAYER_BLEND_DIFFERENCE = 10u,
+  MLN_PLUGIN_LAYER_BLEND_EXCLUSION = 11u,
+  MLN_PLUGIN_LAYER_BLEND_HUE = 12u,
+  MLN_PLUGIN_LAYER_BLEND_SATURATION = 13u,
+  MLN_PLUGIN_LAYER_BLEND_COLOR = 14u,
+  MLN_PLUGIN_LAYER_BLEND_LUMINOSITY = 15u,
+  MLN_PLUGIN_LAYER_BLEND_PLUS_LIGHTER = 16u,
+} mln_plugin_layer_blend;
+
 /** When in a frame the renderer lends raw backend GPU commands to a layer. */
 typedef enum mln_plugin_lend_at : uint32_t {
   /** Outside the map's render pass, before passes begin (prerender). */
@@ -551,11 +572,14 @@ typedef struct mln_plugin_evaluation_result {
   uint8_t needs_repaint;
   uint8_t has_repaint_after;
   uint8_t reads_collision_shapes;
-  uint8_t reads_backdrop;
-  uint8_t blends;
+  /**
+   * The layer's `mln_plugin_layer_blend`.
+   * With any other value, the layer isn't drawn that frame.
+   */
+  uint8_t blend;
   uint8_t has_placement;
   uint8_t casts_shadow;
-  uint8_t _reserved[6];
+  uint8_t _reserved[7];
   mln_plugin_placement_params placement;
 } mln_plugin_evaluation_result;
 

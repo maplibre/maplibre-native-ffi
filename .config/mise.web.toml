@@ -14,13 +14,15 @@
 # AR_wasm32_unknown_unknown at its clang and llvm-ar.
 
 [tools]
-"github:wasm-bindgen/wasm-bindgen" = "0.2.130"
-"aqua:WebAssembly/binaryen" = "133"
+"github:wasm-bindgen/wasm-bindgen" = "0.2.131"
+# Aqua's 134.a package omits linux-arm64; the GitHub release still ships it.
+# version_prefix: mise would otherwise strip the leading "v" of "version_".
+"github:WebAssembly/binaryen" = { version = "134.a", version_prefix = "version_" }
 
 [env]
 # mln-rs's `c-web:build` rebuilds std for size with this nightly. Keep it in
 # sync with `MLN_NIGHTLY` in third_party/mln-rs/.config/mise/config.toml.
-MLN_NIGHTLY = "nightly-2026-11-04"
+MLN_NIGHTLY = "nightly-2026-12-24"
 
 [deps.rust-nightly]
 auto = true

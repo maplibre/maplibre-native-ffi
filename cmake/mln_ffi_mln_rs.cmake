@@ -527,6 +527,7 @@ function(mln_ffi_add_spirv_packs out_stamp)
       "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/shaders.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/conformance/*.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/glsl.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/tile_coverage.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/programs.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/core/builtins/src/layers/*/ubo.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/backends/glsl/src/*.rs"

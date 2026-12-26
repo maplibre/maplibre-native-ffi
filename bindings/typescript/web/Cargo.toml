@@ -27,7 +27,7 @@ gl = ["mln-rs-c/gl"]
 test = []
 
 [dependencies]
-js-sys = "0.3.107"
+js-sys = "0.3.108"
 # The features that mln-rs's tools/web-build.sh builds its own browser package
 # with, beside the backend.
 mln-rs-c = { path = "../../../third_party/mln-rs/ffi/c", default-features = false, features = [
@@ -40,7 +40,7 @@ mln-rs-c = { path = "../../../third_party/mln-rs/ffi/c", default-features = fals
 mln-rs-runtime = { path = "../../../third_party/mln-rs/ffi/runtime", default-features = false }
 # The version that mln-rs locks, which .config/mise.web.toml's wasm-bindgen
 # matches.
-wasm-bindgen = "=0.2.130"
+wasm-bindgen = "=0.2.131"
 
 [build-dependencies]
 cc = "1.11.1"
