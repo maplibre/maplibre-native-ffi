@@ -83,7 +83,6 @@ if [[ "$usage_preset" == linux-gnu-riscv64 ]]; then
     --env PUB_CACHE="${PUB_CACHE:-$HOME/.pub-cache}" \
     --env MLN_FFI_TEST_BACKEND \
     --workdir "$PWD" \
-    # Pin stays on a Dart SDK whose official image still publishes riscv64.
     "dart:{{vars.dart_version}}" sh -euc '
       # LLVM 19 lavapipe fails to JIT RISC-V shaders; match the QEMU roots.
       sed -i s/trixie/forky/g /etc/apt/sources.list.d/debian.sources
