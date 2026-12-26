@@ -150,9 +150,12 @@ function(mln_ffi_add_web_package target)
     DEPENDS "${package}/maplibre_native_c_bg.wasm")
   add_library(${target} INTERFACE)
   add_dependencies(${target} ${target}_build)
-  # The features that mln-rs's tools/web-build.sh builds the crate with.
+  # The features that mln-rs's tools/web-build.sh builds both browser modules
+  # with: the C library and the companion font-face shaper.
   mln_ffi_add_mln_rs_components(${target} --no-default-features --features
                                 "${feature},mlt,layers,video,plugins")
+  mln_ffi_add_cargo_about(${target} web-shaper
+                          "${MLN_FFI_MLN_RS_DIR}/ffi/web-shaper/Cargo.toml")
 
   mln_ffi_c_version(MLN_FFI_SCHEMA_VERSION)
   mln_ffi_artifact_backend_json()

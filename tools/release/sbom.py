@@ -9,6 +9,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+from collections.abc import Sequence
 from urllib.parse import quote
 
 REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
@@ -154,7 +155,7 @@ def cargo_components(
                 "--locked",
                 "--offline",
                 "--manifest-path",
-                str(manifest),
+                str(manifest.resolve()),
                 "--filter-platform",
                 target,
                 *flags,
@@ -199,18 +200,21 @@ def cargo_components(
     return components, dependencies, root
 
 
-def cargo_notices(about: dict) -> str:
-    sections = ["# Rust dependency notices\n"]
-    for license in about["licenses"]:
-        users = sorted(
-            {
+def cargo_notices(about: dict | Sequence[dict]) -> str:
+    inventories = [about] if isinstance(about, dict) else list(about)
+    grouped: dict[tuple[str, str, str], set[str]] = {}
+    for inventory in inventories:
+        for license in inventory["licenses"]:
+            key = (license["id"], license["name"], license["text"])
+            grouped.setdefault(key, set()).update(
                 f"{user['crate']['name']} {user['crate']['version']}"
                 for user in license["used_by"]
-            }
-        )
+            )
+    sections = ["# Rust dependency notices\n"]
+    for (license_id, name, text), users in sorted(grouped.items()):
         sections.append(
-            f"## {license['name']} ({license['id']})\n\n"
-            f"Used by: {', '.join(users)}\n\n```\n{license['text']}\n```\n"
+            f"## {name} ({license_id})\n\n"
+            f"Used by: {', '.join(sorted(users))}\n\n```\n{text}\n```\n"
         )
     return "\n".join(sections)
 
@@ -219,7 +223,7 @@ def native(
     records: list[dict],
     artifact: dict,
     output: pathlib.Path,
-    about: dict | None = None,
+    abouts: Sequence[tuple[pathlib.Path, dict]] = (),
     rust_target: str = "",
 ) -> dict:
     root = component(
@@ -264,11 +268,16 @@ def native(
         parent = refs[record["parent"]] if record["parent"] else root["bom-ref"]
         dependencies.setdefault(parent, set()).add(refs[record["name"]])
         dependencies.setdefault(refs[record["name"]], set())
-    if about is not None:
-        crates, graph, platform = cargo_components(about, rust_target)
-        components.extend(crates)
-        dependencies.update(graph)
-        dependencies[root["bom-ref"]].add(platform)
+    seen_components = {item["bom-ref"] for item in components}
+    for manifest, about in abouts:
+        crates, graph, crate_root = cargo_components(about, rust_target, manifest)
+        for item in crates:
+            if item["bom-ref"] not in seen_components:
+                seen_components.add(item["bom-ref"])
+                components.append(item)
+        for ref, children in graph.items():
+            dependencies.setdefault(ref, set()).update(children)
+        dependencies[root["bom-ref"]].add(crate_root)
     for name in sorted(
         set(artifact["link"]["libraries"] + artifact["link"]["frameworks"])
     ):
@@ -289,8 +298,10 @@ def native(
     (output / "licenses").mkdir(parents=True)
     for name, path in sorted(notices.items()):
         shutil.copyfile(path, output / "licenses" / name)
-    if about is not None:
-        (output / "licenses/rust.md").write_text(cargo_notices(about), encoding="utf-8")
+    if abouts:
+        (output / "licenses/rust.md").write_text(
+            cargo_notices([about for _, about in abouts]), encoding="utf-8"
+        )
     result = document(root, components, dependencies)
     write_json(output / SBOM_NAME, result)
     return result
@@ -303,14 +314,24 @@ def main() -> None:
     native_parser.add_argument("--records", required=True, type=pathlib.Path)
     native_parser.add_argument("--artifact", required=True, type=pathlib.Path)
     native_parser.add_argument("--output", required=True, type=pathlib.Path)
-    native_parser.add_argument("--cargo-about", type=pathlib.Path)
+    native_parser.add_argument(
+        "--cargo-about",
+        action="append",
+        default=[],
+        metavar=("MANIFEST", "INVENTORY"),
+        nargs=2,
+        type=pathlib.Path,
+    )
     native_parser.add_argument("--rust-target", default="")
     args = parser.parse_args()
     native(
         json.loads(args.records.read_text()),
         json.loads(args.artifact.read_text()),
         args.output,
-        json.loads(args.cargo_about.read_text()) if args.cargo_about else None,
+        [
+            (manifest, json.loads(inventory.read_text()))
+            for manifest, inventory in args.cargo_about
+        ],
         args.rust_target,
     )
 
