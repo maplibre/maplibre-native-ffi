@@ -762,27 +762,14 @@ function(mln_ffi_add_c_api_library target)
   mln_ffi_add_mln_rs_components(${target} ${feature_arguments})
 endfunction()
 
-# The components that the library carries: mln-rs, the Rust
-# crates that Cargo builds into it, as cargo-about lists them, and the Rust
-# standard library. The arguments after `target` are the feature arguments that
-# Cargo builds the crate with.
-function(mln_ffi_add_mln_rs_components target)
+# Runs cargo-about for one mln-rs crate and appends its manifest and inventory
+# to `target`, so mln_ffi_install_components merges every Rust module that a
+# package ships into one SBOM and notice bundle. The arguments after `manifest`
+# are the feature arguments that Cargo builds the crate with.
+function(mln_ffi_add_cargo_about target name manifest)
   find_program(CARGO_ABOUT_EXECUTABLE cargo-about REQUIRED)
-  find_program(RUSTC_EXECUTABLE rustc REQUIRED)
-  mln_ffi_add_component(
-    ${target}
-    mln-rs
-    https://github.com/maplibre/mln-rs
-    BSD-2-Clause
-    SOURCE
-    "${MLN_FFI_MLN_RS_DIR}"
-    NOTICES
-    "${MLN_FFI_MLN_RS_DIR}/LICENSE.md"
-    mln-rs.md)
-
-  set(inventory "${CMAKE_CURRENT_BINARY_DIR}/rust-components.json")
+  set(inventory "${CMAKE_CURRENT_BINARY_DIR}/rust-components-${name}.json")
   set(license_config "${PROJECT_SOURCE_DIR}/cmake/about.toml")
-  set(manifest "${MLN_FFI_MLN_RS_DIR}/ffi/c/Cargo.toml")
   set_property(
     DIRECTORY
     APPEND
@@ -808,7 +795,31 @@ function(mln_ffi_add_mln_rs_components target)
       "${inventory}"
     WORKING_DIRECTORY "${MLN_FFI_MLN_RS_DIR}"
     COMMAND_ERROR_IS_FATAL ANY)
-  set_property(TARGET ${target} PROPERTY MLN_FFI_CARGO_ABOUT "${inventory}")
+  set_property(
+    TARGET ${target}
+    APPEND
+    PROPERTY MLN_FFI_CARGO_ABOUT "${manifest}|${inventory}")
+endfunction()
+
+# The components that the library carries: mln-rs, the Rust
+# crates that Cargo builds into it, as cargo-about lists them, and the Rust
+# standard library. The arguments after `target` are the feature arguments that
+# Cargo builds the crate with.
+function(mln_ffi_add_mln_rs_components target)
+  find_program(RUSTC_EXECUTABLE rustc REQUIRED)
+  mln_ffi_add_component(
+    ${target}
+    mln-rs
+    https://github.com/maplibre/mln-rs
+    BSD-2-Clause
+    SOURCE
+    "${MLN_FFI_MLN_RS_DIR}"
+    NOTICES
+    "${MLN_FFI_MLN_RS_DIR}/LICENSE.md"
+    mln-rs.md)
+
+  mln_ffi_add_cargo_about(${target} c "${MLN_FFI_MLN_RS_DIR}/ffi/c/Cargo.toml"
+                          ${ARGN})
 
   execute_process(
     COMMAND "${RUSTC_EXECUTABLE}" --print sysroot
