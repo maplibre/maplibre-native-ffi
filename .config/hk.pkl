@@ -11,7 +11,7 @@ steps {
     // the default batch=false hits the cmd length limit on windows
     batch = true
   }
-  ["jactionlint"] = (Builtins.jactionlint) {}
+  ["arbitre"] = (Builtins.arbitre) {}
   // Whole-monorepo check: a task can depend on a task in another config root,
   // and each `mise.<env>.toml` adds or changes tasks of its own.
   ["mise-tasks"] {

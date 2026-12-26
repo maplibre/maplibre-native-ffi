@@ -127,9 +127,7 @@ class VendorTest(unittest.TestCase):
         self.assertEqual(owned, units)
 
     def test_every_runner_label_is_known(self):
-        labels = set(
-            load_yaml(".github/jactionlint.yaml")["self-hosted-runner"]["labels"]
-        )
+        labels = set(load_yaml(".github/arbitre.yaml")["self-hosted-runner"]["labels"])
         # The GitHub-hosted labels that targets run on.
         labels |= {"windows-11-arm"}
         for target in targets().values():
