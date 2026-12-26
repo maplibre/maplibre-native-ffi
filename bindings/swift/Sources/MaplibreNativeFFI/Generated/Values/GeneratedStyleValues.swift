@@ -823,10 +823,7 @@ public struct VideoPlayback: RawRepresentable, CustomStringConvertible,
   NativeOpenValue, Equatable, Hashable, Sendable
 {
   public let rawValue: UInt32
-  public init(rawValue: UInt32) {
-    self.rawValue = rawValue
-  }
-
+  public init(rawValue: UInt32) { self.rawValue = rawValue }
   public static let playing: VideoPlayback = .init(rawValue: 0)
   public static let paused: VideoPlayback = .init(rawValue: 1)
   public var description: String {
