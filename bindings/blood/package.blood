@@ -1,0 +1,13 @@
+Package {
+    name: "maplibre"
+    ffi: Ffi {
+        symbols: ["mln_blood_*"]
+        common: Link {
+            c_sources: [
+                "csrc/mln_blood_runtime.c"
+                "csrc/generated_c_abi.c"
+            ]
+            include_dirs: ["csrc"]
+        }
+    }
+}

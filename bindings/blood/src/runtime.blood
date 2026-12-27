@@ -1,0 +1,186 @@
+namespace maplibre
+
+/// An error reported by `libmaplibre_native_c` or the Blood binding runtime.
+@derive(Eq, Show)
+pub struct Error {
+    pub kind: ErrorKind
+    pub raw_status: i32
+    pub message: str
+}
+
+/// The generations published by a committed map command.
+@derive(Copy, Eq, Show)
+pub struct CommandCompletion {
+    pub generation: u64
+    /// The first map render update that includes the command.
+    pub render_update_generation: u64
+}
+
+/// Sets the path to `libmaplibre_native_c` before the first call loads it.
+///
+/// If unset, the binding checks `MLN_FFI_LIB_PATH` and then falls back to the
+/// platform default library name (`libmaplibre_native_c.dylib`,
+/// `libmaplibre_native_c.so`, or `maplibre_native_c.dll`).
+pub fn set_library_path(path: str) needs { Native } fails { Error } {
+    let bytes = std.bytes.of_str(path)
+    let rc = Native.set_library_path(bytes)
+    if rc != 0 {
+        fail Error {
+            kind: .InvalidState
+            raw_status: rc
+            message: "library path cannot be changed after libmaplibre_native_c is loaded"
+        }
+    }
+}
+
+/// Reads and frees a C-allocated wire response buffer, checking its ok/error header.
+pub fn take_response_bytes(buf_id: u64) -> Vec<u8> needs { Native } fails { Error } {
+    if buf_id == 0 {
+        fail Error {
+            kind: .LibraryLoadFailed
+            raw_status: -1
+            message: "native bridge returned a null response buffer"
+        }
+    }
+    defer Native.buf_free(buf_id)
+    let len = Native.buf_len(buf_id).to_u64()
+    let data = Vec.filled<u8>(len, 0u8)
+    if len > 0 {
+        Native.buf_copy(buf_id, mut data)
+    }
+    let r = wire.Reader.new(data.view_of())
+    let tag = r.read_u8()
+    if tag != 0u8 {
+        let raw_status = r.read_i32()
+        let message = r.read_str()
+        fail Error {
+            kind: error_kind_from_raw(raw_status)
+            raw_status
+            message
+        }
+    }
+    data
+}
+
+/// Checks an immediate unit-returning wire response buffer.
+pub fn check_unit_response(buf_id: u64) needs { Native } fails { Error } {
+    let _ = take_response_bytes(buf_id)?
+}
+
+/// Checks that the loaded library's C ABI version matches the generated bindings.
+pub fn validate_abi_version() needs { Native } fails { Error } {
+    let actual = c_version()
+    if actual != C_VERSION {
+        fail Error {
+            kind: .AbiVersionMismatch
+            raw_status: error_kind_to_raw(.Unsupported) ?? -4
+            message: "unsupported MapLibre Native C ABI version: expected $C_VERSION, got $actual"
+        }
+    }
+}
+
+/// Checks a string for embedded NUL bytes before passing it to C.
+pub fn check_no_nul(s: str) fails { Error } {
+    let bytes = std.bytes.of_str(s)
+    for b in bytes {
+        if b == 0u8 {
+            fail Error {
+                kind: .InvalidString
+                raw_status: error_kind_to_raw(.InvalidArgument) ?? -1
+                message: "the string contains a NUL byte"
+            }
+        }
+    }
+}
+
+/// Boxes a linear `Sink<T>` in a thread-safe Blood hot box, returning its opaque ID.
+pub fn box_sink<T: std.Portable + std.Storable>(move sink: std.sync.Sink<T>) -> u64 {
+    match std.hot.try_box_new_shared<std.sync.Sink<T>>(move sink) {
+        .Ok(id) => id
+        .Err(s) => {
+            std.sync.Sink.release(move s)
+            0u64
+        }
+    }
+}
+
+/// Releases an unused callback sink box that was never transferred to native.
+pub fn drop_sink_box<T: std.Portable + std.Storable>(box_id: u64) {
+    if box_id == 0u64 {
+        return
+    }
+    if std.hot.try_box_into_inner<std.sync.Sink<T>>(box_id) is .Some(sink) {
+        std.sync.Sink.release(move sink)
+    }
+}
+
+/// Decodes an asynchronous operation's completion payload from the C bridge wire buffer.
+pub trait FutureDecode {
+    fn decode_future(gen: u64, render_gen: u64, move data: Vec<u8>) -> Self
+}
+
+impl FutureDecode for () {
+    fn decode_future(_gen: u64, _render_gen: u64, move _data: Vec<u8>) -> () {}
+}
+
+impl FutureDecode for CommandCompletion {
+    fn decode_future(gen: u64, render_gen: u64, move _data: Vec<u8>) -> CommandCompletion {
+        CommandCompletion { generation: gen, render_update_generation: render_gen }
+    }
+}
+
+/// One pending asynchronous operation from `libmaplibre-native-c`.
+///
+/// Call `await` to wait for completion and decode the result, `try_await` to
+/// poll without blocking, or `dispose` to abandon the future without leaking.
+pub struct Future<T> {
+    priv raw: u64
+}
+
+pub fn Future.from_raw<T>(raw: u64) -> Future<T> {
+    Future { raw }
+}
+
+pub fn Future.is_ready<T>(f: Future<T>) -> bool needs { Native } {
+    if f.raw == 0 {
+        return true
+    }
+    Native.future_is_ready(f.raw)
+}
+
+pub fn Future.await<T: FutureDecode>(move f: Future<T>) -> T needs { Native } fails { Error } {
+    if f.raw == 0 {
+        fail Error {
+            kind: .AlreadyCompleted
+            raw_status: -2
+            message: "the operation already completed"
+        }
+    }
+    let buf_id = Native.future_wait(f.raw)
+    let data = take_response_bytes(buf_id)?
+    let gen = std.bytes.load_u64_le(data.view_of(), 1u64)
+    let render_gen = std.bytes.load_u64_le(data.view_of(), 9u64)
+    T.decode_future(gen, render_gen, move data)
+}
+
+pub fn Future.try_await<T: FutureDecode>(mut f: Future<T>) -> Option<T> needs { Native } fails { Error } {
+    if f.raw == 0 {
+        return .None
+    }
+    let buf_id = Native.future_try_take(f.raw)
+    if buf_id == 0 {
+        return .None
+    }
+    f.raw = 0
+    let data = take_response_bytes(buf_id)?
+    let gen = std.bytes.load_u64_le(data.view_of(), 1u64)
+    let render_gen = std.bytes.load_u64_le(data.view_of(), 9u64)
+    .Some(T.decode_future(gen, render_gen, move data))
+}
+
+pub fn Future.dispose<T>(mut f: Future<T>) needs { Native } {
+    if f.raw != 0 {
+        Native.future_dispose(f.raw)
+        f.raw = 0
+    }
+}

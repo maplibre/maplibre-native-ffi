@@ -1,0 +1,264 @@
+namespace maplibre
+
+priv const TEST_STYLE_JSON: str = "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#336699\"}}]}"
+
+test "status mapping and ABI version validation" {
+    provide { Native } {
+        assert(c_version() == C_VERSION)
+        validate_abi_version()?
+        assert(error_kind_from_raw(-1i32) == .InvalidArgument)
+        assert(error_kind_from_raw(-9999i32) == .UnknownStatus)
+        assert(error_kind_to_raw(.InvalidState) == .Some(-2i32))
+        assert(error_kind_to_raw(.UnknownStatus) == .None)
+    }
+}
+
+test "runtime, map lifecycle, style expression, and projection" {
+    provide { Native } {
+        let rt = Runtime.create(.None)?
+        defer { if !rt.is_null() { rt.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let created = rt.create_map(
+            MapCreateOptions {
+                initial_extent: LogicalExtent { width: 64u32, height: 64u32, scale_factor: 1.0 }
+            },
+        )?
+        let map = created.map
+        defer { if !map.is_null() { map.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+        created.ready.await()?
+
+        let snap = map.get_snapshot()?
+        assert(snap.generation >= 0u64)
+
+        // Caller-sized text output (StyleExpression.evaluate)
+        let expr = StyleExpression.create("[\"+\", 20, 22]", .None)?
+        defer { if !expr.is_null() { expr.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+        let eval_json = expr.evaluate(.None)?
+        assert(eval_json == "42.0")
+
+        // Sized-by array output (Map.pixels_for_lat_lngs)
+        let coords: Vec<LatLng> = [LatLng { latitude: 0.0, longitude: 0.0 }]
+        let pts = map.pixels_for_lat_lngs(.None, coords)?
+        assert(pts.len() == 1u64)
+
+        // Orderly async release
+        map.release()?.await()?
+        assert(map.is_null())
+        rt.release()?.await()?
+        assert(rt.is_null())
+    }
+}
+
+test "offscreen target renders background pixels and wakes channel" {
+    provide { Native, std.tasks.PoolTasks } {
+        let rt = Runtime.create(.None)?
+        defer { if !rt.is_null() { rt.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let created = rt.create_map(
+            MapCreateOptions {
+                initial_extent: LogicalExtent { width: 32u32, height: 16u32, scale_factor: 1.0 }
+            },
+        )?
+        let map = created.map
+        defer { if !map.is_null() { map.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+        created.ready.await()?
+
+        let _ = map.set_style(.Text(TEST_STYLE_JSON))?.await()?
+
+        let (frame_wake, wake_rx) = Wake.channel(16u64)
+        defer std.sync.Channel.release(move wake_rx)
+
+        let target = RenderTarget.Offscreen(
+            OffscreenTarget { logical_size: LogicalSize { width: 32u32, height: 16u32 } },
+        )
+        map.attach_target(
+            target,
+            .None,
+            RenderAttachOptions { driver: .CoreWorker, frame_wake },
+        )?.await()?
+
+        let caps = map.get_render_capabilities()?
+        assert(caps.flags.readback)
+
+        // Render until the background layer draws
+        let rendered = loop (attempt: u64 = 1u64) {
+            map.demand_frame(
+                FrameDemand { flags: FrameDemandFlag { force: true }, token: attempt },
+            )?
+            let _ = wake_rx.recv()?
+            let batch = map.drain_frame_results()?
+            let ok = false
+            for res in batch {
+                if res.disposition == .Rendered {
+                    ok = true
+                }
+            }
+            if ok || attempt >= 16u64 {
+                break ok
+            }
+            continue(attempt + 1u64)
+        }
+        assert(rendered)
+
+        let img = map.read_texture()?.await()?
+        assert(img.info.width == 32u32)
+        assert(img.info.height == 16u32)
+        assert(img.data.len() == img.info.byte_length)
+
+        // Verify center pixel matches #336699 (51, 102, 153, 255) within tolerance
+        let off = ((img.info.height / 2u32) * img.info.stride + (img.info.width / 2u32) * 4u32).to_u64()
+        let r = img.data[off].to_i32()
+        let g = img.data[off + 1u64].to_i32()
+        let b = img.data[off + 2u64].to_i32()
+        let a = img.data[off + 3u64].to_i32()
+        assert(r >= 49i32 && r <= 53i32)
+        assert(g >= 100i32 && g <= 104i32)
+        assert(b >= 151i32 && b <= 155i32)
+        assert(a == 255i32)
+
+        map.detach_target()?.await()?
+        map.release()?.await()?
+        rt.release()?.await()?
+    }
+}
+
+test "exported ring target yields scoped frame texture" {
+    provide { Native, std.tasks.PoolTasks } {
+        let rt = Runtime.create(.None)?
+        defer { if !rt.is_null() { rt.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let created = rt.create_map(
+            MapCreateOptions {
+                initial_extent: LogicalExtent { width: 32u32, height: 16u32, scale_factor: 1.0 }
+            },
+        )?
+        let map = created.map
+        defer { if !map.is_null() { map.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+        created.ready.await()?
+
+        let _ = map.set_style(.Text(TEST_STYLE_JSON))?.await()?
+
+        let (frame_wake, wake_rx) = Wake.channel(16u64)
+        defer std.sync.Channel.release(move wake_rx)
+
+        let target = RenderTarget.ExportedRing(
+            ExportedRingTarget {
+                logical_size: LogicalSize { width: 32u32, height: 16u32 }
+                texture_count: 2u32
+                export_kinds: GpuExportKindFlag { io_surface: true, dxgi_shared_handle: true, opaque_fd: true }
+            },
+        )
+        map.attach_target(
+            target,
+            .None,
+            RenderAttachOptions { driver: .CoreWorker, frame_wake },
+        )?.await()?
+
+        map.demand_frame(
+            FrameDemand { flags: FrameDemandFlag { force: true }, token: 1u64 },
+        )?
+        let _ = wake_rx.recv()?
+        let _ = map.drain_frame_results()?
+
+        let .Some(frame) = map.acquire_frame()? else {
+            assert(false)
+            return
+        }
+        let info = frame.get_info()?
+        assert(info.width == 32u32)
+        assert(info.height == 16u32)
+
+        let caps = map.get_render_capabilities()?
+        let tex_kind: AcquiredFrameTextureKind = match caps.export_kind {
+            .IoSurface => .IoSurface
+            .DmaBuf => .DmaBuf
+            .AndroidHardwareBuffer => .AndroidHardwareBuffer
+            .DxgiSharedHandle => .DxgiSharedTexture
+            _ => .OpaqueFd
+        }
+        let got_tex = frame.with_texture(tex_kind) { tex =>
+            match tex {
+                .IoSurface(_) => true
+                .DmaBuf(_) => true
+                .DxgiSharedTexture(_) => true
+                .OpaqueFd(_) => true
+                _ => false
+            }
+        }?
+        assert(got_tex)
+        frame.discard()?
+
+        map.detach_target()?.await()?
+        map.release()?.await()?
+        rt.release()?.await()?
+    }
+}
+
+test "plugin source channel answers tile requests" {
+    provide { Native, std.tasks.PoolTasks } {
+        let builder = RegistryBuilder.create(true)?
+        defer { if !builder.is_null() { builder.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let (handler, tile_rx) = PluginSourceHandler.channel(16u64)
+        defer std.sync.Channel.release(move tile_rx)
+
+        builder.register_source_type(
+            PluginSourceTypeOptions {
+                name: "blood-test-source"
+                kind_options: .Geometry(PluginGeometrySourceOptions {})
+            },
+            handler,
+        )?
+        let registry = builder.build()?
+        defer { if !registry.is_null() { registry.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let rt = Runtime.create(.Some(RuntimeOptions { registry: .Some(registry) }))?
+        defer { if !rt.is_null() { rt.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+
+        let created = rt.create_map(
+            MapCreateOptions {
+                initial_extent: LogicalExtent { width: 32u32, height: 32u32, scale_factor: 1.0 }
+            },
+        )?
+        let map = created.map
+        defer { if !map.is_null() { map.dispose() catch { e => assert(e.raw_status == 0i32) } } }
+        created.ready.await()?
+
+        let _ = map.set_style(.Text(TEST_STYLE_JSON))?.await()?
+        let _ = map.add_style_source_json("plugin", "{\"type\":\"blood-test-source\"}")?.await()?
+        let _ = map.add_style_layer_json("{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"plugin\"}", .None)?.await()?
+
+        let (frame_wake, wake_rx) = Wake.channel(16u64)
+        defer std.sync.Channel.release(move wake_rx)
+
+        map.attach_target(
+            RenderTarget.Offscreen(
+                OffscreenTarget { logical_size: LogicalSize { width: 32u32, height: 32u32 } },
+            ),
+            .None,
+            RenderAttachOptions { driver: .CoreWorker, frame_wake },
+        )?.await()?
+
+        map.demand_frame(
+            FrameDemand { flags: FrameDemandFlag { force: true }, token: 1u64 },
+        )?
+        let _ = wake_rx.recv()?
+
+        let got_source = loop (i: u64 = 0u64) {
+            if i >= 16u64 { break "" }
+            match tile_rx.recv()? {
+                .FetchTile { info, request } => {
+                    let req = request
+                    req.deliver(.Geojson(PluginTileJson { json: "{\"type\":\"FeatureCollection\",\"features\":[]}" }))?
+                    break info.source_id
+                }
+                .CancelTile { .. } => continue(i + 1u64)
+            }
+        }
+        assert(got_source == "plugin")
+
+        map.detach_target()?.await()?
+        map.release()?.await()?
+        rt.release()?.await()?
+    }
+}

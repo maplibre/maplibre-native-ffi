@@ -1,0 +1,147 @@
+namespace maplibre.wire
+
+/// Little-endian binary writer used to encode FFI arguments for the C bridge.
+pub struct Writer {
+    buf: std.bytes.Bytes
+}
+
+pub fn Writer.new() -> Writer {
+    Writer { buf: std.bytes.Bytes.new() }
+}
+
+pub fn Writer.view_of(w: Writer) -> [u8] {
+    w.buf.view_of()
+}
+
+pub fn Writer.len(w: Writer) -> u64 {
+    w.buf.len()
+}
+
+pub fn Writer.write_u8(mut w: Writer, v: u8) {
+    w.buf.push_byte(v)
+}
+
+pub fn Writer.write_i8(mut w: Writer, v: i8) {
+    w.buf.push_byte(v.to_u8())
+}
+
+pub fn Writer.write_u16(mut w: Writer, v: u16) {
+    w.buf.push_u16_le(v)
+}
+
+pub fn Writer.write_i16(mut w: Writer, v: i16) {
+    w.buf.push_u16_le(v.to_u16())
+}
+
+pub fn Writer.write_u32(mut w: Writer, v: u32) {
+    w.buf.push_u32_le(v)
+}
+
+pub fn Writer.write_i32(mut w: Writer, v: i32) {
+    w.buf.push_u32_le(v.to_u32())
+}
+
+pub fn Writer.write_u64(mut w: Writer, v: u64) {
+    w.buf.push_u64_le(v)
+}
+
+pub fn Writer.write_i64(mut w: Writer, v: i64) {
+    w.buf.push_u64_le(v.to_u64())
+}
+
+pub fn Writer.write_f32(mut w: Writer, v: f32) {
+    w.buf.push_u32_le(std.f32.to_bits(v))
+}
+
+pub fn Writer.write_f64(mut w: Writer, v: f64) {
+    w.buf.push_u64_le(std.f64.to_bits(v))
+}
+
+pub fn Writer.write_bool(mut w: Writer, v: bool) {
+    w.buf.push_byte(if v { 1u8 } else { 0u8 })
+}
+
+pub fn Writer.write_bytes(mut w: Writer, data: [u8]) {
+    w.buf.push_u64_le(data.len())
+    w.buf.push_bytes(data)
+}
+
+pub fn Writer.write_str(mut w: Writer, s: str) {
+    w.buf.push_u64_le(s.len())
+    w.buf.push_str(s)
+}
+
+/// Little-endian binary reader used to decode FFI outputs from the C bridge.
+pub struct Reader {
+    inner: std.bytes.Reader
+}
+
+pub fn Reader.new(bytes: [u8]) -> Reader {
+    Reader { inner: std.bytes.Reader.new(bytes) }
+}
+
+pub fn Reader.read_u8(mut r: Reader) -> u8 {
+    r.inner.u8() ?? 0u8
+}
+
+pub fn Reader.read_i8(mut r: Reader) -> i8 {
+    r.inner.i8() ?? 0i8
+}
+
+pub fn Reader.read_u16(mut r: Reader) -> u16 {
+    r.inner.u16_le() ?? 0u16
+}
+
+pub fn Reader.read_i16(mut r: Reader) -> i16 {
+    r.inner.i16_le() ?? 0i16
+}
+
+pub fn Reader.read_u32(mut r: Reader) -> u32 {
+    r.inner.u32_le() ?? 0u32
+}
+
+pub fn Reader.read_i32(mut r: Reader) -> i32 {
+    r.inner.i32_le() ?? 0i32
+}
+
+pub fn Reader.read_u64(mut r: Reader) -> u64 {
+    r.inner.u64_le() ?? 0u64
+}
+
+pub fn Reader.read_i64(mut r: Reader) -> i64 {
+    r.inner.i64_le() ?? 0i64
+}
+
+pub fn Reader.read_f32(mut r: Reader) -> f32 {
+    std.f32.from_bits(r.read_u32())
+}
+
+pub fn Reader.read_f64(mut r: Reader) -> f64 {
+    std.f64.from_bits(r.read_u64())
+}
+
+pub fn Reader.read_bool(mut r: Reader) -> bool {
+    r.read_u8() != 0u8
+}
+
+pub fn Reader.read_bytes(mut r: Reader) -> Vec<u8> {
+    let n = r.read_u64()
+    if n == 0 {
+        return []
+    }
+    let .Some(slice) = r.inner.take(n) else { return [] }
+    let out = Vec.with_capacity<u8>(n)
+    for b in slice {
+        out.push(b)
+    }
+    out
+}
+
+pub fn Reader.read_str(mut r: Reader) -> str {
+    let n = r.read_u64()
+    if n == 0 {
+        return ""
+    }
+    let .Some(slice) = r.inner.take(n) else { return "" }
+    std.text.from_utf8_slice(slice) ?? ""
+}

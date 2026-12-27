@@ -1,0 +1,389 @@
+namespace blood_ui_example
+
+priv const DEFAULT_STYLE_URL: str = "https://tiles.openfreemap.org/styles/liberty"
+priv const INITIAL_W: u32 = 960u32
+priv const INITIAL_H: u32 = 640u32
+priv const WIN_MAIN: u8 = 0u8
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Tick
+    ZoomIn
+    ZoomOut
+    Reset
+    Pan { dx: f32, dy: f32 }
+    Wheel { dy: f32 }
+    PointerDown { x: f32, y: f32 }
+    PointerMove { x: f32, y: f32 }
+    PointerUp
+    Quit
+}
+
+pub struct AppState {
+    width: u32
+    height: u32
+    zoom: f64
+    lat: f64
+    lng: f64
+    dragging: bool
+    last_x: f32
+    last_y: f32
+    img: ui.ImageId
+    slot: ui.ExternalSlot
+    map: maplibre.Map
+    running: bool
+    needs_frame: bool
+    frame_in_flight: bool
+}
+
+fn build_shell(_s: AppState, mut sh: ui.app.Shell<u8, Msg>) {
+    sh.window(WIN_MAIN, "MapLibre Native FFI — Blood UI", INITIAL_W.to_f32(), INITIAL_H.to_f32())
+    sh.on_close(Msg.Quit)
+    sh.on_quit(Msg.Quit)
+    sh.every("map_tick", std.time.millis(16), Msg.Tick)
+}
+
+fn draw_app(_win: u8, s: AppState, mut v: ui.View<Msg>) {
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.image(
+            "map",
+            ui.Size { w: s.width.to_f32(), h: s.height.to_f32() },
+            s.img,
+        )
+        v.on_input { move ev =>
+            match ev.kind {
+                .Down { button: .Left, .. } => .Send(Msg.PointerDown { x: ev.x, y: ev.y })
+                .Move => .Send(Msg.PointerMove { x: ev.x, y: ev.y })
+                .Up { button: .Left } => .Send(Msg.PointerUp)
+                .Wheel { dy, .. } => .Send(Msg.Wheel { dy })
+                _ => .Pass
+            }
+        }
+        v.row("hud", ui.Box { pad: ui.Insets.all(12.0), gap: 8.0 }) { mut v =>
+            v.button("zoom_in", "+", Msg.ZoomIn)
+            v.button("zoom_out", "-", Msg.ZoomOut)
+            v.button("reset", "Reset", Msg.Reset)
+        }
+    }
+}
+
+fn apply_camera(mut s: AppState) needs { maplibre.Native, std.sys.Stdio } {
+    let opts = maplibre.CameraOptions {
+        center: .Some(maplibre.LatLng { latitude: s.lat, longitude: s.lng })
+        zoom: .Some(s.zoom)
+    }
+    let update = maplibre.CameraUpdate { camera: opts }
+    let _ = try { s.map.update_camera_discarding(update)? } catch {
+        maplibre.Error { message, .. } => std.sys.Stdio.eprintln("camera update failed: $message")
+    }
+    s.needs_frame = true
+}
+
+fn handle_msg(
+    mut s: AppState,
+    move msg: Msg,
+    mut cmds: ui.Cmds<Msg>,
+) needs { maplibre.Native, std.sys.Stdio } {
+    match move msg {
+        .Quit => {
+            s.running = false
+            cmds.quit()
+        }
+        .ZoomIn => {
+            s.zoom = std.f64.clamp(s.zoom + 1.0, 0.0, 20.0)
+            apply_camera(mut s)
+        }
+        .ZoomOut => {
+            s.zoom = std.f64.clamp(s.zoom - 1.0, 0.0, 20.0)
+            apply_camera(mut s)
+        }
+        .Reset => {
+            s.lat = 0.0
+            s.lng = 0.0
+            s.zoom = 1.5
+            apply_camera(mut s)
+        }
+        .PointerDown { x, y } => {
+            s.dragging = true
+            s.last_x = x
+            s.last_y = y
+        }
+        .PointerUp => {
+            s.dragging = false
+        }
+        .PointerMove { x, y } => {
+            if s.dragging {
+                let dx = x - s.last_x
+                let dy = y - s.last_y
+                s.last_x = x
+                s.last_y = y
+                let delta = maplibre.CameraDelta {
+                    offset: .Some(maplibre.ScreenPoint { x: dx.to_f64(), y: dy.to_f64() })
+                }
+                let _ = try { s.map.apply_camera_delta_discarding(delta)? } catch {
+                    maplibre.Error { message, .. } => std.sys.Stdio.eprintln("pan failed: $message")
+                }
+                s.needs_frame = true
+            }
+        }
+        .Pan { dx, dy } => {
+            let delta = maplibre.CameraDelta {
+                offset: .Some(maplibre.ScreenPoint { x: dx.to_f64(), y: dy.to_f64() })
+            }
+            let _ = try { s.map.apply_camera_delta_discarding(delta)? } catch {
+                maplibre.Error { message, .. } => std.sys.Stdio.eprintln("pan failed: $message")
+            }
+            s.needs_frame = true
+        }
+        .Wheel { dy } => {
+            let factor = std.f64.clamp(1.0 - dy.to_f64() * 0.005, 0.5, 2.0)
+            let delta = maplibre.CameraDelta { scale: .Some(factor) }
+            let _ = try { s.map.apply_camera_delta_discarding(delta)? } catch {
+                maplibre.Error { message, .. } => std.sys.Stdio.eprintln("zoom failed: $message")
+            }
+            s.needs_frame = true
+        }
+        .Tick => ()
+    }
+}
+
+fn step_map_render(
+    mut s: AppState,
+    mut pending_read: Option<maplibre.Future<maplibre.TextureReadbackResult>>,
+    mut runner: ui.app.Runner<u8, Msg>,
+    token: u64,
+) -> u64 needs { maplibre.Native, ui.WindowHost, std.sys.Stdio } {
+    // 1. Complete any in-flight pixel readback and upload to the Blood UI GPU slot.
+    let pending = std.mem.replace(mut pending_read, .None)
+    if pending is .Some(fut) {
+        let ready = try { fut.try_await()? } catch {
+            maplibre.Error { message, .. } => {
+                std.sys.Stdio.eprintln("texture readback failed: $message")
+                .None
+            }
+        }
+        if ready is .Some(img) {
+            let _ = runner.with_window(WIN_MAIN) { mut sh =>
+                let _ = sh.upload_external(
+                    s.slot,
+                    img.data.view_of(),
+                    img.info.width.to_u64(),
+                    img.info.height.to_u64(),
+                    ui.PixelOrder.Rgba8,
+                )
+            }
+            runner.invalidate(WIN_MAIN)
+        } else {
+            pending_read = .Some(move fut)
+        }
+    }
+
+    // 2. Drain rendered frame notifications and start a texture readback.
+    let drained = try { s.map.drain_frame_results()? } catch {
+        maplibre.Error { message, .. } => {
+            std.sys.Stdio.eprintln("drain_frame_results failed: $message")
+            []
+        }
+    }
+    let saw_frame = false
+    for res in drained {
+        if res.disposition == .Rendered {
+            saw_frame = true
+        }
+    }
+    if saw_frame {
+        s.frame_in_flight = false
+        if pending_read.is_none() {
+            let read_fut: Option<maplibre.Future<maplibre.TextureReadbackResult>> = try {
+                .Some(s.map.read_texture()?)
+            } catch {
+                maplibre.Error { message, .. } => {
+                    std.sys.Stdio.eprintln("read_texture failed: $message")
+                    .None
+                }
+            }
+            pending_read = move read_fut
+        }
+    }
+
+    // 3. Demand a fresh frame when dirty or waiting for tiles.
+    if !s.frame_in_flight && pending_read.is_none() {
+        let next_tok = token + 1u64
+        let demand = maplibre.FrameDemand {
+            flags: maplibre.FrameDemandFlag { force: s.needs_frame }
+            token: next_tok
+        }
+        let ok = try {
+            s.map.demand_frame(demand)?
+            true
+        } catch {
+            maplibre.Error { message, .. } => {
+                std.sys.Stdio.eprintln("demand_frame failed: $message")
+                false
+            }
+        }
+        if ok {
+            s.needs_frame = false
+            s.frame_in_flight = true
+            return next_tok
+        }
+    }
+    token
+}
+
+fn run_app() -> u8 needs { ui.WindowHost, maplibre.Native, std.sys.Stdio } fails { maplibre.Error } {
+    let .Some(slot) = ui.ExternalSlot.new(1u32) else {
+        std.sys.Stdio.eprintln("failed to allocate external texture slot")
+        return 2u8
+    }
+    let rt = maplibre.Runtime.create(.None)?
+    defer {
+        if !rt.is_null() {
+            rt.dispose() catch {
+                maplibre.Error { message, .. } => std.sys.Stdio.eprintln("runtime dispose failed: $message")
+            }
+        }
+    }
+
+    let created = rt.create_map(
+        maplibre.MapCreateOptions {
+            initial_extent: maplibre.LogicalExtent {
+                width: INITIAL_W
+                height: INITIAL_H
+                scale_factor: 1.0
+            }
+        },
+    )?
+    let map = created.map
+    defer {
+        if !map.is_null() {
+            map.dispose() catch {
+                maplibre.Error { message, .. } => std.sys.Stdio.eprintln("map dispose failed: $message")
+            }
+        }
+    }
+    created.ready.await()?
+    map.set_style_discarding(.Url(DEFAULT_STYLE_URL))?
+
+    let target = maplibre.RenderTarget.Offscreen(
+        maplibre.OffscreenTarget {
+            logical_size: maplibre.LogicalSize { width: INITIAL_W, height: INITIAL_H }
+        },
+    )
+    map.attach_target(target, .None, maplibre.RenderAttachOptions { driver: .CoreWorker })?.await()?
+
+    let runner = ui.app.Runner.open<u8, Msg>()
+    defer runner.close()
+
+    let state = AppState {
+        width: INITIAL_W
+        height: INITIAL_H
+        zoom: 1.5
+        lat: 0.0
+        lng: 0.0
+        dragging: false
+        last_x: 0.0
+        last_y: 0.0
+        img: ui.ImageId.external(slot)
+        slot
+        map
+        running: true
+        needs_frame: true
+        frame_in_flight: false
+    }
+
+    let pending_read: Option<maplibre.Future<maplibre.TextureReadbackResult>> = .None
+    let tok: u64 = 0u64
+    while state.running {
+        tok = step_map_render(mut state, mut pending_read, mut runner, tok)
+        let alive = runner.next(
+            mut state,
+            build_shell,
+            draw_app,
+            { mut st, move m, mut c => handle_msg(mut st, move m, mut c) },
+        )
+        if !alive {
+            break
+        }
+    }
+
+    let leftover = std.mem.replace(mut pending_read, .None)
+    if leftover is .Some(fut) {
+        fut.dispose()
+    }
+    state.map.detach_target()?.await()?
+    0u8
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, maplibre.Native, std.sys.SystemStdio } {
+        try { run_app()? } catch {
+            maplibre.Error { message, .. } => {
+                std.sys.Stdio.eprintln("blood-ui map error: $message")
+                1u8
+            }
+        }
+    }
+}
+
+test "headless blood-ui map frame uploads into external slot" {
+    provide { ui.WindowHost, maplibre.Native, std.tasks.PoolTasks } {
+        let .Some(slot) = ui.ExternalSlot.new(1u32) else {
+            assert(false)
+            return
+        }
+        let rt = maplibre.Runtime.create(.None)?
+        defer {
+            if !rt.is_null() {
+                rt.dispose() catch { e => assert(e.raw_status == 0i32) }
+            }
+        }
+
+        let created = rt.create_map(
+            maplibre.MapCreateOptions {
+                initial_extent: maplibre.LogicalExtent { width: 32u32, height: 32u32, scale_factor: 1.0 }
+            },
+        )?
+        let map = created.map
+        defer {
+            if !map.is_null() {
+                map.dispose() catch { e => assert(e.raw_status == 0i32) }
+            }
+        }
+        created.ready.await()?
+
+        let style = "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"bg\",\"type\":\"background\",\"paint\":{\"background-color\":\"#228844\"}}]}"
+        let _ = map.set_style(.Text(style))?.await()?
+
+        let (wake, wake_rx) = maplibre.Wake.channel(8u64)
+        defer std.sync.Channel.release(move wake_rx)
+
+        map.attach_target(
+            maplibre.RenderTarget.Offscreen(
+                maplibre.OffscreenTarget {
+                    logical_size: maplibre.LogicalSize { width: 32u32, height: 32u32 }
+                },
+            ),
+            .None,
+            maplibre.RenderAttachOptions { driver: .CoreWorker, frame_wake: wake },
+        )?.await()?
+
+        map.demand_frame(
+            maplibre.FrameDemand { flags: maplibre.FrameDemandFlag { force: true }, token: 1u64 },
+        )?
+        let _ = wake_rx.recv()?
+        let _ = map.drain_frame_results()?
+
+        let img = map.read_texture()?.await()?
+        assert(img.info.width == 32u32)
+        assert(img.info.height == 32u32)
+
+        let sh = ui.Window.headless(.Dark)
+        let _ = sh.upload_external(slot, img.data.view_of(), 32u64, 32u64, ui.PixelOrder.Rgba8)
+        assert(ui.ImageId.external(slot).is_external())
+
+        map.detach_target()?.await()?
+        map.release()?.await()?
+        rt.release()?.await()?
+    }
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Test the Blood binding against a native preset's install."
+#MISE extends="ffi:test"
+#MISE shell="bash"
+set -euo pipefail
+
+export PATH="$HOME/.blood/bin:$PATH"
+native_install_dir="$MISE_MONOREPO_ROOT/build/$usage_preset/install"
+case "$usage_preset" in
+  macos-*)
+    export MLN_FFI_LIB_PATH="$native_install_dir/lib/libmaplibre-native-c.dylib"
+    ;;
+  windows-* | mingw-*)
+    export MLN_FFI_LIB_PATH="$native_install_dir/bin/maplibre-native-c.dll"
+    ;;
+  *)
+    export MLN_FFI_LIB_PATH="$native_install_dir/lib/libmaplibre-native-c.so"
+    ;;
+esac
+
+cd "$MISE_MONOREPO_ROOT"
+blood test bindings/blood --show-output
