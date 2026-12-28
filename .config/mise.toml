@@ -91,8 +91,8 @@ wrangler_version = "4.177.0"
 "aqua:jdx/hk" = "{{ read_file(path='hk.pkl') | split(pat='/hk@') | nth(n=1) | split(pat='#') | first }}" # Linter orchestration
 "aqua:dprint/dprint" = "0.67.2" # Formatter orchestration
 "github:sargunv/jvl" = "2026.05.03" # JSON validator
-"aqua:jdx/jactionlint" = "2.7.2" # GH Actions linter
-"aqua:koalaman/shellcheck" = "0.12.0" # Shell script linter (used by jactionlint)
+"aqua:jdx/arbitre" = "3.1.0" # GH Actions linter
+"aqua:koalaman/shellcheck" = "0.12.0" # Shell script linter (used by arbitre)
 "aqua:jqlang/jq" = "1.8.2" # Reads JSON in shell tasks, such as artifact descriptors
 "aqua:Kitware/CMake" = "4.5.2"
 ninja = "1.13.2"
