@@ -1,0 +1,31 @@
+[tasks.build]
+description = "Build the C library for a preset, then build the Blood UI example."
+usage = '''
+arg "[preset]" default="{{vars.host_native_preset}}" {
+  choices "macos-arm64" "linux-gnu-x64" "linux-gnu-arm64"
+}
+'''
+depends = [{ task = "//:build", args = ["{{usage.preset}}"] }]
+run = '''
+export PATH="$HOME/.blood/bin:$PATH"
+mkdir -p "$MISE_MONOREPO_ROOT/build/$usage_preset/blood-ui-example"
+cd "$MISE_MONOREPO_ROOT"
+blood build blood_ui_example.main -o "$MISE_MONOREPO_ROOT/build/$usage_preset/blood-ui-example/maplibre-blood-ui-example"
+'''
+
+[tasks.run]
+description = "Build and run the Blood UI example against a preset's install."
+usage = '''
+arg "[preset]" default="{{vars.host_native_preset}}" {
+  choices "macos-arm64" "linux-gnu-x64" "linux-gnu-arm64"
+}
+'''
+depends = [{ task = "build", args = ["{{usage.preset}}"] }]
+run = '''
+install_dir="$MISE_MONOREPO_ROOT/build/$usage_preset/install"
+case "$(uname -s)" in
+  Darwin) lib="$install_dir/lib/libmaplibre-native-c.dylib" ;;
+  *) lib="$install_dir/lib/libmaplibre-native-c.so" ;;
+esac
+MLN_FFI_LIB_PATH="$lib" exec "$MISE_MONOREPO_ROOT/build/$usage_preset/blood-ui-example/maplibre-blood-ui-example"
+'''

@@ -1,6 +1,11 @@
 {
   "files": [
     "bindings/.gitattributes",
+    "bindings/blood/csrc/generated_c_abi.c",
+    "bindings/blood/src/generated_api.blood",
+    "bindings/blood/src/generated_native.blood",
+    "bindings/blood/src/generated_status.blood",
+    "bindings/blood/src/generated_types.blood",
     "bindings/dart/lib/src/generated_values.dart",
     "bindings/dart/lib/src/internal/c/maplibre_native_c.g.dart",
     "bindings/dart/lib/src/runtime/generated_operations.dart",

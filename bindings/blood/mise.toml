@@ -1,0 +1,7 @@
+[tasks.build]
+description = "Typecheck and lint the Blood binding."
+run = '''
+export PATH="$HOME/.blood/bin:$PATH"
+cd "$MISE_MONOREPO_ROOT/bindings/blood"
+blood check
+'''

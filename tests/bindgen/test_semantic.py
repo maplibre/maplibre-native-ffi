@@ -72,6 +72,7 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
         )
         # A binding presents the null handle as an absent handle.
         for binding, null in (
+            ("blood", ".None"),
             ("dart", "null"),
             ("dotnet", "null"),
             ("go", "nil"),
@@ -91,6 +92,7 @@ mln_status read_values(values *out BIND("direction=out"), mln_diagnostic *out_di
     def test_every_binding_spells_a_bitmask_set_as_its_flags(self):
         bound = compile_api(parse(groups=("defaults",)))
         for binding in (
+            "blood",
             "dart",
             "dotnet",
             "go",

@@ -1,0 +1,21 @@
+Package {
+    name: "maplibre_blood_ui_example"
+    entry: "blood_ui_example.main"
+    deps: [
+        Dep {
+            name: "maplibre"
+            allow_ffi: true
+        }
+        Dep {
+            name: "ui"
+            source: .Blood
+            allow_ffi: true
+            allow_callbacks: ["blood_ui_live_relayout_cb"]
+        }
+        Dep {
+            name: "ui.app"
+            source: .Blood
+            allow_ffi: true
+        }
+    ]
+}

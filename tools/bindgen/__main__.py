@@ -21,6 +21,7 @@ from .schema import validate
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = "bindings/generated-files.json"
 LANGUAGES = (
+    "blood",
     "dart",
     "dotnet",
     "go",
