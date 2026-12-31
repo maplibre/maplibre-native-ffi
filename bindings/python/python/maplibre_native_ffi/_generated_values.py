@@ -4833,7 +4833,8 @@ class GpuDeviceOptions:
     """The backend that the device renders with. By default, the platform's own:
     Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or
     OpenGL where the system has neither, and in a browser the build's one
-    backend: WebGPU or OpenGL (WebGL2).
+    backend: WebGPU or OpenGL (WebGL2). With no adapter specified, Android
+    prefers OpenGL ES on GPUs known to lose the Vulkan device.
     """
 
     adapter_index: int | None = None
@@ -5406,6 +5407,14 @@ class MapCreateOptions:
     fonts. Empty for each font's default forms.
     """
 
+    antialiasing_sample_count: int | None = None
+    """Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    render pass. 0 and 1 disable multisampling (the default is 1). Values
+    above 1 select the highest sample count the device and backend support
+    that does not exceed the requested count, falling back to 1 when none is
+    supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+    """
+
 
 @dataclass(frozen=True, slots=True)
 class MapOptions:
@@ -5535,6 +5544,13 @@ class MapOptions:
     behind the globe or past the horizon. Transparent by default.
     """
 
+    antialiasing_sample_count: int | None = None
+    """Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    render pass. 0 and 1 disable multisampling; values above 1 select the
+    highest sample count the device and backend support that does not exceed
+    the requested count, falling back to 1 when none is supported.
+    """
+
     unbounded: bool = False
 
 
@@ -5585,6 +5601,9 @@ class MapSnapshot:
     clear_color: Color
     """The color the frame clears to before drawing the sky and layers."""
 
+    antialiasing_sample_count: int
+    """Requested MSAA sample count for the main render pass (1 disables MSAA)."""
+
     @classmethod
     def _from_native(cls, raw):
         return cls(
@@ -5609,6 +5628,7 @@ class MapSnapshot:
                 {0: NorthDirectionUnavailableVariant},
             ),
             clear_color=Color._from_native(raw["clear_color"]),
+            antialiasing_sample_count=raw["antialiasing_sample_count"],
         )
 
 

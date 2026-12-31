@@ -19692,6 +19692,7 @@ struct _MaplibreNativeFfiMapCreateOptions {
   MaplibreNativeFfiTerrainSkirtLength terrain_skirt_length;
   guint64 terrain_drape_memory_limit;
   char* text_language;
+  guint32 antialiasing_sample_count;
 };
 
 enum {
@@ -19706,6 +19707,7 @@ enum {
   MAP_CREATE_OPTIONS_PROP_TERRAIN_SKIRT_LENGTH,
   MAP_CREATE_OPTIONS_PROP_TERRAIN_DRAPE_MEMORY_LIMIT,
   MAP_CREATE_OPTIONS_PROP_TEXT_LANGUAGE,
+  MAP_CREATE_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT,
   MAP_CREATE_OPTIONS_N_PROPERTIES
 };
 
@@ -19761,6 +19763,9 @@ static void maplibre_native_ffi_map_create_options_get_property(
       break;
     case MAP_CREATE_OPTIONS_PROP_TEXT_LANGUAGE:
       g_value_set_string(value, self->text_language);
+      break;
+    case MAP_CREATE_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT:
+      g_value_set_uint(value, self->antialiasing_sample_count);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -19823,6 +19828,11 @@ static void maplibre_native_ffi_map_create_options_set_property(
         self, g_value_get_string(value)
       );
       break;
+    case MAP_CREATE_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT:
+      maplibre_native_ffi_map_create_options_set_antialiasing_sample_count(
+        self, g_value_get_uint(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -19878,6 +19888,10 @@ static void maplibre_native_ffi_map_create_options_class_init(
     );
   map_create_options_properties[MAP_CREATE_OPTIONS_PROP_TEXT_LANGUAGE] =
     g_param_spec_string("text-language", NULL, NULL, "", PROPERTY_FLAGS);
+  map_create_options_properties
+    [MAP_CREATE_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT] = g_param_spec_uint(
+      "antialiasing-sample-count", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS
+    );
   g_object_class_install_properties(
     object_class, MAP_CREATE_OPTIONS_N_PROPERTIES, map_create_options_properties
   );
@@ -20175,6 +20189,36 @@ void maplibre_native_ffi_map_create_options_set_text_language(
     );
 }
 
+guint32 maplibre_native_ffi_map_create_options_get_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_CREATE_OPTIONS(self), 0);
+  return self->antialiasing_sample_count;
+}
+
+gboolean maplibre_native_ffi_map_create_options_has_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_CREATE_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT) != 0;
+}
+
+void maplibre_native_ffi_map_create_options_set_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_CREATE_OPTIONS(self));
+  gboolean was_set =
+    (self->fields & MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT) != 0;
+  gboolean changed = self->antialiasing_sample_count != value;
+  self->antialiasing_sample_count = value;
+  self->fields |= MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), map_create_options_properties
+                        [MAP_CREATE_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT]
+    );
+}
+
 void maplibre_native_ffi_map_create_options_to_native(
   const MaplibreNativeFfiMapCreateOptions* self, mln_map_create_options* out,
   MaplibreNativeFfiCall* call
@@ -20197,6 +20241,7 @@ void maplibre_native_ffi_map_create_options_to_native(
   out->terrain_drape_memory_limit =
     (uint64_t)(self->terrain_drape_memory_limit);
   out->text_language = maplibre_native_ffi_text_view(self->text_language);
+  out->antialiasing_sample_count = (uint32_t)(self->antialiasing_sample_count);
 }
 
 struct _MaplibreNativeFfiMapOptions {
@@ -20228,6 +20273,7 @@ struct _MaplibreNativeFfiMapOptions {
   MaplibreNativeFfiCameraNotches* notches;
   MaplibreNativeFfiCameraMomentum* momentum;
   MaplibreNativeFfiColor clear_color;
+  guint32 antialiasing_sample_count;
 };
 
 enum {
@@ -20258,6 +20304,7 @@ enum {
   MAP_OPTIONS_PROP_NOTCHES,
   MAP_OPTIONS_PROP_MOMENTUM,
   MAP_OPTIONS_PROP_CLEAR_COLOR,
+  MAP_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT,
   MAP_OPTIONS_N_PROPERTIES
 };
 
@@ -20363,6 +20410,9 @@ static void maplibre_native_ffi_map_options_get_property(
       break;
     case MAP_OPTIONS_PROP_CLEAR_COLOR:
       g_value_set_boxed(value, &self->clear_color);
+      break;
+    case MAP_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT:
+      g_value_set_uint(value, self->antialiasing_sample_count);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -20504,6 +20554,11 @@ static void maplibre_native_ffi_map_options_set_property(
         self, g_value_get_boxed(value)
       );
       break;
+    case MAP_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT:
+      maplibre_native_ffi_map_options_set_antialiasing_sample_count(
+        self, g_value_get_uint(value)
+      );
+      break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
   }
@@ -20618,6 +20673,10 @@ static void maplibre_native_ffi_map_options_class_init(
   map_options_properties[MAP_OPTIONS_PROP_CLEAR_COLOR] = g_param_spec_boxed(
     "clear-color", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_COLOR, PROPERTY_FLAGS
   );
+  map_options_properties[MAP_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT] =
+    g_param_spec_uint(
+      "antialiasing-sample-count", NULL, NULL, 0, G_MAXUINT32, 0, PROPERTY_FLAGS
+    );
   g_object_class_install_properties(
     object_class, MAP_OPTIONS_N_PROPERTIES, map_options_properties
   );
@@ -21404,6 +21463,36 @@ void maplibre_native_ffi_map_options_set_clear_color(
     );
 }
 
+guint32 maplibre_native_ffi_map_options_get_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), 0);
+  return self->antialiasing_sample_count;
+}
+
+gboolean maplibre_native_ffi_map_options_has_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self
+) {
+  g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self), FALSE);
+  return (self->fields & MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT) != 0;
+}
+
+void maplibre_native_ffi_map_options_set_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self, guint32 value
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_OPTIONS(self));
+  gboolean was_set =
+    (self->fields & MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT) != 0;
+  gboolean changed = self->antialiasing_sample_count != value;
+  self->antialiasing_sample_count = value;
+  self->fields |= MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT;
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      map_options_properties[MAP_OPTIONS_PROP_ANTIALIASING_SAMPLE_COUNT]
+    );
+}
+
 void maplibre_native_ffi_map_options_to_native(
   const MaplibreNativeFfiMapOptions* self, mln_map_options* out,
   MaplibreNativeFfiCall* call
@@ -21470,6 +21559,7 @@ void maplibre_native_ffi_map_options_to_native(
   maplibre_native_ffi_color_to_native(
     &self->clear_color, &out->clear_color, call
   );
+  out->antialiasing_sample_count = (uint32_t)(self->antialiasing_sample_count);
 }
 
 G_DEFINE_BOXED_TYPE(
@@ -22433,6 +22523,7 @@ struct _MaplibreNativeFfiMapSnapshot {
   MaplibreNativeFfiMapTransitionSettings transitions;
   MaplibreNativeFfiNorthDirection* north_direction;
   MaplibreNativeFfiColor clear_color;
+  guint32 antialiasing_sample_count;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -22579,6 +22670,13 @@ MaplibreNativeFfiColor* maplibre_native_ffi_map_snapshot_get_clear_color(
   return (MaplibreNativeFfiColor*)&self->clear_color;
 }
 
+guint32 maplibre_native_ffi_map_snapshot_get_antialiasing_sample_count(
+  const MaplibreNativeFfiMapSnapshot* self
+) {
+  g_return_val_if_fail(self != NULL, 0);
+  return self->antialiasing_sample_count;
+}
+
 MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_from_native(
   const mln_map_snapshot* in
 ) {
@@ -22609,6 +22707,7 @@ MaplibreNativeFfiMapSnapshot* maplibre_native_ffi_map_snapshot_from_native(
   self->north_direction =
     maplibre_native_ffi_north_direction_from_native(&in->north_direction);
   maplibre_native_ffi_color_read(&self->clear_color, &in->clear_color);
+  self->antialiasing_sample_count = (guint32)(in->antialiasing_sample_count);
   return self;
 }
 

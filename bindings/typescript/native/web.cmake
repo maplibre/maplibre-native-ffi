@@ -135,6 +135,9 @@ function(mln_ffi_web_package target directory features)
       -Oz
       --converge
       --one-caller-inline-max-function-size=20
+      # Safari's JIT miscompiles the functions that this pass merges; see
+      # mln-rs's tools/web-build.sh.
+      --skip-pass=merge-similar-functions
       --zero-filled-memory
       --low-memory-unused
       --strip-debug

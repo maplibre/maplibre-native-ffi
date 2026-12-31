@@ -6344,7 +6344,8 @@ type GPUDeviceOptions struct {
 	// The backend that the device renders with. By default, the platform's own:
 	// Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or OpenGL
 	// where the system has neither, and in a browser the build's one backend:
-	// WebGPU or OpenGL (WebGL2).
+	// WebGPU or OpenGL (WebGL2). With no adapter specified, Android prefers OpenGL
+	// ES on GPUs known to lose the Vulkan device.
 	Backend *RenderBackend
 	// The GPU to use, as an index into the backend's list of GPUs. OpenGL's list
 	// holds one GPU: the one that its display renders on.
@@ -7004,6 +7005,12 @@ type MapCreateOptions struct {
 	// font-faces, fallback_font_faces and the system's fonts. Empty for each font's
 	// default forms.
 	TextLanguage string
+	// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+	// render pass. 0 and 1 disable multisampling (the default is 1). Values above 1
+	// select the highest sample count the device and backend support that does not
+	// exceed the requested count, falling back to 1 when none is supported (WebGPU
+	// supports only 1 and 4, so 4 is the portable value).
+	AntialiasingSampleCount *uint32
 }
 
 func nativeMapCreateOptions(input MapCreateOptions, arena *bindingArena) C.mln_map_create_options {
@@ -7020,6 +7027,7 @@ func nativeMapCreateOptions(input MapCreateOptions, arena *bindingArena) C.mln_m
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH, &raw.terrain_skirt_length, input.TerrainSkirtLength, arena, bindingNumber[TerrainSkirtLength, C.mln_terrain_skirt_length])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT, &raw.terrain_drape_memory_limit, input.TerrainDrapeMemoryLimit, arena, bindingNumber[uint64, C.uint64_t])
 	raw.text_language = C.mln_buffer_view{data: arena.bytes([]byte(input.TextLanguage)), size: C.size_t(len(input.TextLanguage))}
+	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT, &raw.antialiasing_sample_count, input.AntialiasingSampleCount, arena, bindingNumber[uint32, C.uint32_t])
 	return raw
 }
 
@@ -7109,6 +7117,11 @@ type MapOptions struct {
 	// The color the frame clears to before drawing the sky and layers, such as
 	// behind the globe or past the horizon. Transparent by default.
 	ClearColor *Color
+	// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+	// render pass. 0 and 1 disable multisampling; values above 1 select the highest
+	// sample count the device and backend support that does not exceed the
+	// requested count, falling back to 1 when none is supported.
+	AntialiasingSampleCount *uint32
 	// Removes the area that limits the camera's center.
 	Unbounded bool
 }
@@ -7143,6 +7156,7 @@ func nativeMapOptions(input MapOptions, arena *bindingArena) C.mln_map_options {
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_NOTCHES, &raw.notches, input.Notches, arena, nativeCameraNotches)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_MOMENTUM, &raw.momentum, input.Momentum, arena, nativeCameraMomentum)
 	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_CLEAR_COLOR, &raw.clear_color, input.ClearColor, arena, nativeColor)
+	bindingMasked(&raw.fields, C.MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT, &raw.antialiasing_sample_count, input.AntialiasingSampleCount, arena, bindingNumber[uint32, C.uint32_t])
 	if input.Unbounded {
 		raw.fields |= C.MLN_MAP_OPTION_UNBOUNDED
 	}
@@ -7178,6 +7192,8 @@ type MapSnapshot struct {
 	NorthDirection NorthDirection
 	// The color the frame clears to before drawing the sky and layers.
 	ClearColor Color
+	// Requested MSAA sample count for the main render pass (1 disables MSAA).
+	AntialiasingSampleCount uint32
 }
 
 func copyMapSnapshot(raw C.mln_map_snapshot) MapSnapshot {
@@ -7196,6 +7212,7 @@ func copyMapSnapshot(raw C.mln_map_snapshot) MapSnapshot {
 	result.Transitions = copyMapTransitionSettings(raw.transitions)
 	result.NorthDirection = copyNorthDirection(raw.north_direction)
 	result.ClearColor = copyColor(raw.clear_color)
+	result.AntialiasingSampleCount = uint32(raw.antialiasing_sample_count)
 	return result
 }
 

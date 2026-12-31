@@ -162,6 +162,14 @@ public sealed record MapOptions
     public Color? ClearColor { get; init; }
 
     /// <summary>
+    /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    /// render pass. 0 and 1 disable multisampling; values above 1 select the
+    /// highest sample count the device and backend support that does not exceed
+    /// the requested count, falling back to 1 when none is supported.
+    /// </summary>
+    public uint? AntialiasingSampleCount { get; init; }
+
+    /// <summary>
     /// Removes the area that limits the camera's center.
     /// </summary>
     public bool Unbounded { get; init; }

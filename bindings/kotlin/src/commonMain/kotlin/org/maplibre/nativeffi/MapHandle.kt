@@ -781,7 +781,7 @@ private constructor(
    */
   public fun getSnapshot(): MapSnapshot =
     nativeRead(this, binding) {
-      val out = sized(w(2064, 2064, 1888), w(8, 8, 4))
+      val out = sized(w(2072, 2072, 1892), w(8, 8, 4))
       check(C.mln_map_get_snapshot(handle, out, diagnostic))
       readMapSnapshot(out)
     }

@@ -2772,7 +2772,8 @@ export interface GpuDeviceOptions {
    * The backend that the device renders with. By default, the platform's own:
    * Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or
    * OpenGL where the system has neither, and in a browser the build's one
-   * backend: WebGPU or OpenGL (WebGL2).
+   * backend: WebGPU or OpenGL (WebGL2). With no adapter specified, Android
+   * prefers OpenGL ES on GPUs known to lose the Vulkan device.
    */
   backend?: RenderBackend;
   /**
@@ -3511,6 +3512,14 @@ export interface MapCreateOptions {
    * fonts. Empty for each font's default forms.
    */
   textLanguage?: string;
+  /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+   * render pass. 0 and 1 disable multisampling (the default is 1). Values above
+   * 1 select the highest sample count the device and backend support that does
+   * not exceed the requested count, falling back to 1 when none is supported
+   * (WebGPU supports only 1 and 4, so 4 is the portable value).
+   */
+  antialiasingSampleCount?: number;
 }
 
 /**
@@ -3691,6 +3700,13 @@ export interface MapOptions {
    */
   clearColor?: Color;
   /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+   * render pass. 0 and 1 disable multisampling; values above 1 select the
+   * highest sample count the device and backend support that does not exceed
+   * the requested count, falling back to 1 when none is supported.
+   */
+  antialiasingSampleCount?: number;
+  /**
    * Removes the area that limits the camera's center.
    */
   unbounded?: boolean;
@@ -3740,6 +3756,10 @@ export interface MapSnapshot {
    * The color the frame clears to before drawing the sky and layers.
    */
   readonly clearColor: Color;
+  /**
+   * Requested MSAA sample count for the main render pass (1 disables MSAA).
+   */
+  readonly antialiasingSampleCount: number;
 }
 
 /**

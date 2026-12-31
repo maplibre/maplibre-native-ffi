@@ -26,7 +26,8 @@ public readonly partial record struct MapSnapshot
         bool GlobeRendering,
         MapTransitionSettings Transitions,
         NorthDirection NorthDirection,
-        Color ClearColor
+        Color ClearColor,
+        uint AntialiasingSampleCount
     )
     {
         this.Generation = Generation;
@@ -43,6 +44,7 @@ public readonly partial record struct MapSnapshot
         this.Transitions = Transitions;
         this.NorthDirection = NorthDirection;
         this.ClearColor = ClearColor;
+        this.AntialiasingSampleCount = AntialiasingSampleCount;
     }
 
     /// <summary>
@@ -88,4 +90,9 @@ public readonly partial record struct MapSnapshot
     /// The color the frame clears to before drawing the sky and layers.
     /// </summary>
     public Color ClearColor { get; init; }
+
+    /// <summary>
+    /// Requested MSAA sample count for the main render pass (1 disables MSAA).
+    /// </summary>
+    public uint AntialiasingSampleCount { get; init; }
 }

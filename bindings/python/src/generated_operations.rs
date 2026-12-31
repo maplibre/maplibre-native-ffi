@@ -1192,6 +1192,10 @@ fn generated_copy_mln_map_snapshot(
         "clear_color",
         generated_copy_mln_color(py, &value.clear_color)?,
     )?;
+    dict.set_item(
+        "antialiasing_sample_count",
+        generated_value(py, value.antialiasing_sample_count)?,
+    )?;
     Ok(dict.into_any().unbind())
 }
 
@@ -4229,6 +4233,10 @@ fn generated_input_mln_map_create_options<'py>(
         raw.fields |= sys::MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT;
     }
     raw.text_language = storage.buffer(value.getattr("text_language")?, true)?;
+    if let Some(field) = generated_present(value, "antialiasing_sample_count")? {
+        raw.antialiasing_sample_count = field.extract::<u32>()?;
+        raw.fields |= sys::MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT;
+    }
     Ok(raw)
 }
 
@@ -4342,6 +4350,10 @@ fn generated_input_mln_map_options<'py>(
     if let Some(field) = generated_present(value, "clear_color")? {
         raw.clear_color = generated_input_mln_color(&field, storage)?;
         raw.fields |= sys::MLN_MAP_OPTION_CLEAR_COLOR;
+    }
+    if let Some(field) = generated_present(value, "antialiasing_sample_count")? {
+        raw.antialiasing_sample_count = field.extract::<u32>()?;
+        raw.fields |= sys::MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT;
     }
     let field = value.getattr("unbounded")?;
     if field.extract::<bool>()? {

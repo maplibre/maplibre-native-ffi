@@ -84,4 +84,13 @@ public sealed record MapCreateOptions
     /// default forms.
     /// </summary>
     public string TextLanguage { get; init; } = "";
+
+    /// <summary>
+    /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    /// render pass. 0 and 1 disable multisampling (the default is 1). Values
+    /// above 1 select the highest sample count the device and backend support
+    /// that does not exceed the requested count, falling back to 1 when none is
+    /// supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+    /// </summary>
+    public uint? AntialiasingSampleCount { get; init; }
 }

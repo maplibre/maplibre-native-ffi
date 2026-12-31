@@ -1935,6 +1935,12 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
   /// files: a style's `font-faces`, `fallback_font_faces` and the system's
   /// fonts. Empty for each font's default forms.
   public var textLanguage: String
+  /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+  /// render pass. 0 and 1 disable multisampling (the default is 1). Values
+  /// above 1 select the highest sample count the device and backend support
+  /// that does not exceed the requested count, falling back to 1 when none is
+  /// supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+  public var antialiasingSampleCount: UInt32?
   public init(
     initialExtent: LogicalExtent,
     mapMode: MapMode = .init(rawValue: 0),
@@ -1945,7 +1951,8 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
     localIdeographsEnabled: Bool? = nil,
     terrainSkirtLength: TerrainSkirtLength? = nil,
     terrainDrapeMemoryLimit: UInt64? = nil,
-    textLanguage: String = ""
+    textLanguage: String = "",
+    antialiasingSampleCount: UInt32? = nil
   ) {
     self.initialExtent = initialExtent
     self.mapMode = mapMode
@@ -1957,6 +1964,7 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
     self.terrainSkirtLength = terrainSkirtLength
     self.terrainDrapeMemoryLimit = terrainDrapeMemoryLimit
     self.textLanguage = textLanguage
+    self.antialiasingSampleCount = antialiasingSampleCount
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_create_options {
@@ -1992,6 +2000,10 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
         .rawValue; raw.terrain_drape_memory_limit = item
     }
     raw.text_language = arena.view(textLanguage)
+    if let item = antialiasingSampleCount {
+      raw.fields |= MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT
+        .rawValue; raw.antialiasing_sample_count = item
+    }
     return raw
   }
 }
@@ -2109,6 +2121,11 @@ public struct MapOptions: Sendable {
   /// The color the frame clears to before drawing the sky and layers, such as
   /// behind the globe or past the horizon. Transparent by default.
   public var clearColor: Color?
+  /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+  /// render pass. 0 and 1 disable multisampling; values above 1 select the
+  /// highest sample count the device and backend support that does not exceed
+  /// the requested count, falling back to 1 when none is supported.
+  public var antialiasingSampleCount: UInt32?
   public init(
     padding: EdgeInsets? = nil,
     paddingKeep: PaddingKeep? = nil,
@@ -2135,7 +2152,8 @@ public struct MapOptions: Sendable {
     detents: CameraDetents? = nil,
     notches: CameraNotches? = nil,
     momentum: CameraMomentum? = nil,
-    clearColor: Color? = nil
+    clearColor: Color? = nil,
+    antialiasingSampleCount: UInt32? = nil
   ) {
     self.padding = padding
     self.paddingKeep = paddingKeep
@@ -2163,6 +2181,7 @@ public struct MapOptions: Sendable {
     self.notches = notches
     self.momentum = momentum
     self.clearColor = clearColor
+    self.antialiasingSampleCount = antialiasingSampleCount
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_map_options {
@@ -2270,6 +2289,10 @@ public struct MapOptions: Sendable {
       raw.fields |= MLN_MAP_OPTION_CLEAR_COLOR.rawValue; raw.clear_color = item
         .nativeValue()
     }
+    if let item = antialiasingSampleCount {
+      raw.fields |= MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT.rawValue; raw
+        .antialiasing_sample_count = item
+    }
     return raw
   }
 }
@@ -2302,6 +2325,8 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
   public var northDirection: NorthDirection
   /// The color the frame clears to before drawing the sky and layers.
   public var clearColor: Color
+  /// Requested MSAA sample count for the main render pass (1 disables MSAA).
+  public var antialiasingSampleCount: UInt32
   public init(
     generation: UInt64 = 0,
     fullyLoaded: Bool = false,
@@ -2316,7 +2341,8 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     globeRendering: Bool = false,
     transitions: MapTransitionSettings = .init(),
     northDirection: NorthDirection = .unknown(0, Data()),
-    clearColor: Color = .init()
+    clearColor: Color = .init(),
+    antialiasingSampleCount: UInt32 = 0
   ) {
     self.generation = generation
     self.fullyLoaded = fullyLoaded
@@ -2332,6 +2358,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     self.transitions = transitions
     self.northDirection = northDirection
     self.clearColor = clearColor
+    self.antialiasingSampleCount = antialiasingSampleCount
   }
 
   init(
@@ -2352,6 +2379,7 @@ public struct MapSnapshot: Equatable, Hashable, Sendable {
     transitions = MapTransitionSettings(raw: raw.transitions)
     northDirection = try NorthDirection(raw: raw.north_direction)
     clearColor = Color(raw: raw.clear_color)
+    antialiasingSampleCount = raw.antialiasing_sample_count
   }
 }
 

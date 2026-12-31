@@ -31,6 +31,10 @@ js-sys = "0.3.108"
 # The features that mln-rs's tools/web-build.sh builds its own browser package
 # with, beside the backend.
 mln-rs-c = { path = "../../../third_party/mln-rs/ffi/c", default-features = false, features = [
+  "mvt",
+  "pmtiles",
+  "spatial-expressions",
+  "locale",
   "mlt",
   "layers",
   "video",

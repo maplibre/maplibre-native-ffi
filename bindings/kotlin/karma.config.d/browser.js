@@ -79,6 +79,9 @@ config.customLaunchers = Object.assign({}, config.customLaunchers, {
     base: "Chrome",
     flags: [
       "--headless",
+      // Without this, Chromium can wait on the macOS keychain and never load
+      // the page.
+      "--use-mock-keychain",
       "--disable-dev-shm-usage",
       "--remote-debugging-port=9222",
       ...backendFlags,

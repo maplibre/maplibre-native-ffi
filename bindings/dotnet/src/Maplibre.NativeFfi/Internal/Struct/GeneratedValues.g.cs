@@ -2128,6 +2128,11 @@ internal static unsafe class GeneratedValues
             MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT
         );
         native.text_language = scope.Utf8(value.TextLanguage);
+        native.fields |= Put(
+            value.AntialiasingSampleCount,
+            ref native.antialiasing_sample_count,
+            MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT
+        );
         return native;
     }
 
@@ -2276,6 +2281,11 @@ internal static unsafe class GeneratedValues
             MLN_MAP_OPTION_CLEAR_COLOR,
             NativeColor
         );
+        native.fields |= Put(
+            value.AntialiasingSampleCount,
+            ref native.antialiasing_sample_count,
+            MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT
+        );
         if (value.Unbounded)
             native.fields |= MLN_MAP_OPTION_UNBOUNDED;
         return native;
@@ -2298,6 +2308,7 @@ internal static unsafe class GeneratedValues
             Transitions = CopyMapTransitionSettings(value.transitions),
             NorthDirection = CopyNorthDirection(value.north_direction),
             ClearColor = CopyColor(value.clear_color),
+            AntialiasingSampleCount = value.antialiasing_sample_count,
         };
 
     internal static MapTileSettings CopyMapTileSettings(mln_map_tile_settings value) =>

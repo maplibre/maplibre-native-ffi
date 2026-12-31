@@ -2715,6 +2715,11 @@ napi_value mln_ts_read_map_snapshot(
         )
       ))
     return NULL;
+  if (!mln_ts_set(
+        env, result, "antialiasingSampleCount",
+        mln_ts_number(env, (double)(source->antialiasing_sample_count))
+      ))
+    return NULL;
   return result;
 }
 
@@ -8917,6 +8922,18 @@ bool mln_ts_write_map_create_options(
     if (!mln_ts_read_text_view(call, member, &out->text_language, child))
       return false;
   }
+  if (!mln_ts_member(call, value, "antialiasingSampleCount", &member))
+    return false;
+  mln_ts_path(child, sizeof child, path, "antialiasingSampleCount");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->antialiasing_sample_count = (uint32_t)number;
+    }
+    out->fields |= MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT;
+  }
   return true;
 }
 
@@ -9183,6 +9200,18 @@ bool mln_ts_write_map_options(
     if (!mln_ts_write_color(call, member, &out->clear_color, child))
       return false;
     out->fields |= MLN_MAP_OPTION_CLEAR_COLOR;
+  }
+  if (!mln_ts_member(call, value, "antialiasingSampleCount", &member))
+    return false;
+  mln_ts_path(child, sizeof child, path, "antialiasingSampleCount");
+  if (!mln_ts_is_absent(call, member)) {
+    {
+      int64_t number = 0;
+      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
+        return false;
+      out->antialiasing_sample_count = (uint32_t)number;
+    }
+    out->fields |= MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT;
   }
   if (!mln_ts_member(call, value, "unbounded", &member)) return false;
   mln_ts_path(child, sizeof child, path, "unbounded");
