@@ -13740,7 +13740,8 @@ MaplibreNativeFfiGpuDeviceOptions* maplibre_native_ffi_gpu_device_options_new(
  * The backend that the device renders with. By default, the platform's own:
  * Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or OpenGL
  * where the system has neither, and in a browser the build's one backend:
- * WebGPU or OpenGL (WebGL2).
+ * WebGPU or OpenGL (WebGL2). With no adapter specified, Android prefers OpenGL
+ * ES on GPUs known to lose the Vulkan device.
  *
  * Until it is set, it holds 0, which names no value and which native code
  * rejects, whatever the property's default says.
@@ -16832,6 +16833,46 @@ void maplibre_native_ffi_map_create_options_set_text_language(
 );
 
 /**
+ * MaplibreNativeFfiMapCreateOptions:antialiasing-sample-count: (setter set_antialiasing_sample_count) (getter get_antialiasing_sample_count)
+ *
+ * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+ * render pass. 0 and 1 disable multisampling (the default is 1). Values above 1
+ * select the highest sample count the device and backend support that does not
+ * exceed the requested count, falling back to 1 when none is supported (WebGPU
+ * supports only 1 and 4, so 4 is the portable value).
+ */
+/**
+ * maplibre_native_ffi_map_create_options_get_antialiasing_sample_count: (get-property antialiasing-sample-count)
+ *
+ * Gets `MaplibreNativeFfiMapCreateOptions:antialiasing-sample-count`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_map_create_options_get_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_create_options_has_antialiasing_sample_count:
+ *
+ * Whether `MaplibreNativeFfiMapCreateOptions:antialiasing-sample-count` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_create_options_has_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_create_options_set_antialiasing_sample_count: (set-property antialiasing-sample-count)
+ *
+ * Sets `MaplibreNativeFfiMapCreateOptions:antialiasing-sample-count`.
+ */
+void maplibre_native_ffi_map_create_options_set_antialiasing_sample_count(
+  MaplibreNativeFfiMapCreateOptions* self, guint32 value
+);
+
+/**
  * MaplibreNativeFfiMapOptions:
  *
  * Settings of a map, for `maplibre_native_ffi_map_set_options_async()`: how it
@@ -17846,6 +17887,45 @@ void maplibre_native_ffi_map_options_set_clear_color(
   MaplibreNativeFfiMapOptions* self, const MaplibreNativeFfiColor* value
 );
 
+/**
+ * MaplibreNativeFfiMapOptions:antialiasing-sample-count: (setter set_antialiasing_sample_count) (getter get_antialiasing_sample_count)
+ *
+ * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+ * render pass. 0 and 1 disable multisampling; values above 1 select the highest
+ * sample count the device and backend support that does not exceed the
+ * requested count, falling back to 1 when none is supported.
+ */
+/**
+ * maplibre_native_ffi_map_options_get_antialiasing_sample_count: (get-property antialiasing-sample-count)
+ *
+ * Gets `MaplibreNativeFfiMapOptions:antialiasing-sample-count`.
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_map_options_get_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_has_antialiasing_sample_count:
+ *
+ * Whether `MaplibreNativeFfiMapOptions:antialiasing-sample-count` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_options_has_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_options_set_antialiasing_sample_count: (set-property antialiasing-sample-count)
+ *
+ * Sets `MaplibreNativeFfiMapOptions:antialiasing-sample-count`.
+ */
+void maplibre_native_ffi_map_options_set_antialiasing_sample_count(
+  MaplibreNativeFfiMapOptions* self, guint32 value
+);
+
 GType maplibre_native_ffi_map_tile_settings_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_MAP_TILE_SETTINGS \
   (maplibre_native_ffi_map_tile_settings_get_type())
@@ -18568,6 +18648,17 @@ maplibre_native_ffi_map_snapshot_get_north_direction(
  * Returns: (transfer none): the value
  */
 MaplibreNativeFfiColor* maplibre_native_ffi_map_snapshot_get_clear_color(
+  const MaplibreNativeFfiMapSnapshot* self
+);
+
+/**
+ * maplibre_native_ffi_map_snapshot_get_antialiasing_sample_count:
+ *
+ * Requested MSAA sample count for the main render pass (1 disables MSAA).
+ *
+ * Returns: the value
+ */
+guint32 maplibre_native_ffi_map_snapshot_get_antialiasing_sample_count(
   const MaplibreNativeFfiMapSnapshot* self
 );
 

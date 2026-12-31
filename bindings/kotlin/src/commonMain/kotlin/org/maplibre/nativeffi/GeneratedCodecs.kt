@@ -706,7 +706,7 @@ internal fun NativeArena.writeJsonDocument(value: JsonDocument): Long =
 
 @JvmSynthetic
 internal fun NativeCall.putMapOptions(target: Long, value: MapOptions) {
-  writeU32(target, w(1688, 1696, 1532).toUInt())
+  writeU32(target, w(1696, 1704, 1536).toUInt())
   var fields = 0u
   if (value.unbounded) fields = fields or 2048u
   value.padding?.let {
@@ -813,12 +813,16 @@ internal fun NativeCall.putMapOptions(target: Long, value: MapOptions) {
     fields = fields or 67108864u
     putColor(target + w(1672, 1680, 1516), it)
   }
+  value.antialiasingSampleCount?.let {
+    fields = fields or 134217728u
+    writeU32(target + w(1688, 1696, 1532), it)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeCall.writeMapOptions(value: MapOptions): Long =
-  allocate(w(1688, 1696, 1532), w(8, 8, 4)).also { putMapOptions(it, value) }
+  allocate(w(1696, 1704, 1536), w(8, 8, 4)).also { putMapOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putPremultipliedRgba8Image(target: Long, value: PremultipliedRgba8Image) {
@@ -1216,7 +1220,7 @@ internal fun NativeArena.writeResourceTransformError(value: ResourceTransformErr
 
 @JvmSynthetic
 internal fun NativeArena.putMapCreateOptions(target: Long, value: MapCreateOptions) {
-  writeU32(target, w(80, 96, 72).toUInt())
+  writeU32(target, w(88, 104, 76).toUInt())
   var fields = 0u
   putLogicalExtent(target + 8, value.initialExtent)
   writeU32(target + 24, value.mapMode.rawValue)
@@ -1246,12 +1250,16 @@ internal fun NativeArena.putMapCreateOptions(target: Long, value: MapCreateOptio
     writeU64(target + w(64, 72, 56), it)
   }
   putView(target + w(72, 80, 64), value.textLanguage)
+  value.antialiasingSampleCount?.let {
+    fields = fields or 64u
+    writeU32(target + w(80, 96, 72), it)
+  }
   writeU32(target + 4, fields)
 }
 
 @JvmSynthetic
 internal fun NativeArena.writeMapCreateOptions(value: MapCreateOptions): Long =
-  allocate(w(80, 96, 72), w(8, 8, 4)).also { putMapCreateOptions(it, value) }
+  allocate(w(88, 104, 76), w(8, 8, 4)).also { putMapCreateOptions(it, value) }
 
 @JvmSynthetic
 internal fun NativeArena.putOfflineRegionDefinition(target: Long, value: OfflineRegionDefinition) {
@@ -1594,6 +1602,7 @@ internal fun readMapSnapshot(source: Long): MapSnapshot =
     transitions = readMapTransitionSettings(source + w(1992, 1992, 1824)),
     northDirection = readNorthDirection(source + w(2032, 2032, 1860)),
     clearColor = readColor(source + w(2048, 2048, 1872)),
+    antialiasingSampleCount = readU32(source + w(2064, 2064, 1888)),
   )
 
 @JvmSynthetic

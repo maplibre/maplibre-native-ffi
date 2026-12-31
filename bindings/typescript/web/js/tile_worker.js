@@ -7,7 +7,8 @@
 // message instantiates the module, and messages that arrive before then wait.
 //
 // A panic aborts the instance, and nothing may call into it after that: the
-// Web Worker sends `{fatal: message}` instead.
+// Web Worker sends `{fatal: message}` instead, with the `activeJob` that it
+// was running, so that the map gives up on that job instead of retrying it.
 
 import init, {
   mlnWebServeTileWorker,
@@ -23,7 +24,14 @@ function fatal(error) {
   if (dead) return;
   dead = true;
   pending.length = 0;
-  postMessage({ fatal: self.mlnPanic ?? String(error) });
+  const activeJob = self.mlnActiveJob;
+  self.mlnActiveJob = undefined;
+  const message = self.mlnPanic ?? String(error);
+  postMessage(
+    activeJob !== undefined
+      ? { fatal: message, activeJob }
+      : { fatal: message },
+  );
 }
 
 addEventListener("error", (event) => fatal(event.error ?? event.message));

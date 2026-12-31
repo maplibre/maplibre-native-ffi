@@ -3045,6 +3045,7 @@ MapSnapshot _readMapSnapshot(raw.mln_map_snapshot source) => MapSnapshot(
   transitions: _readMapTransitionSettings(source.transitions),
   northDirection: _readNorthDirection(source.north_direction),
   clearColor: _readColor(source.clear_color),
+  antialiasingSampleCount: source.antialiasing_sample_count,
 );
 
 Pointer<raw.mln_image_stretch> _writeImageStretch(
@@ -3561,6 +3562,14 @@ Pointer<raw.mln_map_options> _writeMapOptions(
   if (value.clearColor != null) {
     result.ref.fields |= raw.MLN_MAP_OPTION_CLEAR_COLOR;
     result.ref.clear_color = _writeColor(value.clearColor!, arena).ref;
+  }
+  if (value.antialiasingSampleCount != null) {
+    result.ref.fields |= raw.MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT;
+    result.ref.antialiasing_sample_count = _nativeInteger(
+      value.antialiasingSampleCount!,
+      0,
+      4294967295,
+    );
   }
   return result;
 }
@@ -4358,6 +4367,14 @@ Pointer<raw.mln_map_create_options> _writeMapCreateOptions(
     result.ref.terrain_drape_memory_limit = value.terrainDrapeMemoryLimit!;
   }
   result.ref.text_language = nativeStringView(value.textLanguage, arena).value;
+  if (value.antialiasingSampleCount != null) {
+    result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT;
+    result.ref.antialiasing_sample_count = _nativeInteger(
+      value.antialiasingSampleCount!,
+      0,
+      4294967295,
+    );
+  }
   return result;
 }
 

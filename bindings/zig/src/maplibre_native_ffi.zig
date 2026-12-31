@@ -6370,7 +6370,8 @@ pub const GpuDeviceOptions = struct {
     /// The backend that the device renders with. By default, the platform's
     /// own: Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows,
     /// or OpenGL where the system has neither, and in a browser the build's one
-    /// backend: WebGPU or OpenGL (WebGL2).
+    /// backend: WebGPU or OpenGL (WebGL2). With no adapter specified, Android
+    /// prefers OpenGL ES on GPUs known to lose the Vulkan device.
     backend: ?RenderBackend = null,
     /// The GPU to use, as an index into the backend's list of GPUs. OpenGL's
     /// list holds one GPU: the one that its display renders on.
@@ -7350,6 +7351,12 @@ pub const MapCreateOptions = struct {
     /// files: a style's `font-faces`, `fallback_font_faces` and the system's
     /// fonts. Empty for each font's default forms.
     text_language: []const u8 = &.{},
+    /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    /// render pass. 0 and 1 disable multisampling (the default is 1). Values
+    /// above 1 select the highest sample count the device and backend support
+    /// that does not exceed the requested count, falling back to 1 when none is
+    /// supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+    antialiasing_sample_count: ?u32 = null,
     pub fn toNative(self: MapCreateOptions) status.Error!c.mln_map_create_options {
         var raw = std.mem.zeroes(c.mln_map_create_options);
         raw.fields = 0;
@@ -7364,6 +7371,7 @@ pub const MapCreateOptions = struct {
         marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH, &raw.terrain_skirt_length, self.terrain_skirt_length);
         marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT, &raw.terrain_drape_memory_limit, self.terrain_drape_memory_limit);
         raw.text_language = marshal.view(self.text_language);
+        marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT, &raw.antialiasing_sample_count, self.antialiasing_sample_count);
         return raw;
     }
 
@@ -7379,6 +7387,7 @@ pub const MapCreateOptions = struct {
             .terrain_skirt_length = if (raw.fields & c.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH != 0) TerrainSkirtLength.fromNative(raw.terrain_skirt_length) else null,
             .terrain_drape_memory_limit = if (raw.fields & c.MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT != 0) raw.terrain_drape_memory_limit else null,
             .text_language = try marshal.copyView(allocator, raw.text_language),
+            .antialiasing_sample_count = if (raw.fields & c.MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT != 0) raw.antialiasing_sample_count else null,
         };
     }
 };
@@ -7505,6 +7514,11 @@ pub const MapOptions = struct {
     /// The color the frame clears to before drawing the sky and layers, such as
     /// behind the globe or past the horizon. Transparent by default.
     clear_color: ?Color = null,
+    /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+    /// render pass. 0 and 1 disable multisampling; values above 1 select the
+    /// highest sample count the device and backend support that does not exceed
+    /// the requested count, falling back to 1 when none is supported.
+    antialiasing_sample_count: ?u32 = null,
     pub fn toNative(self: MapOptions, roots: *callbacks.Roots) status.Error!c.mln_map_options {
         var raw = std.mem.zeroes(c.mln_map_options);
         raw.fields = 0;
@@ -7553,6 +7567,7 @@ pub const MapOptions = struct {
             raw.momentum = try item.toNative();
         }
         marshal.present(&raw.fields, c.MLN_MAP_OPTION_CLEAR_COLOR, &raw.clear_color, self.clear_color);
+        marshal.present(&raw.fields, c.MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT, &raw.antialiasing_sample_count, self.antialiasing_sample_count);
         return raw;
     }
 };
@@ -7585,6 +7600,8 @@ pub const MapSnapshot = struct {
     north_direction: NorthDirection = .{ .unknown = 0 },
     /// The color the frame clears to before drawing the sky and layers.
     clear_color: Color = .{},
+    /// Requested MSAA sample count for the main render pass (1 disables MSAA).
+    antialiasing_sample_count: u32 = 0,
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_map_snapshot) status.Error!MapSnapshot {
         return .{
@@ -7602,6 +7619,7 @@ pub const MapSnapshot = struct {
             .transitions = MapTransitionSettings.fromNative(raw.transitions),
             .north_direction = try NorthDirection.fromNative(allocator, raw.north_direction),
             .clear_color = Color.fromNative(raw.clear_color),
+            .antialiasing_sample_count = raw.antialiasing_sample_count,
         };
     }
 };

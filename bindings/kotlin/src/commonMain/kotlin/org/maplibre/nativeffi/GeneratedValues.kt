@@ -6555,7 +6555,8 @@ public data class GpuDeviceOptions(
   /**
    * The backend that the device renders with. By default, the platform's own: Metal on Apple
    * platforms, Vulkan elsewhere, then D3D12 on Windows, or OpenGL where the system has neither, and
-   * in a browser the build's one backend: WebGPU or OpenGL (WebGL2).
+   * in a browser the build's one backend: WebGPU or OpenGL (WebGL2). With no adapter specified,
+   * Android prefers OpenGL ES on GPUs known to lose the Vulkan device.
    */
   public val backend: RenderBackend? = null,
   /**
@@ -9605,6 +9606,8 @@ public data class MapSnapshot(
   public val northDirection: NorthDirection,
   /** The color the frame clears to before drawing the sky and layers. */
   public val clearColor: Color,
+  /** Requested MSAA sample count for the main render pass (1 disables MSAA). */
+  @get:JvmName("getAntialiasingSampleCount") public val antialiasingSampleCount: UInt,
 ) {
   public companion object {
     /** Creates a value, for Java, which can't call the constructor. */
@@ -9625,6 +9628,7 @@ public data class MapSnapshot(
       transitions: MapTransitionSettings,
       northDirection: NorthDirection,
       clearColor: Color,
+      antialiasingSampleCount: Int,
     ): MapSnapshot =
       MapSnapshot(
         generation = generation.toULong(),
@@ -9641,6 +9645,7 @@ public data class MapSnapshot(
         transitions = transitions,
         northDirection = northDirection,
         clearColor = clearColor,
+        antialiasingSampleCount = antialiasingSampleCount.toUInt(),
       )
   }
 }
@@ -10354,12 +10359,22 @@ public data class MapOptions(
    * past the horizon. Transparent by default.
    */
   public val clearColor: Color? = null,
+  /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main render pass. 0 and 1
+   * disable multisampling; values above 1 select the highest sample count the device and backend
+   * support that does not exceed the requested count, falling back to 1 when none is supported.
+   */
+  @get:JvmSynthetic public val antialiasingSampleCount: UInt? = null,
   /** Removes the area that limits the camera's center. */
   public val unbounded: Boolean = false,
 ) {
   @PublishedApi
   @JvmName("getPrefetchZoomDelta")
   internal fun prefetchZoomDeltaForJava(): Int? = prefetchZoomDelta?.toInt()
+
+  @PublishedApi
+  @JvmName("getAntialiasingSampleCount")
+  internal fun antialiasingSampleCountForJava(): Int? = antialiasingSampleCount?.toInt()
 
   @PublishedApi internal fun withPadding(padding: EdgeInsets): MapOptions = copy(padding = padding)
 
@@ -10448,6 +10463,10 @@ public data class MapOptions(
 
   @PublishedApi
   internal fun withClearColor(clearColor: Color): MapOptions = copy(clearColor = clearColor)
+
+  @PublishedApi
+  internal fun withAntialiasingSampleCount(antialiasingSampleCount: Int): MapOptions =
+    copy(antialiasingSampleCount = antialiasingSampleCount.toUInt())
 
   @PublishedApi
   internal fun withUnbounded(unbounded: Boolean): MapOptions = copy(unbounded = unbounded)
@@ -12429,10 +12448,21 @@ public data class MapCreateOptions(
    * for each font's default forms.
    */
   public val textLanguage: String = "",
+  /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main render pass. 0 and 1
+   * disable multisampling (the default is 1). Values above 1 select the highest sample count the
+   * device and backend support that does not exceed the requested count, falling back to 1 when
+   * none is supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+   */
+  @get:JvmSynthetic public val antialiasingSampleCount: UInt? = null,
 ) {
   @PublishedApi
   @JvmName("getTerrainDrapeMemoryLimit")
   internal fun terrainDrapeMemoryLimitForJava(): Long? = terrainDrapeMemoryLimit?.toLong()
+
+  @PublishedApi
+  @JvmName("getAntialiasingSampleCount")
+  internal fun antialiasingSampleCountForJava(): Int? = antialiasingSampleCount?.toInt()
 
   @PublishedApi
   internal fun withMapMode(mapMode: MapMode): MapCreateOptions = copy(mapMode = mapMode)
@@ -12468,6 +12498,10 @@ public data class MapCreateOptions(
   @PublishedApi
   internal fun withTextLanguage(textLanguage: String): MapCreateOptions =
     copy(textLanguage = textLanguage)
+
+  @PublishedApi
+  internal fun withAntialiasingSampleCount(antialiasingSampleCount: Int): MapCreateOptions =
+    copy(antialiasingSampleCount = antialiasingSampleCount.toUInt())
 
   public companion object {
     /**

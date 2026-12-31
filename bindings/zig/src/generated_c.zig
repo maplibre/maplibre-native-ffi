@@ -396,6 +396,7 @@ pub const MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED: mln_map_create_option_fiel
 pub const MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED: mln_map_create_option_field = 8;
 pub const MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH: mln_map_create_option_field = 16;
 pub const MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT: mln_map_create_option_field = 32;
+pub const MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT: mln_map_create_option_field = 64;
 
 pub const mln_map_load_error = u32;
 pub const MLN_MAP_LOAD_ERROR_UNKNOWN: mln_map_load_error = 0;
@@ -435,6 +436,7 @@ pub const MLN_MAP_OPTION_DETENTS: mln_map_option_field = 8388608;
 pub const MLN_MAP_OPTION_NOTCHES: mln_map_option_field = 16777216;
 pub const MLN_MAP_OPTION_MOMENTUM: mln_map_option_field = 33554432;
 pub const MLN_MAP_OPTION_CLEAR_COLOR: mln_map_option_field = 67108864;
+pub const MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT: mln_map_option_field = 134217728;
 
 pub const mln_momentum_model = u32;
 pub const MLN_MOMENTUM_MODEL_NONE: mln_momentum_model = 0;
@@ -1964,6 +1966,7 @@ pub const mln_map_create_options = extern struct {
     terrain_skirt_length: mln_terrain_skirt_length = std.mem.zeroes(mln_terrain_skirt_length),
     terrain_drape_memory_limit: u64 = std.mem.zeroes(u64),
     text_language: mln_buffer_view = std.mem.zeroes(mln_buffer_view),
+    antialiasing_sample_count: u32 = std.mem.zeroes(u32),
 };
 
 pub const mln_map_options = extern struct {
@@ -1995,6 +1998,7 @@ pub const mln_map_options = extern struct {
     notches: mln_camera_notches = std.mem.zeroes(mln_camera_notches),
     momentum: mln_camera_momentum = std.mem.zeroes(mln_camera_momentum),
     clear_color: mln_color = std.mem.zeroes(mln_color),
+    antialiasing_sample_count: u32 = std.mem.zeroes(u32),
 };
 
 pub const mln_map_snapshot = extern struct {
@@ -2013,6 +2017,7 @@ pub const mln_map_snapshot = extern struct {
     transitions: mln_map_transition_settings = std.mem.zeroes(mln_map_transition_settings),
     north_direction: mln_north_direction = std.mem.zeroes(mln_north_direction),
     clear_color: mln_color = std.mem.zeroes(mln_color),
+    antialiasing_sample_count: u32 = std.mem.zeroes(u32),
 };
 
 pub const mln_map_tile_settings = extern struct {

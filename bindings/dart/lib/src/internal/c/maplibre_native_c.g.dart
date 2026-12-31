@@ -1422,6 +1422,8 @@ final class mln_map_create_options extends Struct {
   @Uint64()
   external int terrain_drape_memory_limit;
   external mln_buffer_view text_language;
+  @Uint32()
+  external int antialiasing_sample_count;
 }
 
 final class mln_map_options extends Struct {
@@ -1468,6 +1470,8 @@ final class mln_map_options extends Struct {
   external mln_camera_notches notches;
   external mln_camera_momentum momentum;
   external mln_color clear_color;
+  @Uint32()
+  external int antialiasing_sample_count;
 }
 
 final class mln_map_snapshot extends Struct {
@@ -1494,6 +1498,8 @@ final class mln_map_snapshot extends Struct {
   external mln_map_transition_settings transitions;
   external mln_north_direction north_direction;
   external mln_color clear_color;
+  @Uint32()
+  external int antialiasing_sample_count;
 }
 
 final class mln_map_tile_settings extends Struct {
@@ -3332,6 +3338,7 @@ const MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED = 4;
 const MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 8;
 const MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 16;
 const MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32;
+const MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 64;
 
 // mln_map_load_error
 const MLN_MAP_LOAD_ERROR_UNKNOWN = 0;
@@ -3371,6 +3378,7 @@ const MLN_MAP_OPTION_DETENTS = 8388608;
 const MLN_MAP_OPTION_NOTCHES = 16777216;
 const MLN_MAP_OPTION_MOMENTUM = 33554432;
 const MLN_MAP_OPTION_CLEAR_COLOR = 67108864;
+const MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT = 134217728;
 
 // mln_momentum_model
 const MLN_MOMENTUM_MODEL_NONE = 0;

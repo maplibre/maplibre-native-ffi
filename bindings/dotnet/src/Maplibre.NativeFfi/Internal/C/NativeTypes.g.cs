@@ -1298,6 +1298,7 @@ internal unsafe struct mln_map_create_options
     public mln_terrain_skirt_length terrain_skirt_length;
     public ulong terrain_drape_memory_limit;
     public mln_buffer_view text_language;
+    public uint antialiasing_sample_count;
 }
 
 internal unsafe struct mln_map_options
@@ -1330,6 +1331,7 @@ internal unsafe struct mln_map_options
     public mln_camera_notches notches;
     public mln_camera_momentum momentum;
     public mln_color clear_color;
+    public uint antialiasing_sample_count;
 }
 
 internal unsafe struct mln_map_snapshot
@@ -1349,6 +1351,7 @@ internal unsafe struct mln_map_snapshot
     public mln_map_transition_settings transitions;
     public mln_north_direction north_direction;
     public mln_color clear_color;
+    public uint antialiasing_sample_count;
 }
 
 internal unsafe struct mln_map_tile_settings
@@ -3196,6 +3199,7 @@ internal enum mln_map_create_option_field : uint
     MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 8,
     MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 16,
     MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32,
+    MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 64,
 }
 
 internal enum mln_map_load_error : uint
@@ -3241,6 +3245,7 @@ internal enum mln_map_option_field : uint
     MLN_MAP_OPTION_NOTCHES = 16777216,
     MLN_MAP_OPTION_MOMENTUM = 33554432,
     MLN_MAP_OPTION_CLEAR_COLOR = 67108864,
+    MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT = 134217728,
 }
 
 internal enum mln_momentum_model : uint

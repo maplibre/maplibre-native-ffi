@@ -231,7 +231,8 @@ public struct GpuDeviceOptions: Sendable {
   /// The backend that the device renders with. By default, the platform's own:
   /// Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or
   /// OpenGL where the system has neither, and in a browser the build's one
-  /// backend: WebGPU or OpenGL (WebGL2).
+  /// backend: WebGPU or OpenGL (WebGL2). With no adapter specified, Android
+  /// prefers OpenGL ES on GPUs known to lose the Vulkan device.
   public var backend: RenderBackend?
   /// The GPU to use, as an index into the backend's list of GPUs. OpenGL's list
   /// holds one GPU: the one that its display renders on.

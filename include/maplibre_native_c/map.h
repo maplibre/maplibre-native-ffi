@@ -144,6 +144,7 @@ typedef enum MLN_BINDING(
   MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 1U << 3U,
   MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 1U << 4U,
   MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 1U << 5U,
+  MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 1U << 6U,
 } mln_map_create_option_field;
 
 /** A set of mln_map_create_option_field bits. */
@@ -220,6 +221,16 @@ typedef struct mln_map_create_options {
    * fonts. Empty for each font's default forms.
    */
   mln_buffer_view text_language;
+  /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+   * render pass. 0 and 1 disable multisampling (the default is 1). Values
+   * above 1 select the highest sample count the device and backend support
+   * that does not exceed the requested count, falling back to 1 when none is
+   * supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+   */
+  uint32_t antialiasing_sample_count MLN_BINDING(
+    "mask=fields;bit=MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT"
+  );
 } mln_map_create_options;
 
 /** A point on the screen, in logical pixels from the map's top-left corner. */
@@ -1603,6 +1614,7 @@ typedef enum MLN_BINDING("kind=bitmask") mln_map_option_field : uint32_t {
   MLN_MAP_OPTION_NOTCHES = 1U << 24U,
   MLN_MAP_OPTION_MOMENTUM = 1U << 25U,
   MLN_MAP_OPTION_CLEAR_COLOR = 1U << 26U,
+  MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT = 1U << 27U,
 } mln_map_option_field;
 
 /** A set of mln_map_option_field bits. */
@@ -1736,6 +1748,14 @@ typedef struct mln_map_options {
    */
   mln_color clear_color
     MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_CLEAR_COLOR");
+  /**
+   * Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+   * render pass. 0 and 1 disable multisampling; values above 1 select the
+   * highest sample count the device and backend support that does not exceed
+   * the requested count, falling back to 1 when none is supported.
+   */
+  uint32_t antialiasing_sample_count
+    MLN_BINDING("mask=fields;bit=MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT");
 } mln_map_options;
 
 /**
@@ -1820,6 +1840,10 @@ typedef struct mln_map_snapshot {
   mln_north_direction north_direction;
   /** The color the frame clears to before drawing the sky and layers. */
   mln_color clear_color;
+  /**
+   * Requested MSAA sample count for the main render pass (1 disables MSAA).
+   */
+  uint32_t antialiasing_sample_count;
 } mln_map_snapshot;
 
 /** A map's camera, with the snapshot generation that it matches. */

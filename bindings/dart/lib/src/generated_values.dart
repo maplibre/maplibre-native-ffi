@@ -5041,7 +5041,8 @@ final class GpuDeviceOptions extends _Value {
   /// The backend that the device renders with. By default, the platform's own:
   /// Metal on Apple platforms, Vulkan elsewhere, then D3D12 on Windows, or
   /// OpenGL where the system has neither, and in a browser the build's one
-  /// backend: WebGPU or OpenGL (WebGL2).
+  /// backend: WebGPU or OpenGL (WebGL2). With no adapter specified, Android
+  /// prefers OpenGL ES on GPUs known to lose the Vulkan device.
   final RenderBackend? backend;
 
   /// The GPU to use, as an index into the backend's list of GPUs. OpenGL's list
@@ -9352,6 +9353,7 @@ final class MapSnapshot extends _Value {
     this.transitions = const MapTransitionSettings(),
     required this.northDirection,
     this.clearColor = const Color(),
+    this.antialiasingSampleCount = 0,
   });
 
   /// Grows with each change to the map's state.
@@ -9384,6 +9386,9 @@ final class MapSnapshot extends _Value {
   /// The color the frame clears to before drawing the sky and layers.
   final Color clearColor;
 
+  /// Requested MSAA sample count for the main render pass (1 disables MSAA).
+  final int antialiasingSampleCount;
+
   @override
   List<Object?> get _members => [
     generation,
@@ -9400,6 +9405,7 @@ final class MapSnapshot extends _Value {
     transitions,
     northDirection,
     clearColor,
+    antialiasingSampleCount,
   ];
   @override
   String toString() => _describe('MapSnapshot', const [
@@ -9417,6 +9423,7 @@ final class MapSnapshot extends _Value {
     'transitions',
     'northDirection',
     'clearColor',
+    'antialiasingSampleCount',
   ]);
 }
 
@@ -10191,6 +10198,7 @@ final class MapOptions extends _Value {
     this.notches,
     this.momentum,
     this.clearColor,
+    this.antialiasingSampleCount,
     this.unbounded = false,
   });
 
@@ -10290,6 +10298,12 @@ final class MapOptions extends _Value {
   /// behind the globe or past the horizon. Transparent by default.
   final Color? clearColor;
 
+  /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+  /// render pass. 0 and 1 disable multisampling; values above 1 select the
+  /// highest sample count the device and backend support that does not exceed
+  /// the requested count, falling back to 1 when none is supported.
+  final int? antialiasingSampleCount;
+
   /// Removes the area that limits the camera's center.
   final bool unbounded;
 
@@ -10321,6 +10335,7 @@ final class MapOptions extends _Value {
     CameraNotches? notches,
     CameraMomentum? momentum,
     Color? clearColor,
+    int? antialiasingSampleCount,
     bool? unbounded,
   }) => MapOptions(
     padding: padding ?? this.padding,
@@ -10350,6 +10365,8 @@ final class MapOptions extends _Value {
     notches: notches ?? this.notches,
     momentum: momentum ?? this.momentum,
     clearColor: clearColor ?? this.clearColor,
+    antialiasingSampleCount:
+        antialiasingSampleCount ?? this.antialiasingSampleCount,
     unbounded: unbounded ?? this.unbounded,
   );
 
@@ -10381,6 +10398,7 @@ final class MapOptions extends _Value {
     notches,
     momentum,
     clearColor,
+    antialiasingSampleCount,
     unbounded,
   ];
   @override
@@ -10411,6 +10429,7 @@ final class MapOptions extends _Value {
     'notches',
     'momentum',
     'clearColor',
+    'antialiasingSampleCount',
     'unbounded',
   ]);
 }
@@ -11815,6 +11834,7 @@ final class MapCreateOptions extends _Value {
     this.terrainSkirtLength,
     this.terrainDrapeMemoryLimit,
     this.textLanguage = '',
+    this.antialiasingSampleCount,
   });
 
   /// The map's first size, and its scale factor. The map renders at its scale
@@ -11870,6 +11890,13 @@ final class MapCreateOptions extends _Value {
   /// fonts. Empty for each font's default forms.
   final String textLanguage;
 
+  /// Samples per pixel for multisample anti-aliasing (MSAA) on the map's main
+  /// render pass. 0 and 1 disable multisampling (the default is 1). Values
+  /// above 1 select the highest sample count the device and backend support
+  /// that does not exceed the requested count, falling back to 1 when none is
+  /// supported (WebGPU supports only 1 and 4, so 4 is the portable value).
+  final int? antialiasingSampleCount;
+
   /// A copy of this value with the given members replaced.
   MapCreateOptions copyWith({
     LogicalExtent? initialExtent,
@@ -11882,6 +11909,7 @@ final class MapCreateOptions extends _Value {
     TerrainSkirtLength? terrainSkirtLength,
     int? terrainDrapeMemoryLimit,
     String? textLanguage,
+    int? antialiasingSampleCount,
   }) => MapCreateOptions(
     initialExtent: initialExtent ?? this.initialExtent,
     mapMode: mapMode ?? this.mapMode,
@@ -11895,6 +11923,8 @@ final class MapCreateOptions extends _Value {
     terrainDrapeMemoryLimit:
         terrainDrapeMemoryLimit ?? this.terrainDrapeMemoryLimit,
     textLanguage: textLanguage ?? this.textLanguage,
+    antialiasingSampleCount:
+        antialiasingSampleCount ?? this.antialiasingSampleCount,
   );
 
   @override
@@ -11909,6 +11939,7 @@ final class MapCreateOptions extends _Value {
     terrainSkirtLength,
     terrainDrapeMemoryLimit,
     textLanguage,
+    antialiasingSampleCount,
   ];
   @override
   String toString() => _describe('MapCreateOptions', const [
@@ -11922,6 +11953,7 @@ final class MapCreateOptions extends _Value {
     'terrainSkirtLength',
     'terrainDrapeMemoryLimit',
     'textLanguage',
+    'antialiasingSampleCount',
   ]);
 }
 

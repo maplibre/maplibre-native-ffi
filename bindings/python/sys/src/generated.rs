@@ -337,6 +337,7 @@ pub const MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED: mln_map_create_option_fiel
 pub const MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED: mln_map_create_option_field = 8;
 pub const MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH: mln_map_create_option_field = 16;
 pub const MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT: mln_map_create_option_field = 32;
+pub const MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT: mln_map_create_option_field = 64;
 pub type mln_map_load_error = u32;
 pub const MLN_MAP_LOAD_ERROR_UNKNOWN: mln_map_load_error = 0;
 pub const MLN_MAP_LOAD_ERROR_STYLE_PARSE: mln_map_load_error = 1;
@@ -373,6 +374,7 @@ pub const MLN_MAP_OPTION_DETENTS: mln_map_option_field = 8388608;
 pub const MLN_MAP_OPTION_NOTCHES: mln_map_option_field = 16777216;
 pub const MLN_MAP_OPTION_MOMENTUM: mln_map_option_field = 33554432;
 pub const MLN_MAP_OPTION_CLEAR_COLOR: mln_map_option_field = 67108864;
+pub const MLN_MAP_OPTION_ANTIALIASING_SAMPLE_COUNT: mln_map_option_field = 134217728;
 pub type mln_momentum_model = u32;
 pub const MLN_MOMENTUM_MODEL_NONE: mln_momentum_model = 0;
 pub const MLN_MOMENTUM_MODEL_FRICTION: mln_momentum_model = 1;
@@ -1890,6 +1892,7 @@ pub struct mln_map_create_options {
     pub terrain_skirt_length: mln_terrain_skirt_length,
     pub terrain_drape_memory_limit: u64,
     pub text_language: mln_buffer_view,
+    pub antialiasing_sample_count: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1922,6 +1925,7 @@ pub struct mln_map_options {
     pub notches: mln_camera_notches,
     pub momentum: mln_camera_momentum,
     pub clear_color: mln_color,
+    pub antialiasing_sample_count: u32,
 }
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1941,6 +1945,7 @@ pub struct mln_map_snapshot {
     pub transitions: mln_map_transition_settings,
     pub north_direction: mln_north_direction,
     pub clear_color: mln_color,
+    pub antialiasing_sample_count: u32,
 }
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
