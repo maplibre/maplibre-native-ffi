@@ -37,6 +37,9 @@ endif()
 
 find_package(ReactAndroid REQUIRED CONFIG)
 find_package(fbjni REQUIRED CONFIG)
+# React Native's headers include Folly, which must be compiled with the flags
+# that React Native was built with.
+include("${REACT_ANDROID_DIR}/cmake-utils/folly-flags.cmake")
 
 # The binding's adapter takes React Native's JSI as a target named jsi.
 add_library(jsi INTERFACE)
@@ -54,6 +57,7 @@ add_library(
 target_include_directories(
   maplibre_native_ffi_react_native
   PRIVATE "${PACKAGE_ROOT}/cpp" "${c_headers}")
+target_compile_options(maplibre_native_ffi_react_native PRIVATE ${folly_FLAGS})
 target_link_libraries(
   maplibre_native_ffi_react_native
   PRIVATE
