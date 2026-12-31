@@ -9,6 +9,12 @@ def appExt(name, fallback) {
 def architectures = (findProperty("reactNativeArchitectures") ?: "arm64-v8a")
   .split(",").collect { it.trim() }
 
+// React Native tells only the app's own native build where it is installed.
+def reactNativeDir = file(providers.exec {
+  workingDir rootDir
+  commandLine "node", "--print", "require.resolve('react-native/package.json')"
+}.standardOutput.asText.get().trim()).parentFile
+
 android {
   namespace "org.maplibre.nativeffi.reactnative"
   compileSdk appExt("compileSdkVersion", 36)
@@ -19,7 +25,8 @@ android {
     ndk { abiFilters(*architectures) }
     externalNativeBuild {
       cmake {
-        arguments "-DANDROID_STL=c++_shared"
+        arguments "-DANDROID_STL=c++_shared",
+          "-DREACT_ANDROID_DIR=${new File(reactNativeDir, "ReactAndroid")}"
       }
     }
   }

@@ -64,12 +64,12 @@ updates:
       # `bindings/typescript/scripts/hermes-artifacts.json`, so it moves by hand
       # with React Native.
       - dependency-name: hermes-compiler
-      # React Native 0.88's Babel preset uses Babel 7 plugins.
+      # React Native 0.89's Babel preset uses Babel 7 plugins.
       - dependency-name: "@babel/*"
         versions: [">=8.0.0"]
-      # CLI 21 supports React Native 0.89, not 0.88.
+      # The CLI major follows React Native: 0.89 needs CLI 21.
       - dependency-name: "@react-native-community/cli*"
-        versions: [">=21.0.0"]
+        versions: [">=22.0.0"]
   # The root covers the solution and `Directory.Packages.props`. DocFX's
   # `.config/dotnet-tools.json` is only discovered from the directory that holds
   # it, so that directory needs its own entry.
