@@ -26,6 +26,6 @@
     "typedoc": "^0.28.20",
     "typescript": "^7.1.2",
     "amaro": "2.0.1",
-    "hermes-compiler": "260318099.0.5"
+    "hermes-compiler": "260318099.0.9"
   }
 }
