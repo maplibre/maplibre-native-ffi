@@ -398,7 +398,7 @@ runs:
     - name: Install Windows Vulkan SDK
       if:
         ${{ runner.os == 'Windows' && contains(inputs.software-gpu, 'vulkan') }}
-      uses: jakoch/install-vulkan-sdk-action@a1ad645e5ad5074820eecac037d488aa236da65c # v1.8.2
+      uses: jakoch/install-vulkan-sdk-action@8ab6c176680dff846082d2877afd81e4b5e30f6f # v1.8.3
       with:
         # The action's cache key is the OS, architecture and this version, and a
         # hit returns before the runtime is installed, so the entry saved
