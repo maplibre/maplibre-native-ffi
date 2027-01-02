@@ -1,4 +1,4 @@
-// Snippets for the docs site's Events and logs page. They are analyzed with
+// Snippets for the docs site's Events page. They are analyzed with
 // the tests, which never run them.
 
 import 'package:maplibre_native_ffi/maplibre_native_ffi.dart';
@@ -7,9 +7,9 @@ void onStyleLoaded() {}
 
 void onLoadingFailed(String message) {}
 
-void writeLog(LogSeverity severity, String message) {}
+void showWarning(String message) {}
 
-Future<void> eventsAndLogs(RuntimeHandle runtime) async {
+Future<void> events(RuntimeHandle runtime) async {
   MapHandle? map;
 
   // #region handler
@@ -48,14 +48,10 @@ Future<void> eventsAndLogs(RuntimeHandle runtime) async {
   // #endregion mask
   await map.ready;
 
-  // #region logs
-  // The callback runs in this isolate. The binding queues each call.
-  setLogCallback(
-    handler: LogHandler(
-      callback: (severity, _, _, message) {
-        writeLog(severity, message);
-      },
-    ),
-  );
-  // #endregion logs
+  // #region warnings
+  final warnings = await map.listStyleWarnings();
+  for (final warning in warnings! as List<Object?>) {
+    showWarning(warning! as String);
+  }
+  // #endregion warnings
 }

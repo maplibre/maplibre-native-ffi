@@ -262,6 +262,14 @@ static gpointer mln_map_list_style_sources_decode(
   return maplibre_native_ffi_text_new(*view);
 }
 
+static gpointer mln_map_list_style_warnings_decode(
+  const mln_completion_result* result
+) {
+  if (result->value == NULL) return NULL;
+  const mln_buffer_view* view = result->value;
+  return maplibre_native_ffi_text_new(*view);
+}
+
 static gpointer mln_map_query_rendered_features_decode(
   const mln_completion_result* result
 ) {
@@ -1104,14 +1112,19 @@ MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
 }
 
 void maplibre_native_ffi_map_add_style_layer_json_async(
-  MaplibreNativeFfiMap* self, const char* layer_json,
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiJsonValue* layer_json,
   const char* before_layer_id, GAsyncReadyCallback callback, gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(layer_json != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_add_style_layer_json_async, callback,
     user_data, TRUE
+  );
+  mln_json_value layer_json_native_;
+  maplibre_native_ffi_json_value_to_native(
+    layer_json, &layer_json_native_, &async_.call
   );
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
@@ -1119,7 +1132,7 @@ void maplibre_native_ffi_map_add_style_layer_json_async(
       ))
     return;
   mln_status status_ = mln_map_add_style_layer_json(
-    self->handle, maplibre_native_ffi_text_view(layer_json),
+    self->handle, &layer_json_native_,
     maplibre_native_ffi_text_view(before_layer_id), async_.completion_argument,
     &async_.diagnostic
   );
@@ -1135,14 +1148,20 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
 }
 
 void maplibre_native_ffi_map_add_style_source_json_async(
-  MaplibreNativeFfiMap* self, const char* source_id, const char* source_json,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* source_id,
+  const MaplibreNativeFfiJsonValue* source_json, GAsyncReadyCallback callback,
+  gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(source_json != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_add_style_source_json_async,
     callback, user_data, TRUE
+  );
+  mln_json_value source_json_native_;
+  maplibre_native_ffi_json_value_to_native(
+    source_json, &source_json_native_, &async_.call
   );
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
@@ -1151,8 +1170,7 @@ void maplibre_native_ffi_map_add_style_source_json_async(
     return;
   mln_status status_ = mln_map_add_style_source_json(
     self->handle, maplibre_native_ffi_text_view(source_id),
-    maplibre_native_ffi_text_view(source_json), async_.completion_argument,
-    &async_.diagnostic
+    &source_json_native_, async_.completion_argument, &async_.diagnostic
   );
   maplibre_native_ffi_async_end(&async_, status_);
 }
@@ -2264,6 +2282,32 @@ char* maplibre_native_ffi_map_list_style_sources_finish(
   return g_task_propagate_pointer(G_TASK(result), error);
 }
 
+void maplibre_native_ffi_map_list_style_warnings_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+) {
+  g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  MaplibreNativeFfiAsync async_;
+  maplibre_native_ffi_async_init(
+    &async_, self, maplibre_native_ffi_map_list_style_warnings_async, callback,
+    user_data, FALSE
+  );
+  if (!maplibre_native_ffi_async_begin(
+        &async_, mln_map_list_style_warnings_decode, g_free
+      ))
+    return;
+  mln_status status_ = mln_map_list_style_warnings(
+    self->handle, async_.completion_argument, &async_.diagnostic
+  );
+  maplibre_native_ffi_async_end(&async_, status_);
+}
+
+char* maplibre_native_ffi_map_list_style_warnings_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+) {
+  g_return_val_if_fail(g_task_is_valid(result, self), NULL);
+  return g_task_propagate_pointer(G_TASK(result), error);
+}
+
 void maplibre_native_ffi_map_move_style_layer_async(
   MaplibreNativeFfiMap* self, const char* layer_id, const char* before_layer_id,
   GAsyncReadyCallback callback, gpointer user_data
@@ -2820,10 +2864,12 @@ maplibre_native_ffi_map_set_dynamic_style_image_finish(
 
 void maplibre_native_ffi_map_set_feature_state_async(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiFeatureStateSelector* selector,
-  const char* state, GAsyncReadyCallback callback, gpointer user_data
+  const MaplibreNativeFfiJsonValue* state, GAsyncReadyCallback callback,
+  gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_FEATURE_STATE_SELECTOR(selector));
+  g_return_if_fail(state != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_set_feature_state_async, callback,
@@ -2833,14 +2879,16 @@ void maplibre_native_ffi_map_set_feature_state_async(
   maplibre_native_ffi_feature_state_selector_to_native(
     selector, &selector_native_, &async_.call
   );
+  mln_json_value state_native_;
+  maplibre_native_ffi_json_value_to_native(state, &state_native_, &async_.call);
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
         (GDestroyNotify)maplibre_native_ffi_command_completion_free
       ))
     return;
   mln_status status_ = mln_map_set_feature_state(
-    self->handle, &selector_native_, maplibre_native_ffi_text_view(state),
-    async_.completion_argument, &async_.diagnostic
+    self->handle, &selector_native_, &state_native_, async_.completion_argument,
+    &async_.diagnostic
   );
   maplibre_native_ffi_async_end(&async_, status_);
 }
@@ -2950,24 +2998,27 @@ maplibre_native_ffi_map_set_geo_json_source_data_finish(
 }
 
 void maplibre_native_ffi_map_set_global_state_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name,
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(value != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_set_global_state_property_async,
     callback, user_data, TRUE
   );
+  mln_json_value value_native_;
+  maplibre_native_ffi_json_value_to_native(value, &value_native_, &async_.call);
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
         (GDestroyNotify)maplibre_native_ffi_command_completion_free
       ))
     return;
   mln_status status_ = mln_map_set_global_state_property(
-    self->handle, maplibre_native_ffi_text_view(property_name),
-    maplibre_native_ffi_text_view(value), async_.completion_argument,
-    &async_.diagnostic
+    self->handle, maplibre_native_ffi_text_view(property_name), &value_native_,
+    async_.completion_argument, &async_.diagnostic
   );
   maplibre_native_ffi_async_end(&async_, status_);
 }
@@ -3095,14 +3146,18 @@ maplibre_native_ffi_map_set_style_image_finish(
 
 void maplibre_native_ffi_map_set_style_layer_property_async(
   MaplibreNativeFfiMap* self, const char* layer_id, const char* property_name,
-  const char* value, GAsyncReadyCallback callback, gpointer user_data
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(value != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_set_style_layer_property_async,
     callback, user_data, TRUE
   );
+  mln_json_value value_native_;
+  maplibre_native_ffi_json_value_to_native(value, &value_native_, &async_.call);
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
         (GDestroyNotify)maplibre_native_ffi_command_completion_free
@@ -3110,9 +3165,8 @@ void maplibre_native_ffi_map_set_style_layer_property_async(
     return;
   mln_status status_ = mln_map_set_style_layer_property(
     self->handle, maplibre_native_ffi_text_view(layer_id),
-    maplibre_native_ffi_text_view(property_name),
-    maplibre_native_ffi_text_view(value), async_.completion_argument,
-    &async_.diagnostic
+    maplibre_native_ffi_text_view(property_name), &value_native_,
+    async_.completion_argument, &async_.diagnostic
   );
   maplibre_native_ffi_async_end(&async_, status_);
 }
@@ -3126,24 +3180,27 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
 }
 
 void maplibre_native_ffi_map_set_style_root_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name,
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP(self));
+  g_return_if_fail(value != NULL);
   MaplibreNativeFfiAsync async_;
   maplibre_native_ffi_async_init(
     &async_, self, maplibre_native_ffi_map_set_style_root_property_async,
     callback, user_data, TRUE
   );
+  mln_json_value value_native_;
+  maplibre_native_ffi_json_value_to_native(value, &value_native_, &async_.call);
   if (!maplibre_native_ffi_async_begin(
         &async_, maplibre_native_ffi_command_decode,
         (GDestroyNotify)maplibre_native_ffi_command_completion_free
       ))
     return;
   mln_status status_ = mln_map_set_style_root_property(
-    self->handle, maplibre_native_ffi_text_view(property_name),
-    maplibre_native_ffi_text_view(value), async_.completion_argument,
-    &async_.diagnostic
+    self->handle, maplibre_native_ffi_text_view(property_name), &value_native_,
+    async_.completion_argument, &async_.diagnostic
   );
   maplibre_native_ffi_async_end(&async_, status_);
 }
@@ -4637,14 +4694,19 @@ void maplibre_native_ffi_style_expression_dispose(
 }
 
 MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
-  const char* expression, MaplibreNativeFfiStyleExpressionOptions* options,
-  GError** error
+  const MaplibreNativeFfiJsonValue* expression,
+  MaplibreNativeFfiStyleExpressionOptions* options, GError** error
 ) {
+  g_return_val_if_fail(expression != NULL, NULL);
   g_return_val_if_fail(
     options == NULL || MAPLIBRE_NATIVE_FFI_IS_STYLE_EXPRESSION_OPTIONS(options),
     NULL
   );
   g_return_val_if_fail(error == NULL || *error == NULL, NULL);
+  mln_json_value expression_native_;
+  maplibre_native_ffi_json_value_to_native(
+    expression, &expression_native_, NULL
+  );
   mln_style_expression_options options_native_;
   if (options != NULL)
     maplibre_native_ffi_style_expression_options_to_native(
@@ -4653,8 +4715,8 @@ MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
   mln_style_expression out_expression_ = MLN_HANDLE_NULL;
   mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
   mln_status status_ = mln_style_expression_create(
-    maplibre_native_ffi_text_view(expression),
-    (options != NULL ? &options_native_ : NULL), &out_expression_, &diagnostic_
+    &expression_native_, (options != NULL ? &options_native_ : NULL),
+    &out_expression_, &diagnostic_
   );
   if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
     return NULL;
@@ -4860,47 +4922,6 @@ maplibre_native_ffi_get_library_capabilities(GError** error) {
   return maplibre_native_ffi_library_capabilities_from_native(
     &out_capabilities_
   );
-}
-
-gboolean maplibre_native_ffi_set_log_async_severity_mask(
-  MaplibreNativeFfiLogSeverityFlag mask, GError** error
-) {
-  g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_log_set_async_severity_mask(
-    (mln_log_severity_flags)(mask), &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    return FALSE;
-  }
-  return TRUE;
-}
-
-gboolean maplibre_native_ffi_set_log_callback(
-  MaplibreNativeFfiLogHandler* handler, GError** error
-) {
-  g_return_val_if_fail(
-    handler == NULL || MAPLIBRE_NATIVE_FFI_IS_LOG_HANDLER(handler), FALSE
-  );
-  g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
-  MaplibreNativeFfiCall call_;
-  maplibre_native_ffi_call_init(&call_);
-  mln_log_handler handler_native_;
-  if (handler != NULL)
-    maplibre_native_ffi_log_handler_to_native(
-      handler, &handler_native_, &call_
-    );
-  if (!maplibre_native_ffi_call_check(&call_, error)) return FALSE;
-  mln_diagnostic diagnostic_ = {.size = sizeof diagnostic_};
-  mln_status status_ = mln_log_set_callback(
-    (handler != NULL ? &handler_native_ : NULL), &diagnostic_
-  );
-  if (!maplibre_native_ffi_check(status_, &diagnostic_, error)) {
-    maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-    return FALSE;
-  }
-  maplibre_native_ffi_call_end(&call_, status_ == MLN_STATUS_OK);
-  return TRUE;
 }
 
 MaplibreNativeFfiNetworkState* maplibre_native_ffi_get_network_state(

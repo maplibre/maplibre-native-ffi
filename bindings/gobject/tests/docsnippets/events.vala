@@ -1,19 +1,19 @@
-// Snippets for the docs site's Events and logs page. They compile with the
+// Snippets for the docs site's Events page. They compile with the
 // tests, which never run them.
 
 using MaplibreNativeFfi;
 
-namespace EventsAndLogs {
+namespace Events {
 	void on_style_loaded () {
 	}
 
 	void on_loading_failed (string message) {
 	}
 
-	void write_log (LogSeverity severity, string message) {
+	void show_warnings (string json) {
 	}
 
-	public async void events_and_logs (Runtime runtime) throws GLib.Error {
+	public async void events (Runtime runtime) throws GLib.Error {
 		Map? map = null;
 
 		// #region handler
@@ -50,14 +50,9 @@ namespace EventsAndLogs {
 		// #endregion mask
 		yield map.ready_async ();
 
-		// #region logs
-		var logs = new LogHandler ();
-		// The callback runs on the main context of the thread that
-		// set it.
-		logs.set_callback ((severity, event, code, message) => {
-			write_log (severity, message);
-		});
-		set_log_callback (logs);
-		// #endregion logs
+		// #region warnings
+		var warnings = yield map.list_style_warnings_async ();
+		show_warnings (warnings);
+		// #endregion warnings
 	}
 }

@@ -33,13 +33,23 @@ extern "C" {
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_global_state_property(
-  mln_map map, mln_buffer_view property_name,
-  mln_buffer_view value MLN_BINDING("encoding=json"),
+  mln_map map, mln_buffer_view property_name, const mln_json_value* value,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 /** Reads the global state of the map's style as a JSON object. */
 MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
 MLN_API mln_status mln_map_get_global_state(
+  mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
+) MLN_NOEXCEPT;
+
+/**
+ * Lists the non-fatal warnings collected while parsing the map's currently
+ * loaded style, as a JSON array of strings. A delayed query reads whichever
+ * style is loaded when the query runs, which may replace an earlier style
+ * whose style-loaded event reported a different warning count.
+ */
+MLN_BINDING("execution=query;result=mln_buffer_view;encoding=json")
+MLN_API mln_status mln_map_list_style_warnings(
   mln_map map, const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -551,8 +561,7 @@ typedef struct mln_gpu_image_frame {
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_add_style_source_json(
-  mln_map map, mln_buffer_view source_id,
-  mln_buffer_view source_json MLN_BINDING("encoding=json"),
+  mln_map map, mln_buffer_view source_id, const mln_json_value* source_json,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -625,24 +634,25 @@ MLN_API mln_status mln_map_set_style_source_options(
 ) MLN_NOEXCEPT;
 
 /**
- * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
- * that the source loads its data from.
+ * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
+ * text or `mln_wire` binary JSON), or a URL that the source loads its data
+ * from.
  *
- * GeoJSON text is a feature collection, feature, or geometry. The library
+ * Inline GeoJSON is a feature collection, feature, or geometry. The library
  * prepares it for the source with the source's options, off the threads that
  * the caller and the runtime use, and the command completes once the source
  * holds it. Later commands don't wait for it. While the source is still
  * preparing earlier data, only the newest data waits to follow it.
  *
  * With synchronous tiling on, as mln_style_source_options describes, the
- * command prepares the text before later commands run, so the data shows in
+ * command prepares the data before later commands run, so the data shows in
  * the next frame.
  *
- * A URL cancels the text that waits to follow the data being prepared.
+ * A URL cancels inline data that waits to follow the data being prepared.
  *
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT when `data` has an unknown kind, or an empty
- *   URL or text.
+ *   URL, text, or wire buffer.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no source named `source_id`.
@@ -871,7 +881,7 @@ MLN_API mln_status mln_map_update_video_source(
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_add_style_layer_json(
-  mln_map map, mln_buffer_view layer_json MLN_BINDING("encoding=json"),
+  mln_map map, const mln_json_value* layer_json,
   mln_buffer_view before_layer_id MLN_BINDING("nullable=true"),
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
@@ -935,8 +945,8 @@ MLN_API mln_status mln_map_get_style_layer_json(
  *
  * `property_name` is a root property other than `sources` and `layers`, which
  * the source and layer calls change, or an extension's member, named
- * `<namespace>:<name>`. A null `value` resets the property to its default, as
- * if the style didn't set it.
+ * `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer) resets the
+ * property to its default, as if the style didn't set it.
  *
  * Completes with:
  * - MLN_STATUS_INVALID_ARGUMENT when `property_name` isn't a root property, is
@@ -948,8 +958,7 @@ MLN_API mln_status mln_map_get_style_layer_json(
  */
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_style_root_property(
-  mln_map map, mln_buffer_view property_name,
-  mln_buffer_view value MLN_BINDING("encoding=json"),
+  mln_map map, mln_buffer_view property_name, const mln_json_value* value,
   const mln_completion* completion, mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
@@ -983,8 +992,8 @@ MLN_API mln_status mln_map_get_style_root_property(
  * `property_name` is one of the layer's layout or paint
  * [properties](https://maplibre.org/maplibre-style-spec/layers/), `filter`,
  * `minzoom`, `maxzoom`, `source`, or `source-layer`, or an extension's member,
- * named `<namespace>:<name>`. A null `value` resets any of these but `source`
- * and `source-layer` to its default.
+ * named `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer)
+ * resets any of these but `source` and `source-layer` to its default.
  *
  * Completes with:
  * - MLN_STATUS_NOT_FOUND when the style has no layer named `layer_id`.
@@ -994,8 +1003,8 @@ MLN_API mln_status mln_map_get_style_root_property(
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_style_layer_property(
   mln_map map, mln_buffer_view layer_id, mln_buffer_view property_name,
-  mln_buffer_view value MLN_BINDING("encoding=json"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
+  const mln_json_value* value, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**

@@ -291,13 +291,13 @@ public extension MapHandle {
   @discardableResult
   func setFeatureState(
     selector bindingArg0: FeatureStateSelector,
-    state bindingArg1: String
+    state bindingArg1: JsonValue
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
       try mln_map_set_feature_state(
         raw,
         arena.store(bindingArg0.nativeValue(arena: arena)),
-        arena.view(bindingArg1),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
         completion,
         diagnostic
       )
@@ -349,11 +349,11 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-  ///   URL or text.
+  ///   URL, text, or wire buffer.
   /// - `Status.nativeError` when the style document at a URL fails to load or
   ///   isn't a valid style.
-  /// - `Status.invalidArgument` when style JSON text isn't a valid style. The
-  ///   map keeps its current style.
+  /// - `Status.invalidArgument` when inline style JSON (text or wire) isn't a
+  ///   valid style. The map keeps its current style.
   /// - `Status.cancelled` when the map is released, or another call to this
   ///   function loads another style, before the style document parses.
   @discardableResult
@@ -432,13 +432,13 @@ public extension MapHandleDiscarding {
 
   func setFeatureState(
     selector bindingArg0: FeatureStateSelector,
-    state bindingArg1: String
+    state bindingArg1: JsonValue
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in try mln_map_set_feature_state(
         raw,
         arena.store(bindingArg0.nativeValue(arena: arena)),
-        arena.view(bindingArg1),
+        arena.store(bindingArg1.nativeValue(arena: arena)),
         nil,
         diagnostic
       ) }

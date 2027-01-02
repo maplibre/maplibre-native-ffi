@@ -40,9 +40,6 @@ func TestProcessExitsCleanlyWithLiveHandles(t *testing.T) {
 }
 
 func exitWithLiveHandles(t *testing.T) {
-	if err := SetLogCallback(&LogHandler{Callback: func(LogSeverity, LogEvent, int64, string) {}}); err != nil {
-		t.Fatal(err)
-	}
 	// The process exits before the fixture's cleanups can release anything,
 	// and before anything releases the registry and its source type.
 	builder, err := NewRegistryBuilder(true)

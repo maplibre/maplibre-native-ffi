@@ -10,6 +10,7 @@ import org.junit.Test;
 import org.maplibre.nativeffi.CanonicalTileId;
 import org.maplibre.nativeffi.HttpHeader;
 import org.maplibre.nativeffi.JsonDocument;
+import org.maplibre.nativeffi.JsonValue;
 import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
@@ -81,9 +82,10 @@ public class NetworkTest {
                 // This call ends the request, even when it throws.
                 request.deliver(
                     new PluginTileResponse.Geojson(
-                        PluginTileJson.of()
-                            .withJson(
-                                geojsonForTile(info.getTileId()))))));
+                        PluginTileJson.of(
+                            new JsonValue.Text(
+                                geojsonForTile(
+                                    info.getTileId())))))));
     RegistryHandle registry = builder.build();
     builder.dispose();
 

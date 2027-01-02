@@ -29,7 +29,9 @@ namespace Network {
 		var handler = new PluginSourceHandler ();
 		handler.set_fetch_tile ((info, request) => {
 			var json = new PluginTileJson () {
-				json = geojson_for_tile (info.get_tile_id ()),
+				json = new JsonValue.text (
+					geojson_for_tile (info.get_tile_id ())
+				),
 			};
 			try {
 				// This call ends the request, whatever it returns.

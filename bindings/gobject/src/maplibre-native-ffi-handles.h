@@ -733,7 +733,6 @@ MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
 
 /**
  * maplibre_native_ffi_map_add_style_layer_json_async:
- * @layer_json: the UTF-8 text
  * @before_layer_id: (nullable): the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
@@ -759,7 +758,7 @@ MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_add_style_layer_json_async(
-  MaplibreNativeFfiMap* self, const char* layer_json,
+  MaplibreNativeFfiMap* self, const MaplibreNativeFfiJsonValue* layer_json,
   const char* before_layer_id, GAsyncReadyCallback callback, gpointer user_data
 );
 
@@ -779,7 +778,6 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
 /**
  * maplibre_native_ffi_map_add_style_source_json_async:
  * @source_id: the UTF-8 text
- * @source_json: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -805,8 +803,9 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_add_style_source_json_async(
-  MaplibreNativeFfiMap* self, const char* source_id, const char* source_json,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* source_id,
+  const MaplibreNativeFfiJsonValue* source_json, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -2026,6 +2025,35 @@ char* maplibre_native_ffi_map_list_style_sources_finish(
 );
 
 /**
+ * maplibre_native_ffi_map_list_style_warnings_async:
+ * @callback: (scope async) (nullable): the callback to call when the call finishes
+ * @user_data: the data to pass to `callback`
+ *
+ * Lists the non-fatal warnings collected while parsing the map's currently
+ * loaded style, as a JSON array of strings. A delayed query reads whichever
+ * style is loaded when the query runs, which may replace an earlier style whose
+ * style-loaded event reported a different warning count.
+ *
+ * See `mln_map_list_style_warnings` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+ */
+void maplibre_native_ffi_map_list_style_warnings_async(
+  MaplibreNativeFfiMap* self, GAsyncReadyCallback callback, gpointer user_data
+);
+
+/**
+ * maplibre_native_ffi_map_list_style_warnings_finish:
+ * @result: the result that the callback received
+ *
+ * Finishes a call that `maplibre_native_ffi_map_list_style_warnings_async` started.
+ *
+ * Returns: (transfer full): the text
+ */
+char* maplibre_native_ffi_map_list_style_warnings_finish(
+  MaplibreNativeFfiMap* self, GAsyncResult* result, GError** error
+);
+
+/**
  * maplibre_native_ffi_map_move_style_layer_async:
  * @layer_id: the UTF-8 text
  * @before_layer_id: (nullable): the UTF-8 text
@@ -2717,7 +2745,6 @@ maplibre_native_ffi_map_set_dynamic_style_image_finish(
 
 /**
  * maplibre_native_ffi_map_set_feature_state_async:
- * @state: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -2741,7 +2768,8 @@ maplibre_native_ffi_map_set_dynamic_style_image_finish(
  */
 void maplibre_native_ffi_map_set_feature_state_async(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiFeatureStateSelector* selector,
-  const char* state, GAsyncReadyCallback callback, gpointer user_data
+  const MaplibreNativeFfiJsonValue* state, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -2854,20 +2882,20 @@ maplibre_native_ffi_map_set_free_camera_options_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
- * that the source loads its data from.
+ * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8 text
+ * or `mln_wire` binary JSON), or a URL that the source loads its data from.
  *
- * GeoJSON text is a feature collection, feature, or geometry. The library
+ * Inline GeoJSON is a feature collection, feature, or geometry. The library
  * prepares it for the source with the source's options, off the threads that
  * the caller and the runtime use, and the command completes once the source
  * holds it. Later commands don't wait for it. While the source is still
  * preparing earlier data, only the newest data waits to follow it.
  *
  * With synchronous tiling on, as `MaplibreNativeFfiStyleSourceOptions`
- * describes, the command prepares the text before later commands run, so the
+ * describes, the command prepares the data before later commands run, so the
  * data shows in the next frame.
  *
- * A URL cancels the text that waits to follow the data being prepared.
+ * A URL cancels inline data that waits to follow the data being prepared.
  *
  * See `mln_map_set_geo_json_source_data` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2875,7 +2903,7 @@ maplibre_native_ffi_map_set_free_camera_options_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `data` has an unknown
- *   kind, or an empty URL or text.
+ *   kind, or an empty URL, text, or wire buffer.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
@@ -2913,7 +2941,6 @@ maplibre_native_ffi_map_set_geo_json_source_data_finish(
 /**
  * maplibre_native_ffi_map_set_global_state_property_async:
  * @property_name: the UTF-8 text
- * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -2931,8 +2958,9 @@ maplibre_native_ffi_map_set_geo_json_source_data_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_set_global_state_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name,
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -3011,11 +3039,11 @@ MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_options_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `style` has an unknown
- *   kind, or an empty URL or text.
+ *   kind, or an empty URL, text, or wire buffer.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the style document at a URL
  *   fails to load or isn't a valid style.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when style JSON text isn't a
- *   valid style. The map keeps its current style.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when inline style JSON (text
+ *   or wire) isn't a valid style. The map keeps its current style.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_CANCELLED` when the map is released, or another
  *   call to this function loads another style, before the style document
  *   parses.
@@ -3082,7 +3110,6 @@ maplibre_native_ffi_map_set_style_image_finish(
  * maplibre_native_ffi_map_set_style_layer_property_async:
  * @layer_id: the UTF-8 text
  * @property_name: the UTF-8 text
- * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -3091,8 +3118,8 @@ maplibre_native_ffi_map_set_style_image_finish(
  * `property_name` is one of the layer's layout or paint
  * \[properties\](https://maplibre.org/maplibre-style-spec/layers/), `filter`,
  * `minzoom`, `maxzoom`, `source`, or `source-layer`, or an extension's member,
- * named `<namespace>:<name>`. A null `value` resets any of these but `source`
- * and `source-layer` to its default.
+ * named `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer)
+ * resets any of these but `source` and `source-layer` to its default.
  *
  * See `mln_map_set_style_layer_property` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3108,7 +3135,8 @@ maplibre_native_ffi_map_set_style_image_finish(
  */
 void maplibre_native_ffi_map_set_style_layer_property_async(
   MaplibreNativeFfiMap* self, const char* layer_id, const char* property_name,
-  const char* value, GAsyncReadyCallback callback, gpointer user_data
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -3127,7 +3155,6 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
 /**
  * maplibre_native_ffi_map_set_style_root_property_async:
  * @property_name: the UTF-8 text
- * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -3137,8 +3164,8 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
  *
  * `property_name` is a root property other than `sources` and `layers`, which
  * the source and layer calls change, or an extension's member, named
- * `<namespace>:<name>`. A null `value` resets the property to its default, as
- * if the style didn't set it.
+ * `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer) resets the
+ * property to its default, as if the style didn't set it.
  *
  * See `mln_map_set_style_root_property` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3156,8 +3183,9 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_set_style_root_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
-  GAsyncReadyCallback callback, gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name,
+  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
+  gpointer user_data
 );
 
 /**
@@ -4741,7 +4769,6 @@ void maplibre_native_ffi_style_expression_dispose(
 
 /**
  * maplibre_native_ffi_style_expression_create: (constructor)
- * @expression: the UTF-8 text
  * @options: (nullable): the value, or %NULL
  *
  * Parses a style
@@ -4759,8 +4786,8 @@ void maplibre_native_ffi_style_expression_dispose(
  * Returns: (transfer full): the object
  */
 MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
-  const char* expression, MaplibreNativeFfiStyleExpressionOptions* options,
-  GError** error
+  const MaplibreNativeFfiJsonValue* expression,
+  MaplibreNativeFfiStyleExpressionOptions* options, GError** error
 );
 
 /**
@@ -4937,48 +4964,6 @@ MaplibreNativeFfiGestureSettings* maplibre_native_ffi_gesture_resolve_options(
  */
 MaplibreNativeFfiLibraryCapabilities*
 maplibre_native_ffi_get_library_capabilities(GError** error);
-
-/**
- * maplibre_native_ffi_set_log_async_severity_mask:
- *
- * Selects the severities that the library logs on a background thread.
- *
- * The library logs other severities on the thread that logged them. `mask`
- * applies to every runtime in the process.
- *
- * See `mln_log_set_async_severity_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_set_log_async_severity_mask(
-  MaplibreNativeFfiLogSeverityFlag mask, GError** error
-);
-
-/**
- * maplibre_native_ffi_set_log_callback:
- * @handler: (nullable): the value, or %NULL
- *
- * Sends the log messages of every runtime in the process to a callback.
- *
- * The callback replaces the one set before. A null `handler` removes the
- * callback, and log messages go to the platform's log again.
- *
- * Each message goes to the callback that was set when the library logged it,
- * and to the platform's log as that callback's `platform_severities` say. A
- * replaced callback can still run after this returns, for messages logged
- * before.
- *
- * Runs on the thread-default main context of the thread that started the call.
- *
- * See `mln_log_set_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- *
- * Returns: %TRUE on success, or %FALSE with `error` set
- */
-gboolean maplibre_native_ffi_set_log_callback(
-  MaplibreNativeFfiLogHandler* handler, GError** error
-);
 
 /**
  * maplibre_native_ffi_get_network_state:

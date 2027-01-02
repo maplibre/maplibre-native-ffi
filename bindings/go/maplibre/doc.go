@@ -15,7 +15,7 @@
 // servicing a caller-driver map while its attachment, detachment, or release
 // is pending.
 //
-// Calls from inside a log or Vulkan queue-lock callback return
+// Calls from inside a Vulkan queue-lock callback return
 // [StatusInvalidState]. A callback may wait for a submission's acceptance but
 // not for its completion, which can deadlock native work that needs the
 // callback to return.

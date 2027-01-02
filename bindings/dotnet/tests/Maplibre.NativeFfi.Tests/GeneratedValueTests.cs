@@ -13,14 +13,14 @@ public sealed class GeneratedValueTests
     public void CallerSizedTextReturnsResultsLongerThanItsFirstStorage()
     {
         using var zoom = StyleExpressionHandle.Create(
-            """["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]"""
+            new JsonValue.Text("""["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]""")
         );
         Assert.Equal("50.0", zoom.Evaluate(new StyleExpressionInputs { Zoom = 5 }));
 
         // The result outgrows the call's first storage, so the call runs again, and its
         // multibyte characters decode whole.
         var text = $"\"{string.Concat(Enumerable.Repeat("aé", 500))}\"";
-        using var expression = StyleExpressionHandle.Create(text);
+        using var expression = StyleExpressionHandle.Create(new JsonValue.Text(text));
         Assert.Equal(text, expression.Evaluate());
     }
 
@@ -49,8 +49,9 @@ public sealed class GeneratedValueTests
         Assert.Empty(map.LatLngsForPixels(null, [], false));
     }
 
-    private const string EmptyGeoJsonSource =
-        """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}""";
+    private static readonly JsonValue EmptyGeoJsonSource = new JsonValue.Text(
+        """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}"""
+    );
 
     // A default value's union holds no variant, which crosses as its none variant.
     [Fact]
@@ -107,7 +108,9 @@ public sealed class GeneratedValueTests
         Assert.Null(await fixture.Map.GetStyleSourceJsonAsync("before"));
 
         // The layer ID comes back as text that native lends for the completion.
-        await fixture.Map.AddStyleLayerJsonAsync("""{"id":"café-层","type":"background"}""");
+        await fixture.Map.AddStyleLayerJsonAsync(
+            new JsonValue.Text("""{"id":"café-层","type":"background"}""")
+        );
         Assert.Equal(["café-层"], (await fixture.Map.ListStyleLayersAsync()).Select(l => l.Id));
     }
 

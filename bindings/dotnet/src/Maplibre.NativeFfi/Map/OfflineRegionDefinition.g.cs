@@ -63,7 +63,7 @@ public readonly partial record struct OfflineRegionDefinition
         /// <param name="Value">
         /// A GeoJSON geometry object with at least one coordinate.
         /// </param>
-        public sealed record Geometry(string Value) : ShapeValue;
+        public sealed record Geometry(JsonValue Value) : ShapeValue;
 
         public sealed record Unknown : ShapeValue
         {

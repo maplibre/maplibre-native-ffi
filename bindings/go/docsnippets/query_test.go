@@ -43,7 +43,9 @@ func query(ctx context.Context, m *maplibre.MapHandle, point maplibre.ScreenPoin
 		&maplibre.SourceFeatureQueryOptions{
 			SourceLayerIDs: []string{"transportation"},
 			// A filter from the MapLibre style spec, as JSON.
-			Filter: `["==", ["get", "class"], "motorway"]`,
+			Filter: new(maplibre.JSONValue(maplibre.JSONValueTextVariant{
+				Value: `["==", ["get", "class"], "motorway"]`,
+			})),
 		},
 	)
 	if err != nil {

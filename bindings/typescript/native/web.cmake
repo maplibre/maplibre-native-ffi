@@ -87,9 +87,7 @@ file(
   "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*/Cargo.toml"
   "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.rs"
   "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.js"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*/Cargo.toml"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*.rs"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*/Cargo.toml")
+  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*/Cargo.toml")
 list(
   APPEND MLN_FFI_WEB_SOURCES "${MLN_FFI_WEB_CRATE}/Cargo.toml"
   "${MLN_FFI_WEB_CRATE}/Cargo.lock" "${MLN_FFI_WEB_CRATE}/build.rs"
@@ -132,14 +130,19 @@ function(mln_ffi_web_package target directory features)
       "${module}"
     COMMAND
       "${MLN_FFI_WASM_OPT}"
+      # The flags of mln-rs's tools/web-build.sh, which explains them.
+      --dealign
+      --flatten
+      --rereloop
       -Oz
       --converge
       --one-caller-inline-max-function-size=20
-      # Safari's JIT miscompiles the functions that this pass merges; see
-      # mln-rs's tools/web-build.sh.
+      # Safari's JIT miscompiles the functions that this pass merges.
       --skip-pass=merge-similar-functions
+      --skip-pass=local-cse
       --zero-filled-memory
       --low-memory-unused
+      --reorder-functions-by-name
       --strip-debug
       --strip-producers
       --strip-target-features

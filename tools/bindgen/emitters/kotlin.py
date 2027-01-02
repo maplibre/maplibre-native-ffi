@@ -516,7 +516,7 @@ def lower(api: Api | BoundApi) -> Lowered:
             body.append(
                 "  /**\n"
                 "   * This handle's commands without their completions. A discarding call returns once native\n"
-                "   * accepts the command, and native logs a command that fails as a warning.\n"
+                "   * accepts the command, and a command that fails afterward goes unreported.\n"
                 "   */\n"
                 f"  public val discarding: {view} get() = {view}.wrap(this)\n"
             )

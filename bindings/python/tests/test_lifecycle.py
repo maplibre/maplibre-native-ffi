@@ -36,7 +36,9 @@ def test_a_released_handle_refuses_use_and_a_synchronous_release_repeats_safely(
     ):
         runtime.release()
 
-    expression = mln.StyleExpressionHandle.create(["literal", 1])
+    expression = mln.StyleExpressionHandle.create(
+        mln.JsonValueTextVariant(["literal", 1])
+    )
     _check_handle(expression, closed=False)
     expression.dispose()
     expression.dispose()
@@ -150,7 +152,7 @@ runtime = m.RuntimeHandle.create()
 runtime.set_resource_provider(
     m.ResourceProvider(callback=lambda request, handle: None)
 ).result(10)
-m.set_log_callback(m.LogHandler(lambda *_: None))
+runtime.set_event_handler(m.RuntimeEventHandler(lambda events: None)).result(10)
 options = m.MapCreateOptions(initial_extent=m.LogicalExtent(256, 256, 1.0))
 live = runtime.create_map(options)
 live.set_style(m.JsonDocumentUrlVariant("custom://never-answered.json"))

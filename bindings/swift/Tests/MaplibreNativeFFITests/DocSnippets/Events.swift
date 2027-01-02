@@ -1,5 +1,4 @@
-// Snippets for the docs site's Events and logs page. They compile
-// with the
+// Snippets for the docs site's Events page. They compile with the
 // tests, which never run them.
 
 import MaplibreNativeFFI
@@ -8,7 +7,7 @@ private func onStyleLoaded() {}
 
 private func onLoadingFailed(_: String) {}
 
-private func writeLog(_: LogSeverity, _: String) {}
+private func showWarnings(_: String) {}
 
 @MainActor private var map: MapHandle?
 
@@ -29,7 +28,7 @@ private func writeLog(_: LogSeverity, _: String) {}
 
 // #endregion handler
 
-@MainActor private func eventsAndLogs(
+@MainActor private func events(
   runtime: RuntimeHandle
 ) async throws {
   // #region handler
@@ -54,10 +53,8 @@ private func writeLog(_: LogSeverity, _: String) {}
   map = created
   try await created.ready
 
-  // #region logs
-  // Runs on a library thread, and can't call the library.
-  try setLogCallback(handler: LogHandler { severity, _, _, message in
-    writeLog(severity, message)
-  })
-  // #endregion logs
+  // #region warnings
+  let warnings = try await created.listStyleWarnings()
+  showWarnings(warnings)
+  // #endregion warnings
 }

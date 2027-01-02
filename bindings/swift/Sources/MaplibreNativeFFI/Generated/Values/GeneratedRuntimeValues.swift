@@ -1062,7 +1062,7 @@ public struct RuntimeEvent: Equatable, Hashable, Sendable {
   /// For a map event, a map snapshot with this generation or a later one
   /// includes what the event reports. Zero for a runtime event.
   public var generation: UInt64
-  /// The error's text for an event that reports a failure, or empty.
+  /// The error or diagnostic text for an event that carries one, or empty.
   public var message: String
   public var payload: RuntimeEventPayload
   public init(
@@ -1150,6 +1150,11 @@ public struct RuntimeEvent: Equatable, Hashable, Sendable {
           RuntimeEventCameraMotion(raw: raw
             .payload
             .camera_motion)
+        ) case MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED
+        .rawValue: return .styleLoaded(
+          RuntimeEventStyleLoaded(raw: raw
+            .payload
+            .style_loaded)
         ) case MLN_RUNTIME_EVENT_PAYLOAD_NONE
         .rawValue: return .none default: return .unknown(
           raw.payload_type.rawValue,
@@ -1478,6 +1483,7 @@ public enum RuntimeEventPayload: Equatable, Hashable, Sendable {
   case sprite(RuntimeEventSprite)
   case cameraNotch(RuntimeEventCameraNotch)
   case cameraMotion(RuntimeEventCameraMotion)
+  case styleLoaded(RuntimeEventStyleLoaded)
   case none
   case unknown(UInt32, Data)
 }
@@ -1596,7 +1602,27 @@ public struct RuntimeEventStyleImage: Equatable, Hashable, Sendable {
   }
 }
 
+/// The details of `RuntimeEventType.mapStyleLoaded`.
+///
+/// See `mln_runtime_event_style_loaded` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+public struct RuntimeEventStyleLoaded: Equatable, Hashable, Sendable {
+  /// The number of non-fatal warnings collected while parsing the style. When
+  /// non-zero, read them with `MapHandle.listStyleWarnings()`.
+  public var warningCount: UInt32
+  public init(warningCount: UInt32 = 0) {
+    self.warningCount = warningCount
+  }
+
+  init(raw: mln_runtime_event_style_loaded) {
+    warningCount = raw.warning_count
+  }
+}
+
 /// The details of `RuntimeEventType.mapTileAction`.
+///
+/// When `operation` is `TileOperation.error`, `RuntimeEvent.message` holds the
+/// error's text.
 ///
 /// See `mln_runtime_event_tile_action` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).

@@ -32,10 +32,9 @@ import type {
   GpuTextureOptions,
   ImageSourceOptions,
   JsonDocument,
+  JsonValue,
   LatLng,
   LibraryCapabilities,
-  LogHandler,
-  LogSeverityFlag,
   LogicalExtent,
   MapCreateOptions,
   MapOptions,
@@ -137,8 +136,6 @@ export interface NativeOperations {
     kind: GpuTextureKind,
   ): GpuTextureInfo;
   mln_library_get_capabilities(): LibraryCapabilities;
-  mln_log_set_async_severity_mask(mask: LogSeverityFlag): void;
-  mln_log_set_callback(handler: LogHandler | undefined): void;
   mln_map_abandon_target(
     map: bigint,
     keepGraphics: boolean,
@@ -146,14 +143,14 @@ export interface NativeOperations {
   mln_map_acquire_frame(map: bigint): bigint | undefined;
   mln_map_add_style_layer_json(
     map: bigint,
-    layerJson: unknown,
+    layerJson: JsonValue,
     beforeLayerId: string | undefined,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_add_style_source_json(
     map: bigint,
     sourceId: string,
-    sourceJson: unknown,
+    sourceJson: JsonValue,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_apply_camera_delta(
@@ -297,6 +294,7 @@ export interface NativeOperations {
   ): readonly LatLng[];
   mln_map_list_style_layers(map: bigint, completion: NativeCompletion): void;
   mln_map_list_style_sources(map: bigint, completion: NativeCompletion): void;
+  mln_map_list_style_warnings(map: bigint, completion: NativeCompletion): void;
   mln_map_move_style_layer(
     map: bigint,
     layerId: string,
@@ -371,7 +369,7 @@ export interface NativeOperations {
   mln_map_set_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
-    state: unknown,
+    state: JsonValue,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_frame_pacing(
@@ -392,7 +390,7 @@ export interface NativeOperations {
   mln_map_set_global_state_property(
     map: bigint,
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_options(
@@ -416,13 +414,13 @@ export interface NativeOperations {
     map: bigint,
     layerId: string,
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_root_property(
     map: bigint,
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_source_options(
@@ -587,7 +585,7 @@ export interface NativeOperations {
     completion: NativeCompletion,
   ): void;
   mln_style_expression_create(
-    expression: unknown,
+    expression: JsonValue,
     options: StyleExpressionOptions | undefined,
   ): bigint;
   mln_style_expression_dispose(handle: bigint, token: object | undefined): void;

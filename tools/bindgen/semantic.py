@@ -869,7 +869,7 @@ def public_stem(native: str) -> str:
 
 
 # The verbs that a process global names after its subject in C, and first in
-# every binding: mln_log_set_callback is set_log_callback.
+# every binding: mln_network_set_mode is set_network_mode.
 GLOBAL_VERBS = frozenset({"clear", "get", "init", "set"})
 
 
@@ -1846,7 +1846,7 @@ class Binder:
         An operation on a handle, or on a callback response, drops its
         receiver's prefix when its name starts with it, and a factory drops the
         prefix of the handle it creates. A public process global names its verb
-        first, as set_log_callback does for mln_log_set_callback; every other
+        first, as set_network_mode does for mln_network_set_mode; every other
         name drops `mln_`. A handle's teardown takes the names that
         RELEASE_MEMBER describes.
         """

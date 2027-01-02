@@ -37,7 +37,9 @@ fn query(allocator: std.mem.Allocator, map: maplibre.Map, point: maplibre.Screen
         .{
             .source_layer_ids = &.{"transportation"},
             // A filter from the MapLibre style spec, as JSON.
-            .filter = "[\"==\", [\"get\", \"class\"], \"motorway\"]",
+            .filter = .{
+                .text = "[\"==\", [\"get\", \"class\"], \"motorway\"]",
+            },
         },
         null,
     );

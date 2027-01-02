@@ -66,12 +66,11 @@ from ._generated_values import (
     GpuTextureOptions,
     ImageSourceOptions,
     JsonDocument,
+    JsonValue,
     LatLng,
     LatLngBounds,
     LibraryCapabilities,
-    LogHandler,
     LogicalExtent,
-    LogSeverityFlag,
     MapCreateOptions,
     MapOptions,
     MapSnapshot,
@@ -564,7 +563,7 @@ class _MapHandleOperations(GeneratedOperations):
         )
 
     def add_style_layer_json(
-        self, layer_json: Any, before_layer_id: str | None = None
+        self, layer_json: JsonValue, before_layer_id: str | None = None
     ) -> Future[CommandCompletion]:
         """Adds a layer to the map's style.
 
@@ -588,7 +587,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.add_style_layer_json(layer_json, before_layer_id)
 
     def add_style_source_json(
-        self, source_id: str, source_json: Any
+        self, source_id: str, source_json: JsonValue
     ) -> Future[CommandCompletion]:
         """Adds a source to the map's style.
 
@@ -1275,6 +1274,18 @@ class _MapHandleOperations(GeneratedOperations):
         """
         return self._native.list_style_sources()
 
+    def list_style_warnings(self) -> Future[Any]:
+        """Lists the non-fatal warnings collected while parsing the map's
+        currently loaded style, as a JSON array of strings. A delayed query
+        reads whichever style is loaded when the query runs, which may
+        replace an earlier style whose style-loaded event reported a
+        different warning count.
+
+        See `mln_map_list_style_warnings` in the
+        [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+        """
+        return self._native.list_style_warnings()
+
     def move_style_layer(
         self, layer_id: str, before_layer_id: str | None = None
     ) -> Future[CommandCompletion]:
@@ -1645,7 +1656,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_dynamic_style_image(image_id, width, height, options)
 
     def set_feature_state(
-        self, selector: FeatureStateSelector, state: Any
+        self, selector: FeatureStateSelector, state: JsonValue
     ) -> Future[CommandCompletion]:
         """Merges `state` into the state of a feature.
 
@@ -1731,10 +1742,11 @@ class _MapHandleOperations(GeneratedOperations):
     def set_geo_json_source_data(
         self, source_id: str, data: JsonDocument
     ) -> Future[CommandCompletion]:
-        """Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a
-        URL that the source loads its data from.
+        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON
+        (UTF-8 text or `mln_wire` binary JSON), or a URL that the source
+        loads its data from.
 
-        GeoJSON text is a feature collection, feature, or geometry. The
+        Inline GeoJSON is a feature collection, feature, or geometry. The
         library prepares it for the source with the source's options, off the
         threads that the caller and the runtime use, and the command
         completes once the source holds it. Later commands don't wait for it.
@@ -1742,10 +1754,11 @@ class _MapHandleOperations(GeneratedOperations):
         data waits to follow it.
 
         With synchronous tiling on, as `StyleSourceOptions` describes, the
-        command prepares the text before later commands run, so the data
+        command prepares the data before later commands run, so the data
         shows in the next frame.
 
-        A URL cancels the text that waits to follow the data being prepared.
+        A URL cancels inline data that waits to follow the data being
+        prepared.
 
         See `mln_map_set_geo_json_source_data` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1753,7 +1766,7 @@ class _MapHandleOperations(GeneratedOperations):
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an
-          empty URL or text.
+          empty URL, text, or wire buffer.
         - `Status.NOT_FOUND` when the style has no source named `source_id`.
         - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
           GeoJSON source, when the text isn't valid GeoJSON, or when the
@@ -1769,7 +1782,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_geo_json_source_data(source_id, data)
 
     def set_global_state_property(
-        self, property_name: str, value: Any
+        self, property_name: str, value: JsonValue
     ) -> Future[CommandCompletion]:
         """Sets a value that the style's `global-state`
         \\[expressions\\](https://maplibre.org/maplibre-style-spec/expressions/)
@@ -1824,11 +1837,11 @@ class _MapHandleOperations(GeneratedOperations):
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an
-          empty URL or text.
+          empty URL, text, or wire buffer.
         - `Status.NATIVE_ERROR` when the style document at a URL fails to
           load or isn't a valid style.
-        - `Status.INVALID_ARGUMENT` when style JSON text isn't a valid style.
-          The map keeps its current style.
+        - `Status.INVALID_ARGUMENT` when inline style JSON (text or wire)
+          isn't a valid style. The map keeps its current style.
         - `Status.CANCELLED` when the map is released, or another call to
           this function loads another style, before the style document
           parses.
@@ -1855,15 +1868,16 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_style_image(image_id, image, options)
 
     def set_style_layer_property(
-        self, layer_id: str, property_name: str, value: Any
+        self, layer_id: str, property_name: str, value: JsonValue
     ) -> Future[CommandCompletion]:
         """Sets a property of a layer in the map's style.
 
         `property_name` is one of the layer's layout or paint
         \\[properties\\](https://maplibre.org/maplibre-style-spec/layers/),
         `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
-        extension's member, named `<namespace>:<name>`. A null `value` resets
-        any of these but `source` and `source-layer` to its default.
+        extension's member, named `<namespace>:<name>`. A JSON `null` `value`
+        (not a `NULL` pointer) resets any of these but `source` and
+        `source-layer` to its default.
 
         See `mln_map_set_style_layer_property` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1877,7 +1891,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_style_layer_property(layer_id, property_name, value)
 
     def set_style_root_property(
-        self, property_name: str, value: Any
+        self, property_name: str, value: JsonValue
     ) -> Future[CommandCompletion]:
         """Sets a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
@@ -1886,8 +1900,9 @@ class _MapHandleOperations(GeneratedOperations):
 
         `property_name` is a root property other than `sources` and `layers`,
         which the source and layer calls change, or an extension's member,
-        named `<namespace>:<name>`. A null `value` resets the property to its
-        default, as if the style didn't set it.
+        named `<namespace>:<name>`. A JSON `null` `value` (not a `NULL`
+        pointer) resets the property to its default, as if the style didn't
+        set it.
 
         See `mln_map_set_style_root_property` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2608,7 +2623,7 @@ class _StyleExpressionHandleOperations(GeneratedOperations):
 
     @classmethod
     def create(
-        cls, expression: Any, options: StyleExpressionOptions | None = None
+        cls, expression: JsonValue, options: StyleExpressionOptions | None = None
     ) -> StyleExpressionHandle:
         """Parses a style
         \\[expression\\](https://maplibre.org/maplibre-style-spec/expressions/)
@@ -2732,38 +2747,6 @@ def get_library_capabilities() -> LibraryCapabilities:
     return LibraryCapabilities._from_native(_native.get_library_capabilities())
 
 
-def set_log_async_severity_mask(mask: LogSeverityFlag) -> None:
-    """Selects the severities that the library logs on a background thread.
-
-    The library logs other severities on the thread that logged them.
-    `mask` applies to every runtime in the process.
-
-    See `mln_log_set_async_severity_mask` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-    return _native.set_log_async_severity_mask(mask)
-
-
-def set_log_callback(handler: LogHandler | None = None) -> None:
-    """Sends the log messages of every runtime in the process to a callback.
-
-    The callback replaces the one set before. A null `handler` removes
-    the callback, and log messages go to the platform's log again.
-
-    Each message goes to the callback that was set when the library
-    logged it, and to the platform's log as that callback's
-    `platform_severities` say. A replaced callback can still run after
-    this returns, for messages logged before.
-
-    The callback runs on the binding's dispatcher thread, after native
-    queues the call.
-
-    See `mln_log_set_callback` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-    return _native.set_log_callback(handler)
-
-
 def get_network_state() -> NetworkState:
     """Reads whether the library may use the network, and how it decides.
 
@@ -2796,7 +2779,7 @@ class MapHandleDiscarding:
         self._native = owner._native
 
     def add_style_layer_json(
-        self, layer_json: Any, before_layer_id: str | None = None
+        self, layer_json: JsonValue, before_layer_id: str | None = None
     ) -> None:
         """Adds a layer to the map's style.
 
@@ -2810,7 +2793,7 @@ class MapHandleDiscarding:
         """
         return self._native._discard_add_style_layer_json(layer_json, before_layer_id)
 
-    def add_style_source_json(self, source_id: str, source_json: Any) -> None:
+    def add_style_source_json(self, source_id: str, source_json: JsonValue) -> None:
         """Adds a source to the map's style.
 
         `source_json` is a
@@ -3021,7 +3004,9 @@ class MapHandleDiscarding:
             image_id, width, height, options
         )
 
-    def set_feature_state(self, selector: FeatureStateSelector, state: Any) -> None:
+    def set_feature_state(
+        self, selector: FeatureStateSelector, state: JsonValue
+    ) -> None:
         """Merges `state` into the state of a feature.
 
         `state` is a JSON object. Its keys replace the same keys in the
@@ -3053,10 +3038,11 @@ class MapHandleDiscarding:
         return self._native._discard_set_free_camera_options(options)
 
     def set_geo_json_source_data(self, source_id: str, data: JsonDocument) -> None:
-        """Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a
-        URL that the source loads its data from.
+        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON
+        (UTF-8 text or `mln_wire` binary JSON), or a URL that the source
+        loads its data from.
 
-        GeoJSON text is a feature collection, feature, or geometry. The
+        Inline GeoJSON is a feature collection, feature, or geometry. The
         library prepares it for the source with the source's options, off the
         threads that the caller and the runtime use, and the command
         completes once the source holds it. Later commands don't wait for it.
@@ -3064,10 +3050,11 @@ class MapHandleDiscarding:
         data waits to follow it.
 
         With synchronous tiling on, as `StyleSourceOptions` describes, the
-        command prepares the text before later commands run, so the data
+        command prepares the data before later commands run, so the data
         shows in the next frame.
 
-        A URL cancels the text that waits to follow the data being prepared.
+        A URL cancels inline data that waits to follow the data being
+        prepared.
 
         See `mln_map_set_geo_json_source_data` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3075,11 +3062,11 @@ class MapHandleDiscarding:
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an
-          empty URL or text.
+          empty URL, text, or wire buffer.
         """
         return self._native._discard_set_geo_json_source_data(source_id, data)
 
-    def set_global_state_property(self, property_name: str, value: Any) -> None:
+    def set_global_state_property(self, property_name: str, value: JsonValue) -> None:
         """Sets a value that the style's `global-state`
         \\[expressions\\](https://maplibre.org/maplibre-style-spec/expressions/)
         read.
@@ -3121,7 +3108,7 @@ class MapHandleDiscarding:
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an
-          empty URL or text.
+          empty URL, text, or wire buffer.
         """
         return self._native._discard_set_style(style)
 
@@ -3140,15 +3127,16 @@ class MapHandleDiscarding:
         return self._native._discard_set_style_image(image_id, image, options)
 
     def set_style_layer_property(
-        self, layer_id: str, property_name: str, value: Any
+        self, layer_id: str, property_name: str, value: JsonValue
     ) -> None:
         """Sets a property of a layer in the map's style.
 
         `property_name` is one of the layer's layout or paint
         \\[properties\\](https://maplibre.org/maplibre-style-spec/layers/),
         `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
-        extension's member, named `<namespace>:<name>`. A null `value` resets
-        any of these but `source` and `source-layer` to its default.
+        extension's member, named `<namespace>:<name>`. A JSON `null` `value`
+        (not a `NULL` pointer) resets any of these but `source` and
+        `source-layer` to its default.
 
         See `mln_map_set_style_layer_property` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3157,7 +3145,7 @@ class MapHandleDiscarding:
             layer_id, property_name, value
         )
 
-    def set_style_root_property(self, property_name: str, value: Any) -> None:
+    def set_style_root_property(self, property_name: str, value: JsonValue) -> None:
         """Sets a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
         map's style, such as `light`, `sky`, `projection`, or `terrain`,
@@ -3165,8 +3153,9 @@ class MapHandleDiscarding:
 
         `property_name` is a root property other than `sources` and `layers`,
         which the source and layer calls change, or an extension's member,
-        named `<namespace>:<name>`. A null `value` resets the property to its
-        default, as if the style didn't set it.
+        named `<namespace>:<name>`. A JSON `null` `value` (not a `NULL`
+        pointer) resets the property to its default, as if the style didn't
+        set it.
 
         See `mln_map_set_style_root_property` in the
         [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).

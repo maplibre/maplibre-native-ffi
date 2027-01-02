@@ -160,11 +160,6 @@ internal actual object C {
   actual external fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int
 
   @JvmStatic
-  actual external fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int
-
-  @JvmStatic actual external fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int
-
-  @JvmStatic
   actual external fun mln_map_abandon_target(
     map: Long,
     keepGraphics: Boolean,
@@ -466,6 +461,13 @@ internal actual object C {
 
   @JvmStatic
   actual external fun mln_map_list_style_sources(
+    map: Long,
+    completion: Long,
+    outDiagnostic: Long,
+  ): Int
+
+  @JvmStatic
+  actual external fun mln_map_list_style_warnings(
     map: Long,
     completion: Long,
     outDiagnostic: Long,

@@ -97,7 +97,7 @@ static void fetch_tile(
     .size = sizeof(mln_plugin_tile_response),
     .kind = MLN_PLUGIN_TILE_RESPONSE_GEOJSON,
     .data.geojson.json =
-      mln_buffer_view_from_cstr(geojson_for_tile(info->tile_id)),
+      mln_json_value_from_cstr(geojson_for_tile(info->tile_id)),
   };
   // This call ends the request, whatever it returns.
   mln_tile_request_deliver(request, &response, NULL);

@@ -622,13 +622,13 @@ def lower(api: Api | BoundApi) -> Lowered:
         if owner in discards:
             body.append(
                 "    /// <summary>\n"
-                "    /// Submits each command without a completion. Native logs a failure as\n"
-                "    /// a warning, and the caller sees none.\n"
+                "    /// Submits each command without a completion, so a failure goes\n"
+                "    /// unreported.\n"
                 "    /// </summary>\n"
                 "    public DiscardingCommands Discarding => new(this);\n\n"
                 "    /// <summary>\n"
-                "    /// The commands of a handle, each submitted without a completion.\n"
-                "    /// Native logs a failure as a warning, and the caller sees none.\n"
+                "    /// The commands of a handle, each submitted without a completion, so a\n"
+                "    /// failure goes unreported.\n"
                 "    /// </summary>\n"
                 "    public readonly struct DiscardingCommands\n    {\n"
                 f"        private readonly {owner} owner;\n"

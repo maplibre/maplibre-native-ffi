@@ -5,7 +5,6 @@ internal actual object UpcallStubs {
   actual val completion: Long = Jni.upcallStub("completion")
   actual val completionRelease: Long = Jni.upcallStub("completionRelease")
   actual val releaseRoot: Long = Jni.upcallStub("releaseRoot")
-  actual val logHandlerCallback: Long = Jni.upcallStub("logHandlerCallback")
   actual val pluginSourceHandlerFetchTile: Long = Jni.upcallStub("pluginSourceHandlerFetchTile")
   actual val pluginSourceHandlerCancelTile: Long = Jni.upcallStub("pluginSourceHandlerCancelTile")
   actual val resourceRequestCancelHandlerCallback: Long =

@@ -115,9 +115,9 @@ public struct RenderedFeatureQueryOptions: Equatable, Hashable, Sendable {
   /// The layers to query. Without them, the query covers every layer.
   public var layerIds: [String]?
   /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
-  /// each feature must match. Empty matches every feature.
-  public var filter: String
-  public init(layerIds: [String]? = nil, filter: String = "") {
+  /// each feature must match. Without it, every feature matches.
+  public var filter: JsonValue?
+  public init(layerIds: [String]? = nil, filter: JsonValue? = nil) {
     self.layerIds = layerIds
     self.filter = filter
   }
@@ -133,7 +133,10 @@ public struct RenderedFeatureQueryOptions: Equatable, Hashable, Sendable {
         .layer_ids = arena.array(item.map { arena.view($0) })
     }
     raw.layer_id_count = try NativeInputArena.count(layerIds?.count ?? 0)
-    raw.filter = arena.view(filter)
+    if let item = filter {
+      raw.fields |= MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER.rawValue; raw
+        .filter = try item.nativeValue(arena: arena)
+    }
     return raw
   }
 }
@@ -246,9 +249,9 @@ public struct SourceFeatureQueryOptions: Equatable, Hashable, Sendable {
   /// source layers named here.
   public var sourceLayerIds: [String]?
   /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
-  /// each feature must match. Empty matches every feature.
-  public var filter: String
-  public init(sourceLayerIds: [String]? = nil, filter: String = "") {
+  /// each feature must match. Without it, every feature matches.
+  public var filter: JsonValue?
+  public init(sourceLayerIds: [String]? = nil, filter: JsonValue? = nil) {
     self.sourceLayerIds = sourceLayerIds
     self.filter = filter
   }
@@ -266,7 +269,10 @@ public struct SourceFeatureQueryOptions: Equatable, Hashable, Sendable {
     }
     raw.source_layer_id_count = try NativeInputArena
       .count(sourceLayerIds?.count ?? 0)
-    raw.filter = arena.view(filter)
+    if let item = filter {
+      raw.fields |= MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER.rawValue; raw
+        .filter = try item.nativeValue(arena: arena)
+    }
     return raw
   }
 }

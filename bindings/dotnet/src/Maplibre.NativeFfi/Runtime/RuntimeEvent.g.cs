@@ -17,7 +17,7 @@ namespace Maplibre.NativeFfi;
 /// what the event reports. Zero for a runtime event.
 /// </param>
 /// <param name="Message">
-/// The error's text for an event that reports a failure, or empty.
+/// The error or diagnostic text for an event that carries one, or empty.
 /// </param>
 public readonly partial record struct RuntimeEvent(
     RuntimeEventType Type,
@@ -58,6 +58,8 @@ public readonly partial record struct RuntimeEvent(
         public sealed record CameraNotch(RuntimeEventCameraNotch Value) : PayloadValue;
 
         public sealed record CameraMotion(RuntimeEventCameraMotion Value) : PayloadValue;
+
+        public sealed record StyleLoaded(RuntimeEventStyleLoaded Value) : PayloadValue;
 
         public sealed record None : PayloadValue;
 

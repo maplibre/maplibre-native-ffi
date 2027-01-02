@@ -20,21 +20,19 @@ public sealed record StyleExpressionInputs
     public double? ColorRampParameter { get; init; }
 
     /// <summary>
-    /// The feature to evaluate against, as a GeoJSON feature, or empty for
-    /// none.
+    /// The feature to evaluate against, as a GeoJSON feature.
     /// </summary>
-    public string Feature { get; init; } = "";
+    public JsonValue? Feature { get; init; }
 
     /// <summary>
-    /// The feature's state, as a JSON object, or empty for none.
+    /// The feature's state, as a JSON object.
     /// </summary>
-    public string FeatureState { get; init; } = "";
+    public JsonValue? FeatureState { get; init; }
 
     /// <summary>
-    /// The values that <c>global-state</c> reads, as a JSON object, or empty
-    /// for none.
+    /// The values that <c>global-state</c> reads, as a JSON object.
     /// </summary>
-    public string GlobalState { get; init; } = "";
+    public JsonValue? GlobalState { get; init; }
 
     /// <summary>
     /// The tile that holds the feature. <c>within</c> and <c>distance</c> need

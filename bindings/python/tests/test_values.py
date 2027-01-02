@@ -36,7 +36,11 @@ def test_host_strings_use_views_and_native_lent_strings_decode(
 
     # The ID comes back through a lookup that also takes an explicit-length
     # view.
-    result(map_handle.add_style_layer_json({"id": layer_id, "type": "background"}))
+    result(
+        map_handle.add_style_layer_json(
+            mln.JsonValueTextVariant({"id": layer_id, "type": "background"})
+        )
+    )
     assert [entry.id for entry in result(map_handle.list_style_layers())] == [layer_id]
 
     with pytest.raises(mln.MaplibreError) as raised:
@@ -231,41 +235,55 @@ def test_json_crosses_as_json_dumps_and_json_loads_values(
     )
     # A value goes in as json.dumps writes it and comes back as json.loads
     # reads it, so a style-spec string needs no inner quotes.
-    result(map_handle.set_global_state_property("mode", "dark"))
+    result(
+        map_handle.set_global_state_property("mode", mln.JsonValueTextVariant("dark"))
+    )
     assert result(map_handle.get_global_state()) == {"mode": "dark"}
-    result(map_handle.set_style_layer_property("fill", "background-opacity", 0.5))
+    result(
+        map_handle.set_style_layer_property(
+            "fill", "background-opacity", mln.JsonValueTextVariant(0.5)
+        )
+    )
     opacity = result(map_handle.get_style_layer_property("fill", "background-opacity"))
     assert opacity == 0.5
-    # A parameter that is None is JSON null, which restores the default, and a
+    # A None value is JSON null, which restores the default, and a
     # property without a value comes back absent as None.
-    result(map_handle.set_style_layer_property("fill", "background-opacity", None))
+    result(
+        map_handle.set_style_layer_property(
+            "fill", "background-opacity", mln.JsonValueTextVariant(None)
+        )
+    )
     assert (
         result(map_handle.get_style_layer_property("fill", "background-opacity"))
         is None
     )
 
-    # A record member that is None is absent, an empty view.
-    expression = mln.StyleExpressionHandle.create(["get", "name"])
+    # A record member that is None is absent.
+    expression = mln.StyleExpressionHandle.create(
+        mln.JsonValueTextVariant(["get", "name"])
+    )
     try:
         feature = {
             "type": "Feature",
             "properties": {"name": "a"},
             "geometry": {"type": "Point", "coordinates": [0, 0]},
         }
-        inputs = mln.StyleExpressionInputs(feature=feature, feature_state=None)
+        inputs = mln.StyleExpressionInputs(
+            feature=mln.JsonValueTextVariant(feature), feature_state=None
+        )
         assert expression.evaluate(inputs) == "a"
     finally:
         expression.dispose()
 
     # A value that json.dumps rejects raises its error before native runs.
     with pytest.raises(TypeError, match="not JSON serializable"):
-        mln.StyleExpressionHandle.create(object())
+        mln.StyleExpressionHandle.create(mln.JsonValueTextVariant(object()))
 
 
 def test_caller_sized_text_returns_results_longer_than_its_first_storage() -> None:
     # The result outgrows the runtime's first storage, so the call runs again.
     text = "a" * 1000
-    long = mln.StyleExpressionHandle.create(text)
+    long = mln.StyleExpressionHandle.create(mln.JsonValueTextVariant(text))
     try:
         assert long.evaluate() == text
     finally:
@@ -293,7 +311,7 @@ def test_inputs_take_any_sequence_or_byte_buffer_and_require_their_subject(
             mln.OfflineRegionDefinition(
                 style_url="app://style.json",
                 shape=mln.OfflineRegionDefinitionGeometryVariant(
-                    {"type": "Point", "coordinates": [0, 0]}
+                    mln.JsonValueTextVariant({"type": "Point", "coordinates": [0, 0]})
                 ),
                 min_zoom=0,
                 max_zoom=0,

@@ -35,13 +35,14 @@
  * is a `bigint`, so it keeps its full range. `JSON.stringify` throws a
  * `TypeError` on a `bigint` unless a replacer converts it.
  *
- * A JSON value is any value that `JSON.stringify` takes, typed `unknown`, so
- * `setStyleLayerProperty("roads", "line-color", "red")` needs no inner quotes.
- * In a parameter or a record member, `undefined` is absent, which native code
- * reads as empty, and `null` is JSON null, such as the null that restores a
- * layer property's default. A value that `JSON.stringify` rejects throws its
- * error before the call reaches native code, and one that it skips, such as a
- * function, throws a `TypeError`. Returned JSON is the value that `JSON.parse`
+ * A {@link JsonValue} of kind `text` takes any value that `JSON.stringify`
+ * takes, so `{ kind: "text", value: "red" }` as a layer's `line-color` needs no
+ * inner quotes, and a `null` value is JSON null, such as the null that restores
+ * a layer property's default. A record member that is `undefined`, such as a
+ * filter or an expression input, is absent. A value that `JSON.stringify`
+ * rejects throws its error before the call reaches native code, and one that it
+ * skips, such as a function, throws a `TypeError`. Returned JSON is the value
+ * that `JSON.parse`
  * reads, and absent JSON is `undefined`. `JSON.parse` reads every number as a
  * `number`, so an integer above 2^53, such as some feature IDs, loses
  * precision.

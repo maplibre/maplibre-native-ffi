@@ -175,6 +175,7 @@ G_DECLARE_FINAL_TYPE(
   maplibre_native_ffi_camera_fit_coordinates, MAPLIBRE_NATIVE_FFI,
   CAMERA_FIT_COORDINATES, GObject
 )
+typedef struct _MaplibreNativeFfiJsonValue MaplibreNativeFfiJsonValue;
 typedef struct _MaplibreNativeFfiCameraFitArea MaplibreNativeFfiCameraFitArea;
 #define MAPLIBRE_NATIVE_FFI_TYPE_CAMERA_FIT_OPTIONS \
   (maplibre_native_ffi_camera_fit_options_get_type())
@@ -474,12 +475,6 @@ G_DECLARE_FINAL_TYPE(
   MAPLIBRE_NATIVE_FFI, IMAGE_SOURCE_OPTIONS, GObject
 )
 typedef struct _MaplibreNativeFfiJsonDocument MaplibreNativeFfiJsonDocument;
-#define MAPLIBRE_NATIVE_FFI_TYPE_LOG_HANDLER \
-  (maplibre_native_ffi_log_handler_get_type())
-G_DECLARE_FINAL_TYPE(
-  MaplibreNativeFfiLogHandler, maplibre_native_ffi_log_handler,
-  MAPLIBRE_NATIVE_FFI, LOG_HANDLER, GObject
-)
 #define MAPLIBRE_NATIVE_FFI_TYPE_MAP_CREATE_OPTIONS \
   (maplibre_native_ffi_map_create_options_get_type())
 G_DECLARE_FINAL_TYPE(
@@ -2758,6 +2753,21 @@ typedef struct {
 } MaplibreNativeFfiRuntimeEventCameraMotion;
 
 /**
+ * MaplibreNativeFfiRuntimeEventStyleLoaded:
+ * @warning_count: The number of non-fatal warnings collected while parsing the
+ *   style. When non-zero, read them with
+ *   `maplibre_native_ffi_map_list_style_warnings_async()`.
+ *
+ * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_STYLE_LOADED`.
+ *
+ * See `mln_runtime_event_style_loaded` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+typedef struct {
+  guint32 warning_count;
+} MaplibreNativeFfiRuntimeEventStyleLoaded;
+
+/**
  * MaplibreNativeFfiStyleExpressionCamera:
  * @zoom: zoom
  * @bearing: Bearing in degrees clockwise from north, or from a registered
@@ -2913,26 +2923,6 @@ typedef void (*MaplibreNativeFfiCameraTransitionEndCallback)(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
  */
 typedef void (*MaplibreNativeFfiGpuImageReleaseCallback)(gpointer user_data);
-
-/**
- * MaplibreNativeFfiLogCallback:
- * @severity: the value
- * @event: the value
- * @code: the value
- * @message: (transfer none): the text
- * @user_data: (closure): the data that the callback's setter received
- *
- * Receives a log message.
- *
- * Runs on the thread-default main context of the thread that started the call.
- *
- * See `mln_log_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-typedef void (*MaplibreNativeFfiLogCallback)(
-  MaplibreNativeFfiLogSeverity severity, MaplibreNativeFfiLogEvent event,
-  gint64 code, const char* message, gpointer user_data
-);
 
 /**
  * MaplibreNativeFfiPluginSourceCancelTileCallback:
@@ -5784,6 +5774,110 @@ void maplibre_native_ffi_camera_fit_coordinates_set_coordinates(
 );
 
 /**
+ * MaplibreNativeFfiJsonValue:
+ *
+ * A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
+ * binary JSON.
+ *
+ * See `mln_json_value` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+GType maplibre_native_ffi_json_value_get_type(void) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE \
+  (maplibre_native_ffi_json_value_get_type())
+
+/**
+ * maplibre_native_ffi_json_value_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_copy(
+  const MaplibreNativeFfiJsonValue* self
+);
+
+/**
+ * maplibre_native_ffi_json_value_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_json_value_free(MaplibreNativeFfiJsonValue* self);
+
+/**
+ * maplibre_native_ffi_json_value_new_text: (constructor)
+ * @value: the UTF-8 text
+ *
+ * The `text` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_new_text(
+  const char* value
+);
+
+/**
+ * maplibre_native_ffi_json_value_is_text:
+ *
+ * Whether the value holds `maplibre_native_ffi_json_value_get_text`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_json_value_is_text(
+  const MaplibreNativeFfiJsonValue* self
+);
+
+/**
+ * maplibre_native_ffi_json_value_get_text:
+ *
+ * The `text` variant.
+ *
+ * Returns: (transfer none): the text
+ */
+const char* maplibre_native_ffi_json_value_get_text(
+  const MaplibreNativeFfiJsonValue* self
+);
+
+/**
+ * maplibre_native_ffi_json_value_new_wire: (constructor)
+ * @value: (nullable): the bytes
+ *
+ * The `wire` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_new_wire(
+  GBytes* value
+);
+
+/**
+ * maplibre_native_ffi_json_value_is_wire:
+ *
+ * Whether the value holds `maplibre_native_ffi_json_value_get_wire`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_json_value_is_wire(
+  const MaplibreNativeFfiJsonValue* self
+);
+
+/**
+ * maplibre_native_ffi_json_value_get_wire:
+ *
+ * The `wire` variant.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_json_value_get_wire(
+  const MaplibreNativeFfiJsonValue* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiJsonValue, maplibre_native_ffi_json_value_free
+)
+
+/**
  * MaplibreNativeFfiCameraFitArea:
  *
  * An area for a camera to fit, for
@@ -5890,14 +5984,16 @@ maplibre_native_ffi_camera_fit_area_get_coordinates(
 
 /**
  * maplibre_native_ffi_camera_fit_area_new_geometry_json: (constructor)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * A GeoJSON geometry object with at least one coordinate, not a feature.
  *
  * Returns: (transfer full): the new value
  */
 MaplibreNativeFfiCameraFitArea*
-maplibre_native_ffi_camera_fit_area_new_geometry_json(const char* value);
+maplibre_native_ffi_camera_fit_area_new_geometry_json(
+  const MaplibreNativeFfiJsonValue* value
+);
 
 /**
  * maplibre_native_ffi_camera_fit_area_is_geometry_json:
@@ -5915,9 +6011,10 @@ gboolean maplibre_native_ffi_camera_fit_area_is_geometry_json(
  *
  * A GeoJSON geometry object with at least one coordinate, not a feature.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_camera_fit_area_get_geometry_json(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_camera_fit_area_get_geometry_json(
   const MaplibreNativeFfiCameraFitArea* self
 );
 
@@ -16232,8 +16329,8 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 /**
  * MaplibreNativeFfiJsonDocument:
  *
- * A JSON document, such as a style or GeoJSON data: a URL to load it from, or
- * its text.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from,
+ * UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
  *
  * See `mln_json_document` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -16331,6 +16428,40 @@ const char* maplibre_native_ffi_json_document_get_text(
   const MaplibreNativeFfiJsonDocument* self
 );
 
+/**
+ * maplibre_native_ffi_json_document_new_wire: (constructor)
+ * @value: (nullable): the bytes
+ *
+ * The `wire` variant.
+ *
+ * Returns: (transfer full): the new value
+ */
+MaplibreNativeFfiJsonDocument* maplibre_native_ffi_json_document_new_wire(
+  GBytes* value
+);
+
+/**
+ * maplibre_native_ffi_json_document_is_wire:
+ *
+ * Whether the value holds `maplibre_native_ffi_json_document_get_wire`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_json_document_is_wire(
+  const MaplibreNativeFfiJsonDocument* self
+);
+
+/**
+ * maplibre_native_ffi_json_document_get_wire:
+ *
+ * The `wire` variant.
+ *
+ * Returns: (transfer none) (nullable): the bytes
+ */
+GBytes* maplibre_native_ffi_json_document_get_wire(
+  const MaplibreNativeFfiJsonDocument* self
+);
+
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiJsonDocument, maplibre_native_ffi_json_document_free
 )
@@ -16365,71 +16496,6 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   MaplibreNativeFfiLibraryCapabilities,
   maplibre_native_ffi_library_capabilities_free
 )
-
-/**
- * MaplibreNativeFfiLogHandler:
- *
- * A log callback, for `maplibre_native_ffi_set_log_callback()`.
- *
- * Runs on the thread-default main context of the thread that started the call.
- *
- * See `mln_log_handler` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-/**
- * maplibre_native_ffi_log_handler_new: (constructor)
- *
- * Creates a `MaplibreNativeFfiLogHandler` whose members are zero or empty.
- *
- * Returns: (transfer full): the new value
- */
-MaplibreNativeFfiLogHandler* maplibre_native_ffi_log_handler_new(void);
-
-/**
- * MaplibreNativeFfiLogHandler:platform-severities: (setter set_platform_severities) (getter get_platform_severities)
- *
- * The severities that also go to the platform's log, as they do without a
- * callback. 0 sends none. A message of these severities goes to the platform's
- * log even when the handler's queue can't accept it.
- */
-/**
- * maplibre_native_ffi_log_handler_get_platform_severities: (get-property platform-severities)
- *
- * Gets `MaplibreNativeFfiLogHandler:platform-severities`.
- *
- * Returns: the value
- */
-MaplibreNativeFfiLogSeverityFlag
-maplibre_native_ffi_log_handler_get_platform_severities(
-  MaplibreNativeFfiLogHandler* self
-);
-
-/**
- * maplibre_native_ffi_log_handler_set_platform_severities: (set-property platform-severities)
- *
- * Sets `MaplibreNativeFfiLogHandler:platform-severities`.
- */
-void maplibre_native_ffi_log_handler_set_platform_severities(
-  MaplibreNativeFfiLogHandler* self, MaplibreNativeFfiLogSeverityFlag value
-);
-
-/**
- * maplibre_native_ffi_log_handler_set_callback:
- * @callback: (scope notified) (closure user_data) (destroy notify) (nullable): the callback
- * @user_data: the data to pass to `callback`
- * @notify: the function that frees `user_data` after the last call
- *
- * Receives a log message.
- *
- * Runs on the thread-default main context of the thread that started the call.
- *
- * See `mln_log_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-void maplibre_native_ffi_log_handler_set_callback(
-  MaplibreNativeFfiLogHandler* self, MaplibreNativeFfiLogCallback callback,
-  gpointer user_data, GDestroyNotify notify
-);
 
 GType maplibre_native_ffi_logical_extent_get_type(void) G_GNUC_CONST;
 #define MAPLIBRE_NATIVE_FFI_TYPE_LOGICAL_EXTENT \
@@ -16619,28 +16685,40 @@ void maplibre_native_ffi_map_create_options_set_tile_cache_enabled(
  * font face of a style's `font-faces`. They shape, in order, the text that
  * glyph PBFs can't shape, such as Myanmar or Devanagari, or all the text of a
  * style without glyph PBFs, and draw the glyphs that come from local fonts:
- * those a style's PBFs lack, and CJK with `local_ideographs_enabled`. Empty for
- * the system's fonts alone.
+ * those a style's PBFs lack, and CJK with `local_ideographs_enabled`.
  */
 /**
  * maplibre_native_ffi_map_create_options_get_fallback_font_faces: (get-property fallback-font-faces)
  *
  * Gets `MaplibreNativeFfiMapCreateOptions:fallback-font-faces`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_map_create_options_get_fallback_font_faces(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_map_create_options_get_fallback_font_faces(
+  MaplibreNativeFfiMapCreateOptions* self
+);
+
+/**
+ * maplibre_native_ffi_map_create_options_has_fallback_font_faces:
+ *
+ * Whether `MaplibreNativeFfiMapCreateOptions:fallback-font-faces` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_map_create_options_has_fallback_font_faces(
   MaplibreNativeFfiMapCreateOptions* self
 );
 
 /**
  * maplibre_native_ffi_map_create_options_set_fallback_font_faces: (set-property fallback-font-faces)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiMapCreateOptions:fallback-font-faces`.
  */
 void maplibre_native_ffi_map_create_options_set_fallback_font_faces(
-  MaplibreNativeFfiMapCreateOptions* self, const char* value
+  MaplibreNativeFfiMapCreateOptions* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**
@@ -18997,14 +19075,16 @@ maplibre_native_ffi_offline_region_shape_get_bounds(
 
 /**
  * maplibre_native_ffi_offline_region_shape_new_geometry: (constructor)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * A GeoJSON geometry object with at least one coordinate.
  *
  * Returns: (transfer full): the new value
  */
 MaplibreNativeFfiOfflineRegionShape*
-maplibre_native_ffi_offline_region_shape_new_geometry(const char* value);
+maplibre_native_ffi_offline_region_shape_new_geometry(
+  const MaplibreNativeFfiJsonValue* value
+);
 
 /**
  * maplibre_native_ffi_offline_region_shape_is_geometry:
@@ -19022,9 +19102,10 @@ gboolean maplibre_native_ffi_offline_region_shape_is_geometry(
  *
  * A GeoJSON geometry object with at least one coordinate.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_offline_region_shape_get_geometry(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_offline_region_shape_get_geometry(
   const MaplibreNativeFfiOfflineRegionShape* self
 );
 
@@ -21594,7 +21675,7 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
 /**
  * MaplibreNativeFfiPluginTileJson:
  *
- * UTF-8 GeoJSON payload with optional cache timestamps.
+ * GeoJSON payload with optional cache timestamps.
  *
  * See `mln_plugin_tile_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
@@ -21618,20 +21699,20 @@ MaplibreNativeFfiPluginTileJson* maplibre_native_ffi_plugin_tile_json_new(void);
  *
  * Gets `MaplibreNativeFfiPluginTileJson:json`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_plugin_tile_json_get_json(
+MaplibreNativeFfiJsonValue* maplibre_native_ffi_plugin_tile_json_get_json(
   MaplibreNativeFfiPluginTileJson* self
 );
 
 /**
  * maplibre_native_ffi_plugin_tile_json_set_json: (set-property json)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiPluginTileJson:json`.
  */
 void maplibre_native_ffi_plugin_tile_json_set_json(
-  MaplibreNativeFfiPluginTileJson* self, const char* value
+  MaplibreNativeFfiPluginTileJson* self, const MaplibreNativeFfiJsonValue* value
 );
 
 /**
@@ -24225,27 +24306,40 @@ void maplibre_native_ffi_rendered_feature_query_options_set_layer_ids(
  * MaplibreNativeFfiRenderedFeatureQueryOptions:filter: (setter set_filter) (getter get_filter)
  *
  * A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that each
- * feature must match. Empty matches every feature.
+ * feature must match. Without it, every feature matches.
  */
 /**
  * maplibre_native_ffi_rendered_feature_query_options_get_filter: (get-property filter)
  *
  * Gets `MaplibreNativeFfiRenderedFeatureQueryOptions:filter`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_rendered_feature_query_options_get_filter(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_rendered_feature_query_options_get_filter(
+  MaplibreNativeFfiRenderedFeatureQueryOptions* self
+);
+
+/**
+ * maplibre_native_ffi_rendered_feature_query_options_has_filter:
+ *
+ * Whether `MaplibreNativeFfiRenderedFeatureQueryOptions:filter` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_rendered_feature_query_options_has_filter(
   MaplibreNativeFfiRenderedFeatureQueryOptions* self
 );
 
 /**
  * maplibre_native_ffi_rendered_feature_query_options_set_filter: (set-property filter)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiRenderedFeatureQueryOptions:filter`.
  */
 void maplibre_native_ffi_rendered_feature_query_options_set_filter(
-  MaplibreNativeFfiRenderedFeatureQueryOptions* self, const char* value
+  MaplibreNativeFfiRenderedFeatureQueryOptions* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**
@@ -25714,6 +25808,9 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
  *
  * The details of `MAPLIBRE_NATIVE_FFI_RUNTIME_EVENT_MAP_TILE_ACTION`.
  *
+ * When `operation` is `MAPLIBRE_NATIVE_FFI_TILE_OPERATION_ERROR`,
+ * `maplibre_native_ffi_runtime_event_get_message` holds the error's text.
+ *
  * See `mln_runtime_event_tile_action` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
@@ -26155,6 +26252,39 @@ G_DEFINE_AUTOPTR_CLEANUP_FUNC(
   maplibre_native_ffi_runtime_event_camera_motion_free
 )
 
+GType maplibre_native_ffi_runtime_event_style_loaded_get_type(
+  void
+) G_GNUC_CONST;
+#define MAPLIBRE_NATIVE_FFI_TYPE_RUNTIME_EVENT_STYLE_LOADED \
+  (maplibre_native_ffi_runtime_event_style_loaded_get_type())
+
+/**
+ * maplibre_native_ffi_runtime_event_style_loaded_copy:
+ *
+ * Copies the value.
+ *
+ * Returns: (transfer full): the copy
+ */
+MaplibreNativeFfiRuntimeEventStyleLoaded*
+maplibre_native_ffi_runtime_event_style_loaded_copy(
+  const MaplibreNativeFfiRuntimeEventStyleLoaded* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_style_loaded_free:
+ * @self: (transfer full) (nullable): the value
+ *
+ * Frees the value.
+ */
+void maplibre_native_ffi_runtime_event_style_loaded_free(
+  MaplibreNativeFfiRuntimeEventStyleLoaded* self
+);
+
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(
+  MaplibreNativeFfiRuntimeEventStyleLoaded,
+  maplibre_native_ffi_runtime_event_style_loaded_free
+)
+
 /**
  * MaplibreNativeFfiRuntimeEventPayload:
  *
@@ -26467,6 +26597,29 @@ maplibre_native_ffi_runtime_event_payload_get_camera_motion(
 );
 
 /**
+ * maplibre_native_ffi_runtime_event_payload_is_style_loaded:
+ *
+ * Whether the value holds `maplibre_native_ffi_runtime_event_payload_get_style_loaded`.
+ *
+ * Returns: whether the value holds the variant
+ */
+gboolean maplibre_native_ffi_runtime_event_payload_is_style_loaded(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
+ * maplibre_native_ffi_runtime_event_payload_get_style_loaded:
+ *
+ * The `style_loaded` variant.
+ *
+ * Returns: (transfer none): the value
+ */
+MaplibreNativeFfiRuntimeEventStyleLoaded*
+maplibre_native_ffi_runtime_event_payload_get_style_loaded(
+  const MaplibreNativeFfiRuntimeEventPayload* self
+);
+
+/**
  * maplibre_native_ffi_runtime_event_payload_is_none:
  *
  * Whether the value is the `none` variant.
@@ -26574,7 +26727,7 @@ guint64 maplibre_native_ffi_runtime_event_get_generation(
 /**
  * maplibre_native_ffi_runtime_event_get_message:
  *
- * The error's text for an event that reports a failure, or empty.
+ * The error or diagnostic text for an event that carries one, or empty.
  *
  * Returns: (transfer none): the text
  */
@@ -26966,27 +27119,40 @@ void maplibre_native_ffi_source_feature_query_options_set_source_layer_ids(
  * MaplibreNativeFfiSourceFeatureQueryOptions:filter: (setter set_filter) (getter get_filter)
  *
  * A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that each
- * feature must match. Empty matches every feature.
+ * feature must match. Without it, every feature matches.
  */
 /**
  * maplibre_native_ffi_source_feature_query_options_get_filter: (get-property filter)
  *
  * Gets `MaplibreNativeFfiSourceFeatureQueryOptions:filter`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_source_feature_query_options_get_filter(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_source_feature_query_options_get_filter(
+  MaplibreNativeFfiSourceFeatureQueryOptions* self
+);
+
+/**
+ * maplibre_native_ffi_source_feature_query_options_has_filter:
+ *
+ * Whether `MaplibreNativeFfiSourceFeatureQueryOptions:filter` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_source_feature_query_options_has_filter(
   MaplibreNativeFfiSourceFeatureQueryOptions* self
 );
 
 /**
  * maplibre_native_ffi_source_feature_query_options_set_filter: (set-property filter)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiSourceFeatureQueryOptions:filter`.
  */
 void maplibre_native_ffi_source_feature_query_options_set_filter(
-  MaplibreNativeFfiSourceFeatureQueryOptions* self, const char* value
+  MaplibreNativeFfiSourceFeatureQueryOptions* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**
@@ -27280,79 +27446,118 @@ void maplibre_native_ffi_style_expression_inputs_set_color_ramp_parameter(
 /**
  * MaplibreNativeFfiStyleExpressionInputs:feature: (setter set_feature) (getter get_feature)
  *
- * The feature to evaluate against, as a GeoJSON feature, or empty for none.
+ * The feature to evaluate against, as a GeoJSON feature.
  */
 /**
  * maplibre_native_ffi_style_expression_inputs_get_feature: (get-property feature)
  *
  * Gets `MaplibreNativeFfiStyleExpressionInputs:feature`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_style_expression_inputs_get_feature(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_style_expression_inputs_get_feature(
+  MaplibreNativeFfiStyleExpressionInputs* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_inputs_has_feature:
+ *
+ * Whether `MaplibreNativeFfiStyleExpressionInputs:feature` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_expression_inputs_has_feature(
   MaplibreNativeFfiStyleExpressionInputs* self
 );
 
 /**
  * maplibre_native_ffi_style_expression_inputs_set_feature: (set-property feature)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiStyleExpressionInputs:feature`.
  */
 void maplibre_native_ffi_style_expression_inputs_set_feature(
-  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
+  MaplibreNativeFfiStyleExpressionInputs* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**
  * MaplibreNativeFfiStyleExpressionInputs:feature-state: (setter set_feature_state) (getter get_feature_state)
  *
- * The feature's state, as a JSON object, or empty for none.
+ * The feature's state, as a JSON object.
  */
 /**
  * maplibre_native_ffi_style_expression_inputs_get_feature_state: (get-property feature-state)
  *
  * Gets `MaplibreNativeFfiStyleExpressionInputs:feature-state`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_style_expression_inputs_get_feature_state(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_style_expression_inputs_get_feature_state(
+  MaplibreNativeFfiStyleExpressionInputs* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_inputs_has_feature_state:
+ *
+ * Whether `MaplibreNativeFfiStyleExpressionInputs:feature-state` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_expression_inputs_has_feature_state(
   MaplibreNativeFfiStyleExpressionInputs* self
 );
 
 /**
  * maplibre_native_ffi_style_expression_inputs_set_feature_state: (set-property feature-state)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiStyleExpressionInputs:feature-state`.
  */
 void maplibre_native_ffi_style_expression_inputs_set_feature_state(
-  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
+  MaplibreNativeFfiStyleExpressionInputs* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**
  * MaplibreNativeFfiStyleExpressionInputs:global-state: (setter set_global_state) (getter get_global_state)
  *
- * The values that `global-state` reads, as a JSON object, or empty for none.
+ * The values that `global-state` reads, as a JSON object.
  */
 /**
  * maplibre_native_ffi_style_expression_inputs_get_global_state: (get-property global-state)
  *
  * Gets `MaplibreNativeFfiStyleExpressionInputs:global-state`.
  *
- * Returns: (transfer none): the text
+ * Returns: (transfer none) (nullable): the value
  */
-const char* maplibre_native_ffi_style_expression_inputs_get_global_state(
+MaplibreNativeFfiJsonValue*
+maplibre_native_ffi_style_expression_inputs_get_global_state(
+  MaplibreNativeFfiStyleExpressionInputs* self
+);
+
+/**
+ * maplibre_native_ffi_style_expression_inputs_has_global_state:
+ *
+ * Whether `MaplibreNativeFfiStyleExpressionInputs:global-state` is set.
+ *
+ * Returns: whether the member is set
+ */
+gboolean maplibre_native_ffi_style_expression_inputs_has_global_state(
   MaplibreNativeFfiStyleExpressionInputs* self
 );
 
 /**
  * maplibre_native_ffi_style_expression_inputs_set_global_state: (set-property global-state)
- * @value: the UTF-8 text
+ * @value: the value
  *
  * Sets `MaplibreNativeFfiStyleExpressionInputs:global-state`.
  */
 void maplibre_native_ffi_style_expression_inputs_set_global_state(
-  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
+  MaplibreNativeFfiStyleExpressionInputs* self,
+  const MaplibreNativeFfiJsonValue* value
 );
 
 /**

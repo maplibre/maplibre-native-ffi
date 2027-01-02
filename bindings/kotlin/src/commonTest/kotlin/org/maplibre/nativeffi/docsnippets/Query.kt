@@ -2,6 +2,7 @@
 // tests, which never run them.
 package org.maplibre.nativeffi.docsnippets
 
+import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.RenderedFeatureQueryOptions
 import org.maplibre.nativeffi.RenderedQueryGeometry
@@ -42,7 +43,10 @@ private suspend fun query(
         SourceFeatureQueryOptions(
           sourceLayerIds = listOf("transportation"),
           // A filter from the MapLibre style spec.
-          filter = """["==", ["get", "class"], "motorway"]""",
+          filter =
+            JsonValue.Text(
+              """["==", ["get", "class"], "motorway"]""",
+            ),
         ),
       )
       .await()

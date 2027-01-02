@@ -231,18 +231,6 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
-  actual fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_log_set_async_severity_mask(
-      mask.toUInt(),
-      outDiagnostic.toCPointer(),
-    )
-
-  actual fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int =
-    org.maplibre.nativeffi.internal.cinterop.mln_log_set_callback(
-      handler.toCPointer(),
-      outDiagnostic.toCPointer(),
-    )
-
   actual fun mln_map_abandon_target(
     map: Long,
     keepGraphics: Boolean,
@@ -272,7 +260,7 @@ internal actual object C {
   ): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_map_add_style_layer_json(
       map.toULong(),
-      layerJson.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      layerJson.toCPointer(),
       beforeLayerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
@@ -288,7 +276,7 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_add_style_source_json(
       map.toULong(),
       sourceId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      sourceJson.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      sourceJson.toCPointer(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -723,6 +711,13 @@ internal actual object C {
       outDiagnostic.toCPointer(),
     )
 
+  actual fun mln_map_list_style_warnings(map: Long, completion: Long, outDiagnostic: Long): Int =
+    org.maplibre.nativeffi.internal.cinterop.mln_map_list_style_warnings(
+      map.toULong(),
+      completion.toCPointer(),
+      outDiagnostic.toCPointer(),
+    )
+
   actual fun mln_map_move_style_layer(
     map: Long,
     layerId: Long,
@@ -929,7 +924,7 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_set_feature_state(
       map.toULong(),
       selector.toCPointer(),
-      state.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      state.toCPointer(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -979,7 +974,7 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_set_global_state_property(
       map.toULong(),
       propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      value.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      value.toCPointer(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -1034,7 +1029,7 @@ internal actual object C {
       map.toULong(),
       layerId.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
       propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      value.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      value.toCPointer(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -1049,7 +1044,7 @@ internal actual object C {
     org.maplibre.nativeffi.internal.cinterop.mln_map_set_style_root_property(
       map.toULong(),
       propertyName.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
-      value.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      value.toCPointer(),
       completion.toCPointer(),
       outDiagnostic.toCPointer(),
     )
@@ -1503,7 +1498,7 @@ internal actual object C {
     outDiagnostic: Long,
   ): Int =
     org.maplibre.nativeffi.internal.cinterop.mln_style_expression_create(
-      expression.toCPointer<mln_buffer_view>()!!.pointed.readValue(),
+      expression.toCPointer(),
       options.toCPointer(),
       outExpression.toCPointer(),
       outDiagnostic.toCPointer(),

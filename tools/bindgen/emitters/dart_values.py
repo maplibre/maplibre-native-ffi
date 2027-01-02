@@ -1137,7 +1137,7 @@ class Values:
                 + f"  const factory {public}.{name}({typ} value) = {variant};"
             )
             children.append(
-                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && other.value == value;\n  @override int get hashCode => value.hashCode;\n}}"
+                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && _valueEquals(other.value, value);\n  @override int get hashCode => _valueHash(value);\n}}"
             )
             tag = str(self.bound.enum_number(arm.presence.variant))
             writes.append(
@@ -1428,24 +1428,13 @@ class Values:
             described = ", ".join(f"'{name}'" for name in names)
             copy = ""
             if value.native in self.bound.inputs:
-                # A JSON member takes null as a value meaning absent, so its
-                # parameter defaults to a sentinel instead of null.
-                json = {name for name, typ, _ in members if typ == "Object?"}
                 parameters = ", ".join(
-                    f"Object? {name} = _unchanged"
-                    if name in json
-                    else f"{typ.removesuffix('?')}? {name}"
-                    for name, typ, _ in members
+                    f"{typ.removesuffix('?')}? {name}" for name, typ, _ in members
                 ) + "".join(f", bool? {name}" for name, _ in flags)
                 copy = (
                     f"\n  /// A copy of this value with the given members replaced.\n"
                     f"  {public} copyWith({{{parameters}}}) => {public}("
-                    + ", ".join(
-                        f"{name}: identical({name}, _unchanged) ? this.{name} : {name}"
-                        if name in json
-                        else f"{name}: {name} ?? this.{name}"
-                        for name in names
-                    )
+                    + ", ".join(f"{name}: {name} ?? this.{name}" for name in names)
                     + ");\n"
                 )
             declarations.append(

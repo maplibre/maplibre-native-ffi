@@ -9,6 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.EMPTY_STYLE_JSON
 import org.maplibre.nativeffi.JsonDocument
+import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.MaplibreException
 import org.maplibre.nativeffi.RuntimeEventType
@@ -29,7 +30,7 @@ import org.maplibre.nativeffi.useReleasing
 class HandleLifecycleTest {
   @Test
   fun releasingAHandleTwiceIsSafeAndLaterUseIsRefused() = runSuspendTest {
-    val expression = StyleExpressionHandle.create(EXPRESSION_JSON)
+    val expression = StyleExpressionHandle.create(JsonValue.Text(EXPRESSION_JSON))
     expression.dispose()
     expression.dispose()
 
@@ -42,7 +43,7 @@ class HandleLifecycleTest {
 
   @Test
   fun aHandleNamesItsIdAndWhetherItIsClosed() {
-    val expression = StyleExpressionHandle.create(EXPRESSION_JSON)
+    val expression = StyleExpressionHandle.create(JsonValue.Text(EXPRESSION_JSON))
     val id = "0x" + expression.id.toString(16)
     assertFalse(expression.isClosed)
     assertEquals("StyleExpressionHandle(id=$id, closed=false)", expression.toString())

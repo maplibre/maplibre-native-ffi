@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.junit.Test;
 import org.maplibre.nativeffi.JsonDocument;
+import org.maplibre.nativeffi.JsonValue;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.PremultipliedRgba8Image;
@@ -68,20 +69,22 @@ public class StyleTest {
     map.getDiscarding()
         .addStyleSourceJson(
             "satellite",
-            """
-            {
-              "type": "raster",
-              "tileSize": 256,
-              "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
-            }
-            """);
+            new JsonValue.Text(
+                """
+                {
+                  "type": "raster",
+                  "tileSize": 256,
+                  "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
+                }
+                """));
 
     // Draw the layer under the "countries-label" layer.
     map.getDiscarding()
         .addStyleLayerJson(
-            """
-            {"id": "satellite", "type": "raster", "source": "satellite"}
-            """,
+            new JsonValue.Text(
+                """
+                {"id": "satellite", "type": "raster", "source": "satellite"}
+                """),
             "countries-label");
     // #endregion add
 
@@ -89,8 +92,9 @@ public class StyleTest {
     map.getDiscarding()
         .addStyleSourceJson(
             "points",
-            "{\"type\": \"geojson\", \"data\": {\"type\":"
-                + " \"FeatureCollection\", \"features\": []}}");
+            new JsonValue.Text(
+                "{\"type\": \"geojson\", \"data\": {\"type\":"
+                    + " \"FeatureCollection\", \"features\": []}}"));
     map.getDiscarding()
         .setGeoJsonSourceData(
             "points",
@@ -104,14 +108,18 @@ public class StyleTest {
     // Show both changes in the same frame.
     map.getDiscarding().beginCommandGroup();
     map.getDiscarding()
-        .setStyleLayerProperty("satellite", "visibility", "\"none\"");
+        .setStyleLayerProperty(
+            "satellite",
+            "visibility",
+            new JsonValue.Text("\"none\""));
     map.getDiscarding()
         .setStyleLayerProperty(
             "countries-boundary",
             "line-color",
-            """
-            ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]
-            """);
+            new JsonValue.Text(
+                """
+                ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]
+                """));
     map.getDiscarding().endCommandGroup();
     // #endregion set-property
 
@@ -125,14 +133,15 @@ public class StyleTest {
     // A null layer ID draws the layer on top.
     map.getDiscarding()
         .addStyleLayerJson(
-            """
-            {
-              "id": "markers",
-              "type": "symbol",
-              "source": "points",
-              "layout": {"icon-image": "marker"}
-            }
-            """,
+            new JsonValue.Text(
+                """
+                {
+                  "id": "markers",
+                  "type": "symbol",
+                  "source": "points",
+                  "layout": {"icon-image": "marker"}
+                }
+                """),
             null);
     // #endregion image
   }

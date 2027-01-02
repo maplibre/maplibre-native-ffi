@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.maplibre.nativeffi.GpuSync
 import org.maplibre.nativeffi.GpuSyncKind
+import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
 import org.maplibre.nativeffi.PluginSourceTypeOptions
@@ -83,7 +84,9 @@ class RenderSessionTest {
             fetchTile = { info, request ->
               fetchedSources.update { it + info.sourceId }
               request.deliver(
-                PluginTileResponse.Geojson(PluginTileJson(json = CENTER_POINT_GEOJSON)),
+                PluginTileResponse.Geojson(
+                  PluginTileJson(json = JsonValue.Text(CENTER_POINT_GEOJSON)),
+                ),
               )
             },
           ),

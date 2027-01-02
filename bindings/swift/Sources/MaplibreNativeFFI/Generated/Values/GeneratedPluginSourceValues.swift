@@ -470,21 +470,21 @@ public struct PluginTileFetchInfo: Equatable, Hashable, Sendable {
   }
 }
 
-/// UTF-8 GeoJSON payload with optional cache timestamps.
+/// GeoJSON payload with optional cache timestamps.
 ///
 /// See `mln_plugin_tile_json` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 public struct PluginTileJson: Equatable, Hashable, Sendable {
-  public var json: String
+  public var json: JsonValue
   public var times: PluginTileTimes
-  public init(json: String = "", times: PluginTileTimes = .init()) {
+  public init(json: JsonValue, times: PluginTileTimes = .init()) {
     self.json = json
     self.times = times
   }
 
   func nativeValue(arena: NativeInputArena) throws -> mln_plugin_tile_json {
     var raw = mln_plugin_tile_json()
-    raw.json = arena.view(json)
+    raw.json = try json.nativeValue(arena: arena)
     raw.times = times.nativeValue()
     return raw
   }

@@ -110,8 +110,11 @@ typedef enum MLN_BINDING(
 ) mln_style_expression_input_field : uint32_t {
   MLN_STYLE_EXPRESSION_INPUT_ZOOM = 1U << 0U,
   MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER = 1U << 1U,
+  MLN_STYLE_EXPRESSION_INPUT_FEATURE = 1U << 2U,
   MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID = 1U << 3U,
   MLN_STYLE_EXPRESSION_INPUT_CAMERA = 1U << 4U,
+  MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE = 1U << 5U,
+  MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE = 1U << 6U,
 } mln_style_expression_input_field;
 
 /** A set of mln_style_expression_input_field bits. */
@@ -127,15 +130,18 @@ typedef struct mln_style_expression_inputs {
     "mask=fields;bit=MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER"
   );
   /**
-   * The feature to evaluate against, as a GeoJSON feature, or empty for none.
+   * The feature to evaluate against, as a GeoJSON feature.
    */
-  mln_buffer_view feature MLN_BINDING("encoding=json");
-  /** The feature's state, as a JSON object, or empty for none. */
-  mln_buffer_view feature_state MLN_BINDING("encoding=json");
+  mln_json_value feature
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_INPUT_FEATURE");
+  /** The feature's state, as a JSON object. */
+  mln_json_value feature_state
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE");
   /**
-   * The values that `global-state` reads, as a JSON object, or empty for none.
+   * The values that `global-state` reads, as a JSON object.
    */
-  mln_buffer_view global_state MLN_BINDING("encoding=json");
+  mln_json_value global_state
+    MLN_BINDING("mask=fields;bit=MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE");
   /**
    * The tile that holds the feature. `within` and `distance` need it to read
    * the feature's geometry.
@@ -170,7 +176,7 @@ typedef struct mln_style_expression_info {
  *   its result can't have the expected type.
  */
 MLN_API mln_status mln_style_expression_create(
-  mln_buffer_view expression MLN_BINDING("encoding=json"),
+  const mln_json_value* expression,
   const mln_style_expression_options* options MLN_BINDING("nullable=true"),
   mln_style_expression* out_expression MLN_BINDING("direction=out"),
   mln_diagnostic* out_diagnostic

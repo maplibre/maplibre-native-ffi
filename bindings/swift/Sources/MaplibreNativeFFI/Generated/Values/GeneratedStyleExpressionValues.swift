@@ -115,12 +115,12 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
   public var zoom: Double?
   /// The value of `heatmap-density`, `line-progress`, and `elevation`.
   public var colorRampParameter: Double?
-  /// The feature to evaluate against, as a GeoJSON feature, or empty for none.
-  public var feature: String
-  /// The feature's state, as a JSON object, or empty for none.
-  public var featureState: String
-  /// The values that `global-state` reads, as a JSON object, or empty for none.
-  public var globalState: String
+  /// The feature to evaluate against, as a GeoJSON feature.
+  public var feature: JsonValue?
+  /// The feature's state, as a JSON object.
+  public var featureState: JsonValue?
+  /// The values that `global-state` reads, as a JSON object.
+  public var globalState: JsonValue?
   /// The tile that holds the feature. `within` and `distance` need it to read
   /// the feature's geometry.
   public var canonicalTileId: CanonicalTileId?
@@ -131,9 +131,9 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
   public init(
     zoom: Double? = nil,
     colorRampParameter: Double? = nil,
-    feature: String = "",
-    featureState: String = "",
-    globalState: String = "",
+    feature: JsonValue? = nil,
+    featureState: JsonValue? = nil,
+    globalState: JsonValue? = nil,
     canonicalTileId: CanonicalTileId? = nil,
     availableImages: [String] = [],
     camera: StyleExpressionCamera? = nil
@@ -161,9 +161,18 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER
         .rawValue; raw.color_ramp_parameter = item
     }
-    raw.feature = arena.view(feature)
-    raw.feature_state = arena.view(featureState)
-    raw.global_state = arena.view(globalState)
+    if let item = feature {
+      raw.fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE.rawValue; raw
+        .feature = try item.nativeValue(arena: arena)
+    }
+    if let item = featureState {
+      raw.fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE.rawValue; raw
+        .feature_state = try item.nativeValue(arena: arena)
+    }
+    if let item = globalState {
+      raw.fields |= MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE.rawValue; raw
+        .global_state = try item.nativeValue(arena: arena)
+    }
     if let item = canonicalTileId {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID.rawValue; raw
         .canonical_tile_id = item.nativeValue()

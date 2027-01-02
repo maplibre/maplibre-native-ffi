@@ -175,14 +175,14 @@ private constructor(
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun addStyleLayerJson(
-    layerJson: String,
+    layerJson: JsonValue,
     beforeLayerId: String? = null,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_add_style_layer_json(
           handle,
-          view(layerJson),
+          writeJsonValue(layerJson),
           view(beforeLayerId),
           completion,
           diagnostic,
@@ -208,14 +208,14 @@ private constructor(
    */
   public fun addStyleSourceJson(
     sourceId: String,
-    sourceJson: String,
+    sourceJson: JsonValue,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_add_style_source_json(
           handle,
           view(sourceId),
-          view(sourceJson),
+          writeJsonValue(sourceJson),
           completion,
           diagnostic,
         ),
@@ -1133,6 +1133,19 @@ private constructor(
     }
 
   /**
+   * Lists the non-fatal warnings collected while parsing the map's currently loaded style, as a
+   * JSON array of strings. A delayed query reads whichever style is loaded when the query runs,
+   * which may replace an earlier style whose style-loaded event reported a different warning count.
+   *
+   * See `mln_map_list_style_warnings` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   */
+  public fun listStyleWarnings(): Completion<String> =
+    nativeSubmit(this, binding, { result -> readViewString(CompletionBridge.value(result)) }) {
+      check(C.mln_map_list_style_warnings(handle, completion, diagnostic))
+    }
+
+  /**
    * Moves a layer of the map's style below the layer named `beforeLayerId`, or above every layer
    * when `beforeLayerId` is empty.
    *
@@ -1600,14 +1613,14 @@ private constructor(
    */
   public fun setFeatureState(
     selector: FeatureStateSelector,
-    state: String,
+    state: JsonValue,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_feature_state(
           handle,
           writeFeatureStateSelector(selector),
-          view(state),
+          writeJsonValue(state),
           completion,
           diagnostic,
         ),
@@ -1688,25 +1701,26 @@ private constructor(
     }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL that the source loads
-   * its data from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8 text or `mln_wire`
+   * binary JSON), or a URL that the source loads its data from.
    *
-   * GeoJSON text is a feature collection, feature, or geometry. The library prepares it for the
+   * Inline GeoJSON is a feature collection, feature, or geometry. The library prepares it for the
    * source with the source's options, off the threads that the caller and the runtime use, and the
    * command completes once the source holds it. Later commands don't wait for it. While the source
    * is still preparing earlier data, only the newest data waits to follow it.
    *
-   * With synchronous tiling on, as `StyleSourceOptions` describes, the command prepares the text
+   * With synchronous tiling on, as `StyleSourceOptions` describes, the command prepares the data
    * before later commands run, so the data shows in the next frame.
    *
-   * A URL cancels the text that waits to follow the data being prepared.
+   * A URL cancels inline data that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an empty URL or text.
+   * - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an empty URL, text, or wire
+   *   buffer.
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
    * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source, when the
    *   text isn't valid GeoJSON, or when the source clusters and the text isn't a feature collection
@@ -1745,14 +1759,14 @@ private constructor(
    */
   public fun setGlobalStateProperty(
     propertyName: String,
-    value: String,
+    value: JsonValue,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_global_state_property(
           handle,
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),
@@ -1796,10 +1810,11 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an empty URL or text.
+   * - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an empty URL, text, or wire
+   *   buffer.
    * - `Status.NATIVE_ERROR` when the style document at a URL fails to load or isn't a valid style.
-   * - `Status.INVALID_ARGUMENT` when style JSON text isn't a valid style. The map keeps its current
-   *   style.
+   * - `Status.INVALID_ARGUMENT` when inline style JSON (text or wire) isn't a valid style. The map
+   *   keeps its current style.
    * - `Status.CANCELLED` when the map is released, or another call to this function loads another
    *   style, before the style document parses.
    */
@@ -1842,7 +1857,8 @@ private constructor(
    * `propertyName` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/), `filter`, `minzoom`,
    * `maxzoom`, `source`, or `source-layer`, or an extension's member, named `<namespace>:<name>`. A
-   * null `value` resets any of these but `source` and `source-layer` to its default.
+   * JSON `null` `value` (not a `NULL` pointer) resets any of these but `source` and `source-layer`
+   * to its default.
    *
    * See `mln_map_set_style_layer_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1855,7 +1871,7 @@ private constructor(
   public fun setStyleLayerProperty(
     layerId: String,
     propertyName: String,
-    value: String,
+    value: JsonValue,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
@@ -1863,7 +1879,7 @@ private constructor(
           handle,
           view(layerId),
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),
@@ -1875,8 +1891,8 @@ private constructor(
    * style, such as `light`, `sky`, `projection`, or `terrain`, without reloading the style.
    *
    * `propertyName` is a root property other than `sources` and `layers`, which the source and layer
-   * calls change, or an extension's member, named `<namespace>:<name>`. A null `value` resets the
-   * property to its default, as if the style didn't set it.
+   * calls change, or an extension's member, named `<namespace>:<name>`. A JSON `null` `value` (not
+   * a `NULL` pointer) resets the property to its default, as if the style didn't set it.
    *
    * See `mln_map_set_style_root_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -1891,14 +1907,14 @@ private constructor(
    */
   public fun setStyleRootProperty(
     propertyName: String,
-    value: String,
+    value: JsonValue,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_style_root_property(
           handle,
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),
@@ -2181,7 +2197,7 @@ private constructor(
 
   /**
    * This handle's commands without their completions. A discarding call returns once native accepts
-   * the command, and native logs a command that fails as a warning.
+   * the command, and a command that fails afterward goes unreported.
    */
   public val discarding: MapDiscarding
     get() = MapDiscarding.wrap(this)
@@ -2211,12 +2227,12 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     get() = owner.bindingCallbacks
 
   /** [MapHandle.addStyleLayerJson] without its completion. */
-  public fun addStyleLayerJson(layerJson: String, beforeLayerId: String? = null): Unit =
+  public fun addStyleLayerJson(layerJson: JsonValue, beforeLayerId: String? = null): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_add_style_layer_json(
           handle,
-          view(layerJson),
+          writeJsonValue(layerJson),
           view(beforeLayerId),
           completion,
           diagnostic,
@@ -2225,13 +2241,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.addStyleSourceJson] without its completion. */
-  public fun addStyleSourceJson(sourceId: String, sourceJson: String): Unit =
+  public fun addStyleSourceJson(sourceId: String, sourceJson: JsonValue): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_add_style_source_json(
           handle,
           view(sourceId),
-          view(sourceJson),
+          writeJsonValue(sourceJson),
           completion,
           diagnostic,
         ),
@@ -2399,13 +2415,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setFeatureState] without its completion. */
-  public fun setFeatureState(selector: FeatureStateSelector, state: String): Unit =
+  public fun setFeatureState(selector: FeatureStateSelector, state: JsonValue): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_feature_state(
           handle,
           writeFeatureStateSelector(selector),
-          view(state),
+          writeJsonValue(state),
           completion,
           diagnostic,
         ),
@@ -2440,13 +2456,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setGlobalStateProperty] without its completion. */
-  public fun setGlobalStateProperty(propertyName: String, value: String): Unit =
+  public fun setGlobalStateProperty(propertyName: String, value: JsonValue): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_global_state_property(
           handle,
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),
@@ -2485,14 +2501,14 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setStyleLayerProperty] without its completion. */
-  public fun setStyleLayerProperty(layerId: String, propertyName: String, value: String): Unit =
+  public fun setStyleLayerProperty(layerId: String, propertyName: String, value: JsonValue): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_style_layer_property(
           handle,
           view(layerId),
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),
@@ -2500,13 +2516,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setStyleRootProperty] without its completion. */
-  public fun setStyleRootProperty(propertyName: String, value: String): Unit =
+  public fun setStyleRootProperty(propertyName: String, value: JsonValue): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_style_root_property(
           handle,
           view(propertyName),
-          view(value),
+          writeJsonValue(value),
           completion,
           diagnostic,
         ),

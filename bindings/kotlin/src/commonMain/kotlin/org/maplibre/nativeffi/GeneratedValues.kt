@@ -1662,216 +1662,6 @@ public class GpuTextureKind(@get:JvmName("getRawValue") public val rawValue: UIn
 }
 
 /**
- * The part of the library that logged a message.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_log_event` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public class LogEvent(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      0u -> "GENERAL"
-      1u -> "SETUP"
-      3u -> "PARSE_STYLE"
-      4u -> "PARSE_TILE"
-      5u -> "RENDER"
-      6u -> "STYLE"
-      7u -> "DATABASE"
-      8u -> "HTTP_REQUEST"
-      9u -> "SPRITE"
-      10u -> "IMAGE"
-      11u -> "GRAPHICS_BACKEND"
-      14u -> "CRASH"
-      15u -> "GLYPH"
-      16u -> "TIMING"
-      else -> "LogEvent($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is LogEvent && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val GENERAL: LogEvent = LogEvent(GENERAL_VALUE)
-    /** The `rawValue` of [GENERAL]. */
-    public const val GENERAL_VALUE: UInt = 0u
-    @JvmField public val SETUP: LogEvent = LogEvent(SETUP_VALUE)
-    /** The `rawValue` of [SETUP]. */
-    public const val SETUP_VALUE: UInt = 1u
-    @JvmField public val PARSE_STYLE: LogEvent = LogEvent(PARSE_STYLE_VALUE)
-    /** The `rawValue` of [PARSE_STYLE]. */
-    public const val PARSE_STYLE_VALUE: UInt = 3u
-    @JvmField public val PARSE_TILE: LogEvent = LogEvent(PARSE_TILE_VALUE)
-    /** The `rawValue` of [PARSE_TILE]. */
-    public const val PARSE_TILE_VALUE: UInt = 4u
-    @JvmField public val RENDER: LogEvent = LogEvent(RENDER_VALUE)
-    /** The `rawValue` of [RENDER]. */
-    public const val RENDER_VALUE: UInt = 5u
-    @JvmField public val STYLE: LogEvent = LogEvent(STYLE_VALUE)
-    /** The `rawValue` of [STYLE]. */
-    public const val STYLE_VALUE: UInt = 6u
-    @JvmField public val DATABASE: LogEvent = LogEvent(DATABASE_VALUE)
-    /** The `rawValue` of [DATABASE]. */
-    public const val DATABASE_VALUE: UInt = 7u
-    @JvmField public val HTTP_REQUEST: LogEvent = LogEvent(HTTP_REQUEST_VALUE)
-    /** The `rawValue` of [HTTP_REQUEST]. */
-    public const val HTTP_REQUEST_VALUE: UInt = 8u
-    @JvmField public val SPRITE: LogEvent = LogEvent(SPRITE_VALUE)
-    /** The `rawValue` of [SPRITE]. */
-    public const val SPRITE_VALUE: UInt = 9u
-    @JvmField public val IMAGE: LogEvent = LogEvent(IMAGE_VALUE)
-    /** The `rawValue` of [IMAGE]. */
-    public const val IMAGE_VALUE: UInt = 10u
-    @JvmField public val GRAPHICS_BACKEND: LogEvent = LogEvent(GRAPHICS_BACKEND_VALUE)
-    /** The `rawValue` of [GRAPHICS_BACKEND]. */
-    public const val GRAPHICS_BACKEND_VALUE: UInt = 11u
-    @JvmField public val CRASH: LogEvent = LogEvent(CRASH_VALUE)
-    /** The `rawValue` of [CRASH]. */
-    public const val CRASH_VALUE: UInt = 14u
-    @JvmField public val GLYPH: LogEvent = LogEvent(GLYPH_VALUE)
-    /** The `rawValue` of [GLYPH]. */
-    public const val GLYPH_VALUE: UInt = 15u
-    @JvmField public val TIMING: LogEvent = LogEvent(TIMING_VALUE)
-    /** The `rawValue` of [TIMING]. */
-    public const val TIMING_VALUE: UInt = 16u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): LogEvent =
-      when (rawValue) {
-        GENERAL_VALUE -> GENERAL
-        SETUP_VALUE -> SETUP
-        PARSE_STYLE_VALUE -> PARSE_STYLE
-        PARSE_TILE_VALUE -> PARSE_TILE
-        RENDER_VALUE -> RENDER
-        STYLE_VALUE -> STYLE
-        DATABASE_VALUE -> DATABASE
-        HTTP_REQUEST_VALUE -> HTTP_REQUEST
-        SPRITE_VALUE -> SPRITE
-        IMAGE_VALUE -> IMAGE
-        GRAPHICS_BACKEND_VALUE -> GRAPHICS_BACKEND
-        CRASH_VALUE -> CRASH
-        GLYPH_VALUE -> GLYPH
-        TIMING_VALUE -> TIMING
-        else -> LogEvent(rawValue)
-      }
-  }
-}
-
-/**
- * The severity of a log message.
- *
- * Later versions may add values; an unknown one keeps its `rawValue`.
- *
- * See `mln_log_severity` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public class LogSeverity(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  override fun toString(): String =
-    when (rawValue) {
-      1u -> "INFO"
-      2u -> "WARNING"
-      3u -> "ERROR"
-      else -> "LogSeverity($rawValue)"
-    }
-
-  override fun equals(other: Any?): Boolean = other is LogSeverity && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    @JvmField public val INFO: LogSeverity = LogSeverity(INFO_VALUE)
-    /** The `rawValue` of [INFO]. */
-    public const val INFO_VALUE: UInt = 1u
-    @JvmField public val WARNING: LogSeverity = LogSeverity(WARNING_VALUE)
-    /** The `rawValue` of [WARNING]. */
-    public const val WARNING_VALUE: UInt = 2u
-    @JvmField public val ERROR: LogSeverity = LogSeverity(ERROR_VALUE)
-    /** The `rawValue` of [ERROR]. */
-    public const val ERROR_VALUE: UInt = 3u
-
-    /** Returns the constant whose `rawValue` is [rawValue], or a new value that keeps it. */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): LogSeverity =
-      when (rawValue) {
-        INFO_VALUE -> INFO
-        WARNING_VALUE -> WARNING
-        ERROR_VALUE -> ERROR
-        else -> LogSeverity(rawValue)
-      }
-  }
-}
-
-/**
- * A log severity, as a bit in a set.
- *
- * Later versions may add flags; unknown bits keep their place in `rawValue`.
- *
- * See `mln_log_severity_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public class LogSeverityFlag(@get:JvmName("getRawValue") public val rawValue: UInt) {
-  public infix fun or(other: LogSeverityFlag): LogSeverityFlag = of(rawValue or other.rawValue)
-
-  public infix fun and(other: LogSeverityFlag): LogSeverityFlag = of(rawValue and other.rawValue)
-
-  public operator fun contains(other: LogSeverityFlag): Boolean =
-    (rawValue and other.rawValue) == other.rawValue
-
-  override fun toString(): String =
-    flagLabel(rawValue.toULong(), "NONE", listOf(2uL to "INFO", 4uL to "WARNING", 8uL to "ERROR"))
-
-  override fun equals(other: Any?): Boolean = other is LogSeverityFlag && other.rawValue == rawValue
-
-  override fun hashCode(): Int = rawValue.hashCode()
-
-  public companion object {
-    /** No flags. */
-    @JvmField public val NONE: LogSeverityFlag = LogSeverityFlag(NONE_VALUE)
-    /** The `rawValue` of [NONE]. */
-    public const val NONE_VALUE: UInt = 0u
-    @JvmField public val INFO: LogSeverityFlag = LogSeverityFlag(INFO_VALUE)
-    /** The `rawValue` of [INFO]. */
-    public const val INFO_VALUE: UInt = 2u
-    @JvmField public val WARNING: LogSeverityFlag = LogSeverityFlag(WARNING_VALUE)
-    /** The `rawValue` of [WARNING]. */
-    public const val WARNING_VALUE: UInt = 4u
-    @JvmField public val ERROR: LogSeverityFlag = LogSeverityFlag(ERROR_VALUE)
-    /** The `rawValue` of [ERROR]. */
-    public const val ERROR_VALUE: UInt = 8u
-    /**
-     * The severities logged on a background thread until `setLogAsyncSeverityMask()` changes them.
-     */
-    @JvmField public val DEFAULT: LogSeverityFlag = LogSeverityFlag(DEFAULT_VALUE)
-    /** The `rawValue` of [DEFAULT]. */
-    public const val DEFAULT_VALUE: UInt = 6u
-    @JvmField public val ALL: LogSeverityFlag = LogSeverityFlag(ALL_VALUE)
-    /** The `rawValue` of [ALL]. */
-    public const val ALL_VALUE: UInt = 14u
-
-    /**
-     * Returns the constant whose `rawValue` is [rawValue], or a new flag set that holds its bits.
-     */
-    @JvmStatic
-    @JvmName("of")
-    public fun of(rawValue: UInt): LogSeverityFlag =
-      when (rawValue) {
-        NONE_VALUE -> NONE
-        INFO_VALUE -> INFO
-        WARNING_VALUE -> WARNING
-        ERROR_VALUE -> ERROR
-        DEFAULT_VALUE -> DEFAULT
-        ALL_VALUE -> ALL
-        else -> LogSeverityFlag(rawValue)
-      }
-  }
-}
-
-/**
  * Why a map failed to load a style.
  *
  * Later versions may add values; an unknown one keeps its `rawValue`.
@@ -7017,6 +6807,45 @@ public data class RuntimeOptions(
 }
 
 /**
+ * A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded binary JSON.
+ *
+ * See `mln_json_value` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+ */
+public sealed interface JsonValue {
+  public data class Text(public val value: String) : JsonValue
+
+  public data class Wire(public val value: ByteArray) : JsonValue {
+    private fun contentFields(): Array<Any?> = arrayOf(value)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Wire && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+  }
+
+  public data class Unknown(
+    @get:JvmName("getTag") public val tag: UInt,
+    public val bytes: ByteArray,
+  ) : JsonValue {
+    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+
+    public companion object {
+      /** Creates a value, for Java, which can't call the constructor. */
+      @JvmStatic
+      @PublishedApi
+      internal fun of(tag: Int, bytes: ByteArray): Unknown =
+        Unknown(tag = tag.toUInt(), bytes = bytes)
+    }
+  }
+}
+
+/**
  * The type of a style expression's result.
  *
  * See `mln_style_expression_type` in the
@@ -8364,7 +8193,7 @@ public sealed interface CameraFitArea {
   public data class Coordinates(public val value: CameraFitCoordinates) : CameraFitArea
 
   /** A GeoJSON geometry object with at least one coordinate, not a feature. */
-  public data class GeometryJson(public val value: String) : CameraFitArea
+  public data class GeometryJson(public val value: JsonValue) : CameraFitArea
 }
 
 /**
@@ -9979,16 +9808,16 @@ public data class RenderedFeatureQueryOptions(
   public val layerIds: List<String>? = null,
   /**
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
-   * must match. Empty matches every feature.
+   * must match. Without it, every feature matches.
    */
-  public val filter: String = "",
+  public val filter: JsonValue? = null,
 ) {
   @PublishedApi
   internal fun withLayerIds(layerIds: List<String>): RenderedFeatureQueryOptions =
     copy(layerIds = layerIds)
 
   @PublishedApi
-  internal fun withFilter(filter: String): RenderedFeatureQueryOptions = copy(filter = filter)
+  internal fun withFilter(filter: JsonValue): RenderedFeatureQueryOptions = copy(filter = filter)
 
   public companion object {
     /**
@@ -10033,16 +9862,16 @@ public data class SourceFeatureQueryOptions(
   public val sourceLayerIds: List<String>? = null,
   /**
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
-   * must match. Empty matches every feature.
+   * must match. Without it, every feature matches.
    */
-  public val filter: String = "",
+  public val filter: JsonValue? = null,
 ) {
   @PublishedApi
   internal fun withSourceLayerIds(sourceLayerIds: List<String>): SourceFeatureQueryOptions =
     copy(sourceLayerIds = sourceLayerIds)
 
   @PublishedApi
-  internal fun withFilter(filter: String): SourceFeatureQueryOptions = copy(filter = filter)
+  internal fun withFilter(filter: JsonValue): SourceFeatureQueryOptions = copy(filter = filter)
 
   public companion object {
     /**
@@ -10250,7 +10079,8 @@ public data class FreeCameraOptions(
 }
 
 /**
- * A JSON document, such as a style or GeoJSON data: a URL to load it from, or its text.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, UTF-8 JSON text, or
+ * `mln_wire`-encoded binary JSON.
  *
  * See `mln_json_document` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -10259,6 +10089,15 @@ public sealed interface JsonDocument {
   public data class Url(public val value: String) : JsonDocument
 
   public data class Text(public val value: String) : JsonDocument
+
+  public data class Wire(public val value: ByteArray) : JsonDocument {
+    private fun contentFields(): Array<Any?> = arrayOf(value)
+
+    override fun equals(other: Any?): Boolean =
+      this === other || other is Wire && contentFields().contentDeepEquals(other.contentFields())
+
+    override fun hashCode(): Int = contentFields().contentDeepHashCode()
+  }
 }
 
 /**
@@ -12413,10 +12252,9 @@ public data class MapCreateOptions(
    * object with a `url` and an optional `unicode-range`, as in a font face of a style's
    * `font-faces`. They shape, in order, the text that glyph PBFs can't shape, such as Myanmar or
    * Devanagari, or all the text of a style without glyph PBFs, and draw the glyphs that come from
-   * local fonts: those a style's PBFs lack, and CJK with `local_ideographs_enabled`. Empty for the
-   * system's fonts alone.
+   * local fonts: those a style's PBFs lack, and CJK with `local_ideographs_enabled`.
    */
-  public val fallbackFontFaces: String = "",
+  public val fallbackFontFaces: JsonValue? = null,
   /**
    * Whether the map draws from the system's fonts what the style's fonts and `fallback_font_faces`
    * don't: fonts that the platform's font matcher picks for the font stack's names, or for the
@@ -12476,7 +12314,7 @@ public data class MapCreateOptions(
     copy(tileCacheEnabled = tileCacheEnabled)
 
   @PublishedApi
-  internal fun withFallbackFontFaces(fallbackFontFaces: String): MapCreateOptions =
+  internal fun withFallbackFontFaces(fallbackFontFaces: JsonValue): MapCreateOptions =
     copy(fallbackFontFaces = fallbackFontFaces)
 
   @PublishedApi
@@ -12525,7 +12363,7 @@ public sealed interface OfflineRegionDefinitionShape {
   public data class Bounds(public val value: LatLngBounds) : OfflineRegionDefinitionShape
 
   /** A GeoJSON geometry object with at least one coordinate. */
-  public data class Geometry(public val value: String) : OfflineRegionDefinitionShape
+  public data class Geometry(public val value: JsonValue) : OfflineRegionDefinitionShape
 
   public data class Unknown(
     @get:JvmName("getTag") public val tag: UInt,
@@ -12821,6 +12659,8 @@ public data class TileId(
 /**
  * The details of `RuntimeEventType.MAP_TILE_ACTION`.
  *
+ * When `operation` is `TileOperation.ERROR`, `RuntimeEvent.message` holds the error's text.
+ *
  * See `mln_runtime_event_tile_action` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
  */
@@ -12953,6 +12793,28 @@ public data class RuntimeEventCameraMotion(
 )
 
 /**
+ * The details of `RuntimeEventType.MAP_STYLE_LOADED`.
+ *
+ * See `mln_runtime_event_style_loaded` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+public data class RuntimeEventStyleLoaded(
+  /**
+   * The number of non-fatal warnings collected while parsing the style. When non-zero, read them
+   * with `MapHandle.listStyleWarnings()`.
+   */
+  @get:JvmName("getWarningCount") public val warningCount: UInt,
+) {
+  public companion object {
+    /** Creates a value, for Java, which can't call the constructor. */
+    @JvmStatic
+    @PublishedApi
+    internal fun of(warningCount: Int): RuntimeEventStyleLoaded =
+      RuntimeEventStyleLoaded(warningCount = warningCount.toUInt())
+  }
+}
+
+/**
  * The details of an event, in the member that its `payload_type` names.
  *
  * See `mln_runtime_event_payload` in the
@@ -12985,6 +12847,8 @@ public sealed interface RuntimeEventPayload {
   public data class CameraNotch(public val value: RuntimeEventCameraNotch) : RuntimeEventPayload
 
   public data class CameraMotion(public val value: RuntimeEventCameraMotion) : RuntimeEventPayload
+
+  public data class StyleLoaded(public val value: RuntimeEventStyleLoaded) : RuntimeEventPayload
 
   public data object None : RuntimeEventPayload
 
@@ -13025,7 +12889,7 @@ public data class RuntimeEvent(
    * reports. Zero for a runtime event.
    */
   @get:JvmName("getGeneration") public val generation: ULong,
-  /** The error's text for an event that reports a failure, or empty. */
+  /** The error or diagnostic text for an event that carries one, or empty. */
   public val message: String,
   public val payload: RuntimeEventPayload,
 ) {
@@ -13280,12 +13144,12 @@ public data class StyleExpressionInputs(
   public val zoom: Double? = null,
   /** The value of `heatmap-density`, `line-progress`, and `elevation`. */
   public val colorRampParameter: Double? = null,
-  /** The feature to evaluate against, as a GeoJSON feature, or empty for none. */
-  public val feature: String = "",
-  /** The feature's state, as a JSON object, or empty for none. */
-  public val featureState: String = "",
-  /** The values that `global-state` reads, as a JSON object, or empty for none. */
-  public val globalState: String = "",
+  /** The feature to evaluate against, as a GeoJSON feature. */
+  public val feature: JsonValue? = null,
+  /** The feature's state, as a JSON object. */
+  public val featureState: JsonValue? = null,
+  /** The values that `global-state` reads, as a JSON object. */
+  public val globalState: JsonValue? = null,
   /**
    * The tile that holds the feature. `within` and `distance` need it to read the feature's
    * geometry.
@@ -13303,14 +13167,14 @@ public data class StyleExpressionInputs(
     copy(colorRampParameter = colorRampParameter)
 
   @PublishedApi
-  internal fun withFeature(feature: String): StyleExpressionInputs = copy(feature = feature)
+  internal fun withFeature(feature: JsonValue): StyleExpressionInputs = copy(feature = feature)
 
   @PublishedApi
-  internal fun withFeatureState(featureState: String): StyleExpressionInputs =
+  internal fun withFeatureState(featureState: JsonValue): StyleExpressionInputs =
     copy(featureState = featureState)
 
   @PublishedApi
-  internal fun withGlobalState(globalState: String): StyleExpressionInputs =
+  internal fun withGlobalState(globalState: JsonValue): StyleExpressionInputs =
     copy(globalState = globalState)
 
   @PublishedApi
@@ -13375,17 +13239,15 @@ public data class PluginTileTimes(
 }
 
 /**
- * UTF-8 GeoJSON payload with optional cache timestamps.
+ * GeoJSON payload with optional cache timestamps.
  *
  * See `mln_plugin_tile_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public data class PluginTileJson(
-  public val json: String = "",
+  public val json: JsonValue,
   public val times: PluginTileTimes = PluginTileTimes(),
 ) {
-  @PublishedApi internal fun withJson(json: String): PluginTileJson = copy(json = json)
-
   @PublishedApi internal fun withTimes(times: PluginTileTimes): PluginTileJson = copy(times = times)
 
   public companion object {
@@ -13393,7 +13255,9 @@ public data class PluginTileJson(
      * Creates a value from the members without defaults, for Java, which sets the others with the
      * `withX` methods.
      */
-    @JvmStatic @PublishedApi internal fun of(): PluginTileJson = PluginTileJson()
+    @JvmStatic
+    @PublishedApi
+    internal fun of(json: JsonValue): PluginTileJson = PluginTileJson(json = json)
   }
 }
 
@@ -13537,57 +13401,6 @@ private constructor(
  */
 public fun interface QueueLockCallback {
   public operator fun invoke()
-}
-
-/**
- * A log callback, for `setLogCallback()`.
- *
- * Runs on the thread that logged the message, or on a background thread for the severities that
- * `setLogAsyncSeverityMask()` selects. The callback can't call the library. A `LogEvent.CRASH`
- * message, a panic in the library, which a release build ends the process right after, runs on the
- * thread that panicked whatever the mask, but a handler's queue may not run it before the process
- * ends.
- *
- * See `mln_log_handler` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public data class LogHandler(
-  /**
-   * The severities that also go to the platform's log, as they do without a callback. 0 sends none.
-   * A message of these severities goes to the platform's log even when the handler's queue can't
-   * accept it.
-   */
-  public val platformSeverities: LogSeverityFlag = LogSeverityFlag.NONE,
-  public val callback: LogCallback,
-) {
-  @PublishedApi
-  internal fun withPlatformSeverities(platformSeverities: LogSeverityFlag): LogHandler =
-    copy(platformSeverities = platformSeverities)
-
-  public companion object {
-    /**
-     * Creates a value from the members without defaults, for Java, which sets the others with the
-     * `withX` methods.
-     */
-    @JvmStatic
-    @PublishedApi
-    internal fun of(callback: LogCallback): LogHandler = LogHandler(callback = callback)
-  }
-}
-
-/**
- * Receives a log message.
- *
- * On the JVM, Android, and Kotlin/Native, native code calls it on one of its own threads. In the
- * browser, the page calls it when it dispatches the binding's delivery queue.
- *
- * If it throws, the binding reports it as a `CallbackException`.
- *
- * See `mln_log_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public fun interface LogCallback {
-  public operator fun invoke(severity: LogSeverity, event: LogEvent, code: Long, message: String)
 }
 
 /**

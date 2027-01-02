@@ -24,22 +24,31 @@ Future<void> style(MapHandle map, Uint8List pixels) async {
   // #endregion load
 
   // #region add
-  map.discarding.addStyleSourceJson('satellite', {
-    'type': 'raster',
-    'tileSize': 256,
-    'tiles': ['https://tiles.example.com/{z}/{x}/{y}.png'],
-  });
+  map.discarding.addStyleSourceJson(
+    'satellite',
+    const JsonValue.text({
+      'type': 'raster',
+      'tileSize': 256,
+      'tiles': ['https://tiles.example.com/{z}/{x}/{y}.png'],
+    }),
+  );
 
   // Draw the layer under the "countries-label" layer.
-  map.discarding.addStyleLayerJson({
-    'id': 'satellite',
-    'type': 'raster',
-    'source': 'satellite',
-  }, beforeLayerId: 'countries-label');
+  map.discarding.addStyleLayerJson(
+    const JsonValue.text({
+      'id': 'satellite',
+      'type': 'raster',
+      'source': 'satellite',
+    }),
+    beforeLayerId: 'countries-label',
+  );
   // #endregion add
 
   // #region geojson
-  map.discarding.addStyleSourceJson('points', {'type': 'geojson'});
+  map.discarding.addStyleSourceJson(
+    'points',
+    const JsonValue.text({'type': 'geojson'}),
+  );
   map.discarding.setGeoJsonSourceData(
     'points',
     const JsonDocument.text({
@@ -55,12 +64,12 @@ Future<void> style(MapHandle map, Uint8List pixels) async {
   map.discarding.setStyleLayerProperty(
     'satellite',
     'visibility',
-    'none',
+    const JsonValue.text('none'),
   );
   map.discarding.setStyleLayerProperty(
     'countries-boundary',
     'line-color',
-    [
+    const JsonValue.text([
       'interpolate',
       ['linear'],
       ['zoom'],
@@ -68,7 +77,7 @@ Future<void> style(MapHandle map, Uint8List pixels) async {
       '#9cf',
       12,
       '#06c',
-    ],
+    ]),
   );
   map.discarding.endCommandGroup();
   // #endregion set-property
@@ -85,12 +94,14 @@ Future<void> style(MapHandle map, Uint8List pixels) async {
   );
 
   // An empty layer ID draws the layer on top.
-  map.discarding.addStyleLayerJson({
-    'id': 'markers',
-    'type': 'symbol',
-    'source': 'points',
-    'layout': {'icon-image': 'marker'},
-  });
+  map.discarding.addStyleLayerJson(
+    const JsonValue.text({
+      'id': 'markers',
+      'type': 'symbol',
+      'source': 'points',
+      'layout': {'icon-image': 'marker'},
+    }),
+  );
   // #endregion image
 }
 

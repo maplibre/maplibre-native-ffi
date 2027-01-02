@@ -94,10 +94,16 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
 
   // A value goes in as JSON.stringify writes it and comes back parsed, so a
   // style-spec string needs no inner quotes.
-  await bounded(map.setGlobalStateProperty("mode", "dark"), "a command");
+  await bounded(
+    map.setGlobalStateProperty("mode", { kind: "text", value: "dark" }),
+    "a command",
+  );
   assert.deepEqual(await map.getGlobalState(), { mode: "dark" });
   await bounded(
-    map.setStyleLayerProperty("background", "background-opacity", 0.5),
+    map.setStyleLayerProperty("background", "background-opacity", {
+      kind: "text",
+      value: 0.5,
+    }),
     "a command",
   );
   assert.equal(
@@ -107,7 +113,10 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
   // null is JSON null, which restores the default, and a property without a
   // value comes back absent as undefined.
   await bounded(
-    map.setStyleLayerProperty("background", "background-opacity", null),
+    map.setStyleLayerProperty("background", "background-opacity", {
+      kind: "text",
+      value: null,
+    }),
     "a command",
   );
   assert.equal(
@@ -115,15 +124,21 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
     undefined,
   );
 
-  // A record member that is undefined is absent, an empty view.
-  const expression = StyleExpressionHandle.create(["get", "name"]);
+  // A record member that is undefined is absent.
+  const expression = StyleExpressionHandle.create({
+    kind: "text",
+    value: ["get", "name"],
+  });
   try {
     assert.equal(
       expression.evaluate({
         feature: {
-          type: "Feature",
-          properties: { name: "a" },
-          geometry: { type: "Point", coordinates: [0, 0] },
+          kind: "text",
+          value: {
+            type: "Feature",
+            properties: { name: "a" },
+            geometry: { type: "Point", coordinates: [0, 0] },
+          },
         },
         featureState: undefined,
       }),
@@ -135,12 +150,15 @@ test("JSON crosses as JSON.stringify and JSON.parse values", async () => {
 
   // A value that JSON.stringify rejects throws its error before native code
   // runs, and one that it skips throws a TypeError.
-  assert.throws(() => StyleExpressionHandle.create(1n), TypeError);
   assert.throws(
-    () => StyleExpressionHandle.create(() => 0),
+    () => StyleExpressionHandle.create({ kind: "text", value: 1n }),
+    TypeError,
+  );
+  assert.throws(
+    () => StyleExpressionHandle.create({ kind: "text", value: () => 0 }),
     (error) =>
       error instanceof TypeError &&
-      error.message === "expression: expected a JSON value",
+      error.message === "expression.value: expected a JSON value",
   );
 });
 
@@ -310,15 +328,10 @@ test("a synchronous call fills a caller-sized output array in input order", asyn
 });
 
 test("caller-sized text returns a result longer than its first storage", () => {
-  const zoom = StyleExpressionHandle.create([
-    "interpolate",
-    ["linear"],
-    ["zoom"],
-    0,
-    0,
-    10,
-    100,
-  ]);
+  const zoom = StyleExpressionHandle.create({
+    kind: "text",
+    value: ["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100],
+  });
   try {
     assert.equal(zoom.evaluate({ zoom: 5 }), 50);
   } finally {
@@ -327,7 +340,7 @@ test("caller-sized text returns a result longer than its first storage", () => {
 
   // The result outgrows the addon's first storage, so the call runs again.
   const text = "a".repeat(1000);
-  const long = StyleExpressionHandle.create(text);
+  const long = StyleExpressionHandle.create({ kind: "text", value: text });
   try {
     assert.equal(long.evaluate(), text);
   } finally {

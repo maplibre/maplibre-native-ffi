@@ -58,6 +58,7 @@ typedef enum MLN_BINDING(
   "kind=bitmask"
 ) mln_rendered_feature_query_option_field : uint32_t {
   MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS = 1U << 0U,
+  MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER = 1U << 1U,
 } mln_rendered_feature_query_option_field;
 
 /** A set of mln_rendered_feature_query_option_field bits. */
@@ -75,9 +76,10 @@ typedef struct mln_rendered_feature_query_options {
   size_t layer_id_count;
   /**
    * A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that
-   * each feature must match. Empty matches every feature.
+   * each feature must match. Without it, every feature matches.
    */
-  mln_buffer_view filter MLN_BINDING("encoding=json");
+  mln_json_value filter
+    MLN_BINDING("mask=fields;bit=MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER");
 } mln_rendered_feature_query_options;
 
 /** The fields that mln_source_feature_query_options sets. */
@@ -85,6 +87,7 @@ typedef enum MLN_BINDING(
   "kind=bitmask"
 ) mln_source_feature_query_option_field : uint32_t {
   MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1U << 0U,
+  MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER = 1U << 1U,
 } mln_source_feature_query_option_field;
 
 /** A set of mln_source_feature_query_option_field bits. */
@@ -105,9 +108,10 @@ typedef struct mln_source_feature_query_options {
   size_t source_layer_id_count;
   /**
    * A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that
-   * each feature must match. Empty matches every feature.
+   * each feature must match. Without it, every feature matches.
    */
-  mln_buffer_view filter MLN_BINDING("encoding=json");
+  mln_json_value filter
+    MLN_BINDING("mask=fields;bit=MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER");
 } mln_source_feature_query_options;
 
 /** A feature that a rendered feature query found. */

@@ -27,7 +27,9 @@ def plugin_source() -> mln.RuntimeHandle:
         request.deliver(
             mln.PluginTileResponseGeojsonVariant(
                 mln.PluginTileJson(
-                    json=geojson_for_tile(info.tile_id)
+                    json=mln.JsonValueTextVariant(
+                        geojson_for_tile(info.tile_id)
+                    )
                 )
             )
         )

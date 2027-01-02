@@ -14,7 +14,7 @@ void main() {
   test(
     'a second dispose on a synchronous handle is a no-op and the handle reports it',
     () {
-      final expression = StyleExpressionHandle.create(1);
+      final expression = StyleExpressionHandle.create(const JsonValue.text(1));
 
       expect(expression.id, isNot(0));
       expect(expression.isClosed, isFalse);

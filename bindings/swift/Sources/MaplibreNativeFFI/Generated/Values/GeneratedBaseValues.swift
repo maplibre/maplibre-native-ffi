@@ -3,6 +3,56 @@
 internal import MaplibreNativeC
 import Foundation
 
+/// A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
+/// binary JSON.
+///
+/// See `mln_json_value` in the
+/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
+public enum JsonValue: Equatable, Hashable, Sendable {
+  case text(String)
+  case wire(Data)
+  case unknown(UInt32, Data)
+  init(raw: mln_json_value, recordBytes: UnsafeRawBufferPointer? = nil) throws {
+    self = try { () throws -> JsonValue in
+      switch raw.kind
+        .rawValue
+      {
+      case MLN_JSON_VALUE_KIND_TEXT
+        .rawValue: return try .text(NativeString.copyUTF8(
+          data: raw.data.text.data,
+          size: raw.data.text.size
+        )) case MLN_JSON_VALUE_KIND_WIRE
+        .rawValue: return try .wire(NativeString.copyData(
+          data: raw.data.wire.data,
+          size: raw.data.wire.size
+        )) default: return .unknown(
+          raw.kind.rawValue,
+          recordBytes
+            .map {
+              Data($0
+                .dropFirst(MemoryLayout<mln_json_value>.offset(of: \.data)!))
+            } ??
+            withUnsafeBytes(of: raw.data) { Data($0) }
+        )
+      }
+    }()
+  }
+
+  func nativeValue(arena: NativeInputArena) throws -> mln_json_value {
+    var raw = mln_json_value()
+    raw.size = UInt32(MemoryLayout<mln_json_value>.size)
+    switch self {
+    case let .text(item): raw.kind = MLN_JSON_VALUE_KIND_TEXT; raw.data
+      .text = arena.view(item)
+    case let .wire(item): raw.kind = MLN_JSON_VALUE_KIND_WIRE; raw.data
+      .wire = arena.view(item)
+    case .unknown: throw MaplibreError
+      .invalidArgument("unknown union variant cannot be submitted")
+    }
+    return raw
+  }
+}
+
 /// What this build of the library renders with.
 ///
 /// See `mln_library_capabilities` in the

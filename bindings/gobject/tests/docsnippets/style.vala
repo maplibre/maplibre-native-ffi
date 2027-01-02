@@ -24,14 +24,18 @@ namespace Style {
 		// #region add
 		map.add_style_source_json_async.begin (
 			"satellite",
-			"""{"type": "raster", "tileSize": 256,
-			"tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]}"""
+			new JsonValue.text (
+				"""{"type": "raster", "tileSize": 256,
+				"tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]}"""
+			)
 		);
 
 		// Draw the layer under the "countries-label" layer.
 		map.add_style_layer_json_async.begin (
-			"""{"id": "satellite", "type": "raster",
-			"source": "satellite"}""",
+			new JsonValue.text (
+				"""{"id": "satellite", "type": "raster",
+				"source": "satellite"}"""
+			),
 			"countries-label"
 		);
 		// #endregion add
@@ -39,8 +43,10 @@ namespace Style {
 		// #region geojson
 		map.add_style_source_json_async.begin (
 			"points",
-			"""{"type": "geojson",
-			"data": {"type": "FeatureCollection", "features": []}}"""
+			new JsonValue.text (
+				"""{"type": "geojson",
+				"data": {"type": "FeatureCollection", "features": []}}"""
+			)
 		);
 		map.set_geo_json_source_data_async.begin (
 			"points",
@@ -54,13 +60,17 @@ namespace Style {
 		// Show both changes in the same frame.
 		map.begin_command_group_async.begin ();
 		map.set_style_layer_property_async.begin (
-			"satellite", "visibility", "\"none\""
+			"satellite",
+			"visibility",
+			new JsonValue.text ("\"none\"")
 		);
 		map.set_style_layer_property_async.begin (
 			"countries-boundary",
 			"line-color",
-			"""["interpolate", ["linear"], ["zoom"],
-			5, "#9cf", 12, "#06c"]"""
+			new JsonValue.text (
+				"""["interpolate", ["linear"], ["zoom"],
+				5, "#9cf", 12, "#06c"]"""
+			)
 		);
 		map.end_command_group_async.begin ();
 		// #endregion set-property
@@ -76,8 +86,10 @@ namespace Style {
 
 		// An empty layer ID draws the layer on top.
 		map.add_style_layer_json_async.begin (
-			"""{"id": "markers", "type": "symbol", "source": "points",
-			"layout": {"icon-image": "marker"}}""",
+			new JsonValue.text (
+				"""{"id": "markers", "type": "symbol", "source": "points",
+				"layout": {"icon-image": "marker"}}"""
+			),
 			null
 		);
 		// #endregion image

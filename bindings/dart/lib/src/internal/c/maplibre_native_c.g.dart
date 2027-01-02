@@ -42,15 +42,6 @@ typedef mln_gpu_image_release_callback =
     Pointer<NativeFunction<mln_gpu_image_release_callbackFunction>>;
 typedef mln_gpu_image_release_callbackFunction =
     Void Function(Pointer<Void> user_data);
-typedef mln_log_callback = Pointer<NativeFunction<mln_log_callbackFunction>>;
-typedef mln_log_callbackFunction =
-    Void Function(
-      Pointer<Void> user_data,
-      Uint32 severity,
-      Uint32 event,
-      Int64 code,
-      mln_buffer_view message,
-    );
 typedef mln_plugin_source_cancel_tile_callback =
     Pointer<NativeFunction<mln_plugin_source_cancel_tile_callbackFunction>>;
 typedef mln_plugin_source_cancel_tile_callbackFunction =
@@ -304,7 +295,7 @@ final class mln_camera_fit_area extends Struct {
 final class mln_camera_fit_area_data extends Union {
   external mln_lat_lng_bounds bounds;
   external mln_camera_fit_coordinates coordinates;
-  external mln_buffer_view geometry_json;
+  external mln_json_value geometry_json;
 }
 
 final class mln_camera_fit_coordinates extends Struct {
@@ -1349,6 +1340,20 @@ final class mln_json_document extends Struct {
 final class mln_json_document_data extends Union {
   external mln_buffer_view url;
   external mln_buffer_view text;
+  external mln_buffer_view wire;
+}
+
+final class mln_json_value extends Struct {
+  @Uint32()
+  external int size;
+  @Uint32()
+  external int kind;
+  external mln_json_value_data data;
+}
+
+final class mln_json_value_data extends Union {
+  external mln_buffer_view text;
+  external mln_buffer_view wire;
 }
 
 final class mln_lat_lng extends Struct {
@@ -1370,18 +1375,6 @@ final class mln_library_capabilities extends Struct {
   external int render_backends;
   @Uint32()
   external int open_gl_context_providers;
-}
-
-final class mln_log_handler extends Struct {
-  @Uint32()
-  external int size;
-  external mln_log_callback callback;
-  external Pointer<Void> user_data;
-  external mln_user_data_release release_user_data;
-  @Uint64()
-  external int queue;
-  @Uint32()
-  external int platform_severities;
 }
 
 final class mln_logical_extent extends Struct {
@@ -1412,7 +1405,7 @@ final class mln_map_create_options extends Struct {
   external int event_mask;
   @Bool()
   external bool tile_cache_enabled;
-  external mln_buffer_view fallback_font_faces;
+  external mln_json_value fallback_font_faces;
   @Bool()
   external bool system_fonts_enabled;
   @Bool()
@@ -1674,7 +1667,7 @@ final class mln_offline_region_info extends Struct {
 
 final class mln_offline_region_shape extends Union {
   external mln_lat_lng_bounds bounds;
-  external mln_buffer_view geometry;
+  external mln_json_value geometry;
 }
 
 final class mln_offline_region_status extends Struct {
@@ -1938,7 +1931,7 @@ final class mln_plugin_tile_fetch_info extends Struct {
 }
 
 final class mln_plugin_tile_json extends Struct {
-  external mln_buffer_view json;
+  external mln_json_value json;
   external mln_plugin_tile_times times;
 }
 
@@ -2158,7 +2151,7 @@ final class mln_rendered_feature_query_options extends Struct {
   external Pointer<mln_buffer_view> layer_ids;
   @Size()
   external int layer_id_count;
-  external mln_buffer_view filter;
+  external mln_json_value filter;
 }
 
 final class mln_rendered_query_geometry extends Struct {
@@ -2410,6 +2403,7 @@ final class mln_runtime_event_payload extends Union {
   external mln_runtime_event_sprite sprite;
   external mln_runtime_event_camera_notch camera_notch;
   external mln_runtime_event_camera_motion camera_motion;
+  external mln_runtime_event_style_loaded style_loaded;
 }
 
 final class mln_runtime_event_render_frame extends Struct {
@@ -2433,6 +2427,11 @@ final class mln_runtime_event_sprite extends Struct {
 
 final class mln_runtime_event_style_image extends Struct {
   external mln_buffer_view image_id;
+}
+
+final class mln_runtime_event_style_loaded extends Struct {
+  @Uint32()
+  external int warning_count;
 }
 
 final class mln_runtime_event_tile_action extends Struct {
@@ -2487,7 +2486,7 @@ final class mln_source_feature_query_options extends Struct {
   external Pointer<mln_buffer_view> source_layer_ids;
   @Size()
   external int source_layer_id_count;
-  external mln_buffer_view filter;
+  external mln_json_value filter;
 }
 
 final class mln_source_tile_selection extends Struct {
@@ -2545,9 +2544,9 @@ final class mln_style_expression_inputs extends Struct {
   external double zoom;
   @Double()
   external double color_ramp_parameter;
-  external mln_buffer_view feature;
-  external mln_buffer_view feature_state;
-  external mln_buffer_view global_state;
+  external mln_json_value feature;
+  external mln_json_value feature_state;
+  external mln_json_value global_state;
   external mln_canonical_tile_id canonical_tile_id;
   external Pointer<mln_buffer_view> available_images;
   @Size()
@@ -3302,34 +3301,11 @@ const MLN_IMAGE_SOURCE_OPTION_IMAGE = 4;
 // mln_json_document_kind
 const MLN_JSON_DOCUMENT_KIND_URL = 1;
 const MLN_JSON_DOCUMENT_KIND_TEXT = 2;
+const MLN_JSON_DOCUMENT_KIND_WIRE = 3;
 
-// mln_log_event
-const MLN_LOG_EVENT_GENERAL = 0;
-const MLN_LOG_EVENT_SETUP = 1;
-const MLN_LOG_EVENT_PARSE_STYLE = 3;
-const MLN_LOG_EVENT_PARSE_TILE = 4;
-const MLN_LOG_EVENT_RENDER = 5;
-const MLN_LOG_EVENT_STYLE = 6;
-const MLN_LOG_EVENT_DATABASE = 7;
-const MLN_LOG_EVENT_HTTP_REQUEST = 8;
-const MLN_LOG_EVENT_SPRITE = 9;
-const MLN_LOG_EVENT_IMAGE = 10;
-const MLN_LOG_EVENT_GRAPHICS_BACKEND = 11;
-const MLN_LOG_EVENT_CRASH = 14;
-const MLN_LOG_EVENT_GLYPH = 15;
-const MLN_LOG_EVENT_TIMING = 16;
-
-// mln_log_severity
-const MLN_LOG_SEVERITY_INFO = 1;
-const MLN_LOG_SEVERITY_WARNING = 2;
-const MLN_LOG_SEVERITY_ERROR = 3;
-
-// mln_log_severity_flag
-const MLN_LOG_SEVERITY_FLAG_INFO = 2;
-const MLN_LOG_SEVERITY_FLAG_WARNING = 4;
-const MLN_LOG_SEVERITY_FLAG_ERROR = 8;
-const MLN_LOG_SEVERITY_FLAG_DEFAULT = 6;
-const MLN_LOG_SEVERITY_FLAG_ALL = 14;
+// mln_json_value_kind
+const MLN_JSON_VALUE_KIND_TEXT = 1;
+const MLN_JSON_VALUE_KIND_WIRE = 2;
 
 // mln_map_create_option_field
 const MLN_MAP_CREATE_OPTION_EVENT_MASK = 1;
@@ -3339,6 +3315,7 @@ const MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED = 8;
 const MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 16;
 const MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32;
 const MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 64;
+const MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES = 128;
 
 // mln_map_load_error
 const MLN_MAP_LOAD_ERROR_UNKNOWN = 0;
@@ -3580,6 +3557,7 @@ const MLN_RENDER_TARGET_KIND_FLAG_WEB_GL_BORROWED_TEXTURES = 524288;
 
 // mln_rendered_feature_query_option_field
 const MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS = 1;
+const MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER = 2;
 
 // mln_rendered_query_geometry_type
 const MLN_RENDERED_QUERY_GEOMETRY_TYPE_POINT = 1;
@@ -3699,6 +3677,7 @@ const MLN_RUNTIME_EVENT_PAYLOAD_GLYPHS = 9;
 const MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10;
 const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11;
 const MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12;
+const MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED = 13;
 
 // mln_runtime_event_source_type
 const MLN_RUNTIME_EVENT_SOURCE_RUNTIME = 0;
@@ -3737,6 +3716,7 @@ const MLN_RUNTIME_OPTION_WORKER_THREAD_COUNT = 1;
 
 // mln_source_feature_query_option_field
 const MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1;
+const MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER = 2;
 
 // mln_source_tile_selection_kind
 const MLN_SOURCE_TILE_SELECTION_KIND_ALL = 1;
@@ -3759,8 +3739,11 @@ const MLN_STATUS_ALREADY_EXISTS = -11;
 // mln_style_expression_input_field
 const MLN_STYLE_EXPRESSION_INPUT_ZOOM = 1;
 const MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER = 2;
+const MLN_STYLE_EXPRESSION_INPUT_FEATURE = 4;
 const MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID = 8;
 const MLN_STYLE_EXPRESSION_INPUT_CAMERA = 16;
+const MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE = 32;
+const MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE = 64;
 
 // mln_style_expression_option_field
 const MLN_STYLE_EXPRESSION_OPTION_EXPECTED_TYPE = 1;
@@ -4159,18 +4142,6 @@ external int mln_library_get_capabilities(
   Pointer<mln_diagnostic> out_diagnostic,
 );
 
-@Native<Int32 Function(Uint32, Pointer<mln_diagnostic>)>()
-external int mln_log_set_async_severity_mask(
-  int mask,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
-@Native<Int32 Function(Pointer<mln_log_handler>, Pointer<mln_diagnostic>)>()
-external int mln_log_set_callback(
-  Pointer<mln_log_handler> handler,
-  Pointer<mln_diagnostic> out_diagnostic,
-);
-
 @Native<
   Int32 Function(
     mln_map,
@@ -4198,7 +4169,7 @@ external int mln_map_acquire_frame(
 @Native<
   Int32 Function(
     mln_map,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     mln_buffer_view,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
@@ -4206,7 +4177,7 @@ external int mln_map_acquire_frame(
 >()
 external int mln_map_add_style_layer_json(
   int map,
-  mln_buffer_view layer_json,
+  Pointer<mln_json_value> layer_json,
   mln_buffer_view before_layer_id,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
@@ -4216,7 +4187,7 @@ external int mln_map_add_style_layer_json(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -4224,7 +4195,7 @@ external int mln_map_add_style_layer_json(
 external int mln_map_add_style_source_json(
   int map,
   mln_buffer_view source_id,
-  mln_buffer_view source_json,
+  Pointer<mln_json_value> source_json,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -4732,6 +4703,15 @@ external int mln_map_list_style_sources(
 );
 
 @Native<
+  Int32 Function(mln_map, Pointer<mln_completion>, Pointer<mln_diagnostic>)
+>()
+external int mln_map_list_style_warnings(
+  int map,
+  Pointer<mln_completion> completion,
+  Pointer<mln_diagnostic> out_diagnostic,
+);
+
+@Native<
   Int32 Function(
     mln_map,
     mln_buffer_view,
@@ -4970,7 +4950,7 @@ external int mln_map_set_dynamic_style_image(
   Int32 Function(
     mln_map,
     Pointer<mln_feature_state_selector>,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -4978,7 +4958,7 @@ external int mln_map_set_dynamic_style_image(
 external int mln_map_set_feature_state(
   int map,
   Pointer<mln_feature_state_selector> selector,
-  mln_buffer_view state,
+  Pointer<mln_json_value> state,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5032,7 +5012,7 @@ external int mln_map_set_geo_json_source_data(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -5040,7 +5020,7 @@ external int mln_map_set_geo_json_source_data(
 external int mln_map_set_global_state_property(
   int map,
   mln_buffer_view property_name,
-  mln_buffer_view value,
+  Pointer<mln_json_value> value,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5099,7 +5079,7 @@ external int mln_map_set_style_image(
     mln_map,
     mln_buffer_view,
     mln_buffer_view,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -5108,7 +5088,7 @@ external int mln_map_set_style_layer_property(
   int map,
   mln_buffer_view layer_id,
   mln_buffer_view property_name,
-  mln_buffer_view value,
+  Pointer<mln_json_value> value,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5117,7 +5097,7 @@ external int mln_map_set_style_layer_property(
   Int32 Function(
     mln_map,
     mln_buffer_view,
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_completion>,
     Pointer<mln_diagnostic>,
   )
@@ -5125,7 +5105,7 @@ external int mln_map_set_style_layer_property(
 external int mln_map_set_style_root_property(
   int map,
   mln_buffer_view property_name,
-  mln_buffer_view value,
+  Pointer<mln_json_value> value,
   Pointer<mln_completion> completion,
   Pointer<mln_diagnostic> out_diagnostic,
 );
@@ -5633,14 +5613,14 @@ external int mln_runtime_update_offline_region(
 
 @Native<
   Int32 Function(
-    mln_buffer_view,
+    Pointer<mln_json_value>,
     Pointer<mln_style_expression_options>,
     Pointer<mln_style_expression>,
     Pointer<mln_diagnostic>,
   )
 >()
 external int mln_style_expression_create(
-  mln_buffer_view expression,
+  Pointer<mln_json_value> expression,
   Pointer<mln_style_expression_options> options,
   Pointer<mln_style_expression> out_expression,
   Pointer<mln_diagnostic> out_diagnostic,

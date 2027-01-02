@@ -23,23 +23,33 @@ def style(map_handle: mln.MapHandle, pixels: bytes) -> None:
     # #region add
     map_handle.discarding.add_style_source_json(
         "satellite",
-        {
-            "type": "raster",
-            "tileSize": 256,
-            "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"],
-        },
+        mln.JsonValueTextVariant(
+            {
+                "type": "raster",
+                "tileSize": 256,
+                "tiles": [
+                    "https://tiles.example.com/{z}/{x}/{y}.png"
+                ],
+            }
+        ),
     )
 
     # Draw the layer under the "countries-label" layer.
     map_handle.discarding.add_style_layer_json(
-        {"id": "satellite", "type": "raster", "source": "satellite"},
+        mln.JsonValueTextVariant(
+            {
+                "id": "satellite",
+                "type": "raster",
+                "source": "satellite",
+            }
+        ),
         "countries-label",
     )
     # #endregion add
 
     # #region geojson
     map_handle.discarding.add_style_source_json(
-        "points", {"type": "geojson"}
+        "points", mln.JsonValueTextVariant({"type": "geojson"})
     )
     map_handle.discarding.set_geo_json_source_data(
         "points",
@@ -53,12 +63,22 @@ def style(map_handle: mln.MapHandle, pixels: bytes) -> None:
     # Show both changes in the same frame.
     map_handle.discarding.begin_command_group()
     map_handle.discarding.set_style_layer_property(
-        "satellite", "visibility", "none"
+        "satellite", "visibility", mln.JsonValueTextVariant("none")
     )
     map_handle.discarding.set_style_layer_property(
         "countries-boundary",
         "line-color",
-        ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"],
+        mln.JsonValueTextVariant(
+            [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                5,
+                "#9cf",
+                12,
+                "#06c",
+            ]
+        ),
     )
     map_handle.discarding.end_command_group()
     # #endregion set-property
@@ -73,12 +93,14 @@ def style(map_handle: mln.MapHandle, pixels: bytes) -> None:
 
     # An empty layer ID draws the layer on top.
     map_handle.discarding.add_style_layer_json(
-        {
-            "id": "markers",
-            "type": "symbol",
-            "source": "points",
-            "layout": {"icon-image": "marker"},
-        }
+        mln.JsonValueTextVariant(
+            {
+                "id": "markers",
+                "type": "symbol",
+                "source": "points",
+                "layout": {"icon-image": "marker"},
+            }
+        )
     )
     # #endregion image
 

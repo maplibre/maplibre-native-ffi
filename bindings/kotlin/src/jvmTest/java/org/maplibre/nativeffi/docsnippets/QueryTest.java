@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
 import org.maplibre.nativeffi.JsonDocument;
+import org.maplibre.nativeffi.JsonValue;
 import org.maplibre.nativeffi.MapHandle;
 import org.maplibre.nativeffi.MapMode;
 import org.maplibre.nativeffi.RenderedFeature;
@@ -64,9 +65,10 @@ public class QueryTest {
                       .withSourceLayerIds(List.of("transportation"))
                       // A filter from the MapLibre style spec.
                       .withFilter(
-                          """
-                          ["==", ["get", "class"], "motorway"]
-                          """))
+                          new JsonValue.Text(
+                              """
+                              ["==", ["get", "class"], "motorway"]
+                              """)))
               .join();
       for (SourceFeature feature : features) {
         useFeature(feature.getFeature());

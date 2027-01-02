@@ -34,7 +34,7 @@ test("repeated asynchronous release reaches native", async () => {
   const map = await fixture.openMap();
 
   // A synchronous dispose is idempotent.
-  const expression = StyleExpressionHandle.create(1);
+  const expression = StyleExpressionHandle.create({ kind: "text", value: 1 });
   expression.dispose();
   expression.dispose();
 
@@ -91,7 +91,7 @@ test(
 );
 
 test("a handle names its id and whether it is closed", () => {
-  const expression = StyleExpressionHandle.create(1);
+  const expression = StyleExpressionHandle.create({ kind: "text", value: 1 });
   const expressionId = `0x${expression.id.toString(16)}`;
   assert.equal(expression.isClosed, false);
   assert.equal(

@@ -41,11 +41,10 @@ import type {
   ImageSourceOptions,
   IoSurfaceFrame,
   JsonDocument,
+  JsonValue,
   LatLng,
   LatLngBounds,
   LibraryCapabilities,
-  LogHandler,
-  LogSeverityFlag,
   LogicalExtent,
   MapCreateOptions,
   MapOptions,
@@ -206,43 +205,6 @@ export function getNetworkState(): NetworkState {
  */
 export function initAndroid(jniEnv: bigint, context: bigint): void {
   native.mln_android_init(jniEnv, context);
-}
-
-/**
- * Selects the severities that the library logs on a background thread.
- *
- * The library logs other severities on the thread that logged them. `mask`
- * applies to every runtime in the process.
- *
- * See `mln_log_set_async_severity_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export function setLogAsyncSeverityMask(mask: LogSeverityFlag): void {
-  native.mln_log_set_async_severity_mask(mask);
-}
-
-/**
- * Sends the log messages of every runtime in the process to a callback.
- *
- * The callback replaces the one set before. A null `handler` removes the
- * callback, and log messages go to the platform's log again.
- *
- * Each message goes to the callback that was set when the library logged it,
- * and to the platform's log as that callback's `platform_severities` say. A
- * replaced callback can still run after this returns, for messages logged
- * before.
- *
- * The callback runs asynchronously on the JavaScript thread that registered it,
- * after native queues the call.
- *
- * See `mln_log_set_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export function setLogCallback(handler?: LogHandler): void {
-  return withRegistrations((registrations) => {
-    native.mln_log_set_callback(handler);
-    registrations.commit();
-  });
 }
 
 /**
@@ -995,7 +957,7 @@ export class MapHandle extends Owner {
    *   `MapHandle.setStyle()` describes.
    */
   addStyleLayerJson(
-    layerJson: unknown,
+    layerJson: JsonValue,
     beforeLayerId?: string,
   ): Promise<CommandCompletion> {
     return command((completion) =>
@@ -1030,7 +992,7 @@ export class MapHandle extends Owner {
    */
   addStyleSourceJson(
     sourceId: string,
-    sourceJson: unknown,
+    sourceJson: JsonValue,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_add_style_source_json(
@@ -1894,6 +1856,21 @@ export class MapHandle extends Owner {
   }
 
   /**
+   * Lists the non-fatal warnings collected while parsing the map's currently
+   * loaded style, as a JSON array of strings. A delayed query reads whichever
+   * style is loaded when the query runs, which may replace an earlier style
+   * whose style-loaded event reported a different warning count.
+   *
+   * See `mln_map_list_style_warnings` in the
+   * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
+   */
+  listStyleWarnings(): Promise<unknown> {
+    return query<unknown>((completion) =>
+      native.mln_map_list_style_warnings(this.id, completion),
+    );
+  }
+
+  /**
    * Moves a layer of the map's style below the layer named `beforeLayerId`, or
    * above every layer when `beforeLayerId` is empty.
    *
@@ -2346,7 +2323,7 @@ export class MapHandle extends Owner {
    */
   setFeatureState(
     selector: FeatureStateSelector,
-    state: unknown,
+    state: JsonValue,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_feature_state(this.id, selector, state, completion),
@@ -2420,28 +2397,29 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
-   * that the source loads its data from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
+   * text or `mln_wire` binary JSON), or a URL that the source loads its data
+   * from.
    *
-   * GeoJSON text is a feature collection, feature, or geometry. The library
+   * Inline GeoJSON is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
    * the caller and the runtime use, and the command completes once the source
    * holds it. Later commands don't wait for it. While the source is still
    * preparing earlier data, only the newest data waits to follow it.
    *
    * With synchronous tiling on, as `StyleSourceOptions` describes, the command
-   * prepares the text before later commands run, so the data shows in the next
+   * prepares the data before later commands run, so the data shows in the next
    * frame.
    *
-   * A URL cancels the text that waits to follow the data being prepared.
+   * A URL cancels inline data that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
-   *   or text.
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty
+   *   URL, text, or wire buffer.
    * - `Status.notFound` when the style has no source named `sourceId`.
    * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
    *   source, when the text isn't valid GeoJSON, or when the source clusters
@@ -2482,7 +2460,7 @@ export class MapHandle extends Owner {
    */
   setGlobalStateProperty(
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_global_state_property(
@@ -2539,11 +2517,11 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-   *   URL or text.
+   *   URL, text, or wire buffer.
    * - `Status.nativeError` when the style document at a URL fails to load or
    *   isn't a valid style.
-   * - `Status.invalidArgument` when style JSON text isn't a valid style. The
-   *   map keeps its current style.
+   * - `Status.invalidArgument` when inline style JSON (text or wire) isn't a
+   *   valid style. The map keeps its current style.
    * - `Status.cancelled` when the map is released, or another call to this
    *   function loads another style, before the style document parses.
    */
@@ -2586,8 +2564,9 @@ export class MapHandle extends Owner {
    * `propertyName` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/),
    * `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
-   * extension's member, named `<namespace>:<name>`. A null `value` resets any
-   * of these but `source` and `source-layer` to its default.
+   * extension's member, named `<namespace>:<name>`. A JSON `null` `value` (not
+   * a `NULL` pointer) resets any of these but `source` and `source-layer` to
+   * its default.
    *
    * See `mln_map_set_style_layer_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2601,7 +2580,7 @@ export class MapHandle extends Owner {
   setStyleLayerProperty(
     layerId: string,
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_style_layer_property(
@@ -2622,8 +2601,8 @@ export class MapHandle extends Owner {
    *
    * `propertyName` is a root property other than `sources` and `layers`, which
    * the source and layer calls change, or an extension's member, named
-   * `<namespace>:<name>`. A null `value` resets the property to its default, as
-   * if the style didn't set it.
+   * `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer) resets
+   * the property to its default, as if the style didn't set it.
    *
    * See `mln_map_set_style_root_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -2639,7 +2618,7 @@ export class MapHandle extends Owner {
    */
   setStyleRootProperty(
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_style_root_property(
@@ -2946,7 +2925,7 @@ export class MapHandleDiscarding {
    * See `mln_map_add_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  addStyleLayerJson(layerJson: unknown, beforeLayerId?: string): void {
+  addStyleLayerJson(layerJson: JsonValue, beforeLayerId?: string): void {
     native.mln_map_add_style_layer_json(
       this.#owner.id,
       layerJson,
@@ -2968,7 +2947,7 @@ export class MapHandleDiscarding {
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  addStyleSourceJson(sourceId: string, sourceJson: unknown): void {
+  addStyleSourceJson(sourceId: string, sourceJson: JsonValue): void {
     native.mln_map_add_style_source_json(
       this.#owner.id,
       sourceId,
@@ -3240,7 +3219,7 @@ export class MapHandleDiscarding {
    * See `mln_map_set_feature_state` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    */
-  setFeatureState(selector: FeatureStateSelector, state: unknown): void {
+  setFeatureState(selector: FeatureStateSelector, state: JsonValue): void {
     native.mln_map_set_feature_state(
       this.#owner.id,
       selector,
@@ -3264,28 +3243,29 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: GeoJSON text, or a URL
-   * that the source loads its data from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
+   * text or `mln_wire` binary JSON), or a URL that the source loads its data
+   * from.
    *
-   * GeoJSON text is a feature collection, feature, or geometry. The library
+   * Inline GeoJSON is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
    * the caller and the runtime use, and the command completes once the source
    * holds it. Later commands don't wait for it. While the source is still
    * preparing earlier data, only the newest data waits to follow it.
    *
    * With synchronous tiling on, as `StyleSourceOptions` describes, the command
-   * prepares the text before later commands run, so the data shows in the next
+   * prepares the data before later commands run, so the data shows in the next
    * frame.
    *
-   * A URL cancels the text that waits to follow the data being prepared.
+   * A URL cancels inline data that waits to follow the data being prepared.
    *
    * See `mln_map_set_geo_json_source_data` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
-   *   or text.
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty
+   *   URL, text, or wire buffer.
    */
   setGeoJsonSourceData(sourceId: string, data: JsonDocument): void {
     native.mln_map_set_geo_json_source_data(
@@ -3304,7 +3284,7 @@ export class MapHandleDiscarding {
    * See `mln_map_set_global_state_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  setGlobalStateProperty(propertyName: string, value: unknown): void {
+  setGlobalStateProperty(propertyName: string, value: JsonValue): void {
     native.mln_map_set_global_state_property(
       this.#owner.id,
       propertyName,
@@ -3349,7 +3329,7 @@ export class MapHandleDiscarding {
    * Errors:
    *
    * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-   *   URL or text.
+   *   URL, text, or wire buffer.
    */
   setStyle(style: JsonDocument): void {
     native.mln_map_set_style(this.#owner.id, style, undefined);
@@ -3381,8 +3361,9 @@ export class MapHandleDiscarding {
    * `propertyName` is one of the layer's layout or paint
    * &#91;properties&#93;(https://maplibre.org/maplibre-style-spec/layers/),
    * `filter`, `minzoom`, `maxzoom`, `source`, or `source-layer`, or an
-   * extension's member, named `<namespace>:<name>`. A null `value` resets any
-   * of these but `source` and `source-layer` to its default.
+   * extension's member, named `<namespace>:<name>`. A JSON `null` `value` (not
+   * a `NULL` pointer) resets any of these but `source` and `source-layer` to
+   * its default.
    *
    * See `mln_map_set_style_layer_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
@@ -3390,7 +3371,7 @@ export class MapHandleDiscarding {
   setStyleLayerProperty(
     layerId: string,
     propertyName: string,
-    value: unknown,
+    value: JsonValue,
   ): void {
     native.mln_map_set_style_layer_property(
       this.#owner.id,
@@ -3409,13 +3390,13 @@ export class MapHandleDiscarding {
    *
    * `propertyName` is a root property other than `sources` and `layers`, which
    * the source and layer calls change, or an extension's member, named
-   * `<namespace>:<name>`. A null `value` resets the property to its default, as
-   * if the style didn't set it.
+   * `<namespace>:<name>`. A JSON `null` `value` (not a `NULL` pointer) resets
+   * the property to its default, as if the style didn't set it.
    *
    * See `mln_map_set_style_root_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  setStyleRootProperty(propertyName: string, value: unknown): void {
+  setStyleRootProperty(propertyName: string, value: JsonValue): void {
     native.mln_map_set_style_root_property(
       this.#owner.id,
       propertyName,
@@ -4571,7 +4552,7 @@ export class StyleExpressionHandle extends Owner {
    *   its result can't have the expected type.
    */
   static create(
-    expression: unknown,
+    expression: JsonValue,
     options?: StyleExpressionOptions,
   ): StyleExpressionHandle {
     const handle = native.mln_style_expression_create(expression, options);
@@ -5552,14 +5533,6 @@ defineCallbacks([
       Exclude<GpuImageRelease, NativeRegistration>["callback"]
     >;
     callback();
-  },
-  // mln_log_callback
-  (target, args) => {
-    const callback = (target as LogHandler).callback;
-    const [severity, event, code, message] = args as Parameters<
-      NonNullable<LogHandler["callback"]>
-    >;
-    callback(severity, event, code, message);
   },
   // mln_plugin_source_cancel_tile_callback
   (target, args) => {

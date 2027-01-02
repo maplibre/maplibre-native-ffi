@@ -54,6 +54,9 @@ _IDENTIFIER = re.compile(
 # A C identifier code span: its name, then an array extent or a call's `()`,
 # which the binding's spelling keeps.
 _REFERENCE = re.compile(r"((?:mln|MLN)_\w+(?:\.[A-Za-z_]\w*)*)(\[\w*\]|\(\))?")
+# Names with the C API's prefix that no header declares, which the text keeps:
+# `mln_wire` is mln-rs's binary encoding.
+_FORMATS = frozenset({"mln_wire"})
 # A sentence ends at a period, question mark, or exclamation mark that
 # whitespace and a capital, digit, or code span follow.
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9`])")
@@ -356,7 +359,7 @@ def _rewrite(
             parts[index] = resolved
             continue
         match = _REFERENCE.fullmatch(parts[index])
-        if match is None:
+        if match is None or match[1] in _FORMATS:
             continue
         resolved = symbol(match[1])
         if resolved is None:

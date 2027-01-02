@@ -4,6 +4,7 @@ import kotlin.test.assertEquals
 import org.maplibre.nativeffi.CameraOptions
 import org.maplibre.nativeffi.CameraUpdate
 import org.maplibre.nativeffi.JsonDocument
+import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.RenderedFeatureQueryOptions
 import org.maplibre.nativeffi.RenderedQueryGeometry
@@ -45,7 +46,7 @@ internal suspend fun assertFilterSelects(
       complete(
         map.querySourceFeatures(
           "point",
-          SourceFeatureQueryOptions(filter = filter.trimIndent()),
+          SourceFeatureQueryOptions(filter = JsonValue.Text(filter.trimIndent())),
         ),
       )
     assertEquals(ids, source.map { it.feature.stringId() }.toSet(), "source query: $filter")

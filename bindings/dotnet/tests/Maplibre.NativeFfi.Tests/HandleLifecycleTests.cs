@@ -47,7 +47,7 @@ public sealed class HandleLifecycleTests
     [Fact]
     public async Task AHandleNamesItsIdAndWhetherItIsClosed()
     {
-        var expression = StyleExpressionHandle.Create("1");
+        var expression = StyleExpressionHandle.Create(new JsonValue.Text("1"));
         var expressionId = $"0x{expression.Id:x}";
         Assert.False(expression.IsClosed);
         Assert.Equal(

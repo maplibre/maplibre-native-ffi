@@ -23,7 +23,7 @@ test "native-lent text decodes, and host text with an embedded NUL is rejected" 
     const fixture = try support.Fixture.create(.{});
     defer fixture.destroy();
     try fixture.loadStyle();
-    try testing.expectError(error.InvalidArgument, fixture.map.addStyleSourceJson("nul\x00source", "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}", null));
+    try testing.expectError(error.InvalidArgument, fixture.map.addStyleSourceJson("nul\x00source", .{ .text = "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}" }, null));
 }
 
 // A record that holds text in a fixed array keeps room for its terminator.
@@ -250,7 +250,7 @@ test "synchronous calls fill caller-sized outputs in input order" {
 }
 
 test "caller-sized text returns results longer than its first storage" {
-    var zoom = try maplibre.StyleExpression.create("[\"interpolate\", [\"linear\"], [\"zoom\"], 0, 0, 10, 100]", null, null);
+    var zoom = try maplibre.StyleExpression.create(.{ .text = "[\"interpolate\", [\"linear\"], [\"zoom\"], 0, 0, 10, 100]" }, null, null);
     defer zoom.deinit();
     var level = try zoom.evaluate(testing.allocator, .{ .zoom = 5, .available_images = &.{} }, null);
     defer level.deinit();
@@ -261,7 +261,7 @@ test "caller-sized text returns results longer than its first storage" {
     @memset(&text, 'a');
     text[0] = '"';
     text[text.len - 1] = '"';
-    var long = try maplibre.StyleExpression.create(&text, null, null);
+    var long = try maplibre.StyleExpression.create(.{ .text = &text }, null, null);
     defer long.deinit();
     var result = try long.evaluate(testing.allocator, null, null);
     defer result.deinit();

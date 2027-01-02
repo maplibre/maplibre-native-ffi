@@ -6,10 +6,6 @@
 void binding_release(void*);
 void binding_mln_queue_lock_lock(void* user_data);
 void binding_mln_queue_lock_unlock(void* user_data);
-void binding_mln_log_handler_callback(
-  void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-);
 void binding_mln_camera_transition_handler_callback(
   void* user_data, const mln_camera_transition_end* end
 );

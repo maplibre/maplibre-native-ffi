@@ -350,26 +350,6 @@ void mln_ts_dispatch_gpu_image_release_callback(void* user_data) {
   (void)received;
 }
 
-void mln_ts_dispatch_log_callback(
-  void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-) {
-  napi_handle_scope scope;
-  napi_env env = mln_ts_upcall_begin(user_data, &scope);
-  bool received = false;
-  if (env != NULL) {
-    napi_value argv[4] = {
-      mln_ts_number(env, (double)(severity)),
-      mln_ts_number(env, (double)(event)), mln_ts_i64(env, (int64_t)(code)),
-      mln_ts_text(env, (message).data, (message).size)
-    };
-    received = mln_ts_upcall_end(
-      user_data, scope, MLN_TS_CALLBACK_LOG_CALLBACK, 4, argv
-    );
-  }
-  (void)received;
-}
-
 void mln_ts_dispatch_plugin_source_cancel_tile_callback(
   void* user_data, const mln_plugin_tile_cancel_info* info
 ) {
@@ -2547,6 +2527,52 @@ napi_value mln_ts_read_items_world_point(
   return result;
 }
 
+napi_value mln_ts_read_json_value(
+  napi_env env, const mln_json_value* source, size_t size
+) {
+  return mln_ts_read_json_value_data(env, source, size);
+}
+
+napi_value mln_ts_read_json_value_data(
+  napi_env env, const mln_json_value* source, size_t size
+) {
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  switch (source->kind) {
+    case MLN_JSON_VALUE_KIND_TEXT:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "text", 4)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_json(env, (source->data.text).data, (source->data.text).size)
+          ))
+        return NULL;
+      return result;
+    case MLN_JSON_VALUE_KIND_WIRE:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "wire", 4)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_bytes(
+              env, (source->data.wire).data, (source->data.wire).size
+            )
+          ))
+        return NULL;
+      return result;
+    default:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "unknown", 7)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "tag", mln_ts_number(env, (double)source->kind)
+          ))
+        return NULL;
+      // The bytes of the whole record, as far as its stride reaches.
+      if (!mln_ts_set(env, result, "bytes", mln_ts_bytes(env, source, size)))
+        return NULL;
+      return result;
+  }
+}
+
 napi_value mln_ts_read_lat_lng(
   napi_env env, const mln_lat_lng* source, size_t size
 ) {
@@ -3102,8 +3128,8 @@ napi_value mln_ts_read_offline_region_definition_shape(
         return NULL;
       if (!mln_ts_set(
             env, result, "value",
-            mln_ts_json(
-              env, (source->shape.geometry).data, (source->shape.geometry).size
+            mln_ts_read_json_value(
+              env, &(source->shape.geometry), sizeof(source->shape.geometry)
             )
           ))
         return NULL;
@@ -4254,6 +4280,18 @@ napi_value mln_ts_read_runtime_event_payload(
           ))
         return NULL;
       return result;
+    case MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED:
+      if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "styleLoaded", 11)))
+        return NULL;
+      if (!mln_ts_set(
+            env, result, "value",
+            mln_ts_read_runtime_event_style_loaded(
+              env, &(source->payload.style_loaded),
+              sizeof(source->payload.style_loaded)
+            )
+          ))
+        return NULL;
+      return result;
     case MLN_RUNTIME_EVENT_PAYLOAD_NONE:
       if (!mln_ts_set(env, result, "kind", mln_ts_text(env, "none", 4)))
         return NULL;
@@ -4343,6 +4381,20 @@ napi_value mln_ts_read_runtime_event_style_image(
   if (!mln_ts_set(
         env, result, "imageId",
         mln_ts_text(env, (source->image_id).data, (source->image_id).size)
+      ))
+    return NULL;
+  return result;
+}
+
+napi_value mln_ts_read_runtime_event_style_loaded(
+  napi_env env, const mln_runtime_event_style_loaded* source, size_t size
+) {
+  (void)size;
+  napi_value result = mln_ts_object(env);
+  if (result == NULL) return NULL;
+  if (!mln_ts_set(
+        env, result, "warningCount",
+        mln_ts_number(env, (double)(source->warning_count))
       ))
     return NULL;
   return result;
@@ -5579,7 +5631,10 @@ bool mln_ts_write_camera_fit_area(
         out->kind = MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
         if (!mln_ts_member(call, value, "value", &arm)) return false;
         mln_ts_path(arm_path, sizeof arm_path, path, "value");
-        if (!mln_ts_read_json_view(
+        memset(&out->data.geometry_json, 0, sizeof out->data.geometry_json);
+        out->data.geometry_json.size = sizeof out->data.geometry_json;
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_json_value(
               call, arm, &out->data.geometry_json, arm_path
             ))
           return false;
@@ -8329,12 +8384,12 @@ bool mln_ts_write_json_document(
 ) {
   if (!mln_ts_read_record(call, value, path)) return false;
   {
-    static const char* const kinds[] = {"url", "text"};
+    static const char* const kinds[] = {"url", "text", "wire"};
     napi_value arm;
     char arm_path[256];
     (void)arm;
     (void)arm_path;
-    switch (mln_ts_read_kind(call, value, kinds, 2, path)) {
+    switch (mln_ts_read_kind(call, value, kinds, 3, path)) {
       case 0:
         out->kind = MLN_JSON_DOCUMENT_KIND_URL;
         if (!mln_ts_member(call, value, "value", &arm)) return false;
@@ -8347,6 +8402,45 @@ bool mln_ts_write_json_document(
         if (!mln_ts_member(call, value, "value", &arm)) return false;
         mln_ts_path(arm_path, sizeof arm_path, path, "value");
         if (!mln_ts_read_json_view(call, arm, &out->data.text, arm_path))
+          return false;
+        break;
+      case 2:
+        out->kind = MLN_JSON_DOCUMENT_KIND_WIRE;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        if (!mln_ts_read_bytes_view(call, arm, &out->data.wire, arm_path))
+          return false;
+        break;
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+bool mln_ts_write_json_value(
+  mln_ts_call* call, napi_value value, mln_json_value* out, const char* path
+) {
+  if (!mln_ts_read_record(call, value, path)) return false;
+  {
+    static const char* const kinds[] = {"text", "wire"};
+    napi_value arm;
+    char arm_path[256];
+    (void)arm;
+    (void)arm_path;
+    switch (mln_ts_read_kind(call, value, kinds, 2, path)) {
+      case 0:
+        out->kind = MLN_JSON_VALUE_KIND_TEXT;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        if (!mln_ts_read_json_view(call, arm, &out->data.text, arm_path))
+          return false;
+        break;
+      case 1:
+        out->kind = MLN_JSON_VALUE_KIND_WIRE;
+        if (!mln_ts_member(call, value, "value", &arm)) return false;
+        mln_ts_path(arm_path, sizeof arm_path, path, "value");
+        if (!mln_ts_read_bytes_view(call, arm, &out->data.wire, arm_path))
           return false;
         break;
       default:
@@ -8736,33 +8830,6 @@ bool mln_ts_write_list_world_point(
   return true;
 }
 
-bool mln_ts_write_log_handler(
-  mln_ts_call* call, napi_value value, mln_log_handler* out, const char* path
-) {
-  napi_value member;
-  char child[256];
-  (void)child;
-  if (!mln_ts_member(call, value, "callback", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "callback");
-  if (!mln_ts_read_function(call, member, child)) return false;
-  if (!mln_ts_read_registration(
-        call, value, &(*out).user_data, &(*out).release_user_data, &(*out).queue
-      ))
-    return false;
-  (*out).callback = mln_ts_dispatch_log_callback;
-  if (!mln_ts_member(call, value, "platformSeverities", &member)) return false;
-  mln_ts_path(child, sizeof child, path, "platformSeverities");
-  if (!mln_ts_is_absent(call, member)) {
-    {
-      int64_t number = 0;
-      if (!mln_ts_read_int(call, member, 0LL, 4294967295LL, &number, child))
-        return false;
-      out->platform_severities = (mln_log_severity_flags)number;
-    }
-  }
-  return true;
-}
-
 bool mln_ts_write_logical_extent(
   mln_ts_call* call, napi_value value, mln_logical_extent* out, const char* path
 ) {
@@ -8870,8 +8937,14 @@ bool mln_ts_write_map_create_options(
   if (!mln_ts_member(call, value, "fallbackFontFaces", &member)) return false;
   mln_ts_path(child, sizeof child, path, "fallbackFontFaces");
   if (!mln_ts_is_absent(call, member)) {
-    if (!mln_ts_read_text_view(call, member, &out->fallback_font_faces, child))
+    memset(&out->fallback_font_faces, 0, sizeof out->fallback_font_faces);
+    out->fallback_font_faces.size = sizeof out->fallback_font_faces;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(
+          call, member, &out->fallback_font_faces, child
+        ))
       return false;
+    out->fields |= MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES;
   }
   if (!mln_ts_member(call, value, "systemFontsEnabled", &member)) return false;
   mln_ts_path(child, sizeof child, path, "systemFontsEnabled");
@@ -9566,7 +9639,10 @@ bool mln_ts_write_offline_region_definition(
         out->type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
         if (!mln_ts_member(call, member, "value", &arm)) return false;
         mln_ts_path(arm_path, sizeof arm_path, child, "value");
-        if (!mln_ts_read_json_view(call, arm, &out->shape.geometry, arm_path))
+        memset(&out->shape.geometry, 0, sizeof out->shape.geometry);
+        out->shape.geometry.size = sizeof out->shape.geometry;
+        if (!mln_ts_read_record(call, arm, arm_path)) return false;
+        if (!mln_ts_write_json_value(call, arm, &out->shape.geometry, arm_path))
           return false;
         break;
       default:
@@ -10253,7 +10329,10 @@ bool mln_ts_write_plugin_tile_json(
   (void)child;
   if (!mln_ts_member(call, value, "json", &member)) return false;
   mln_ts_path(child, sizeof child, path, "json");
-  if (!mln_ts_read_json_view(call, member, &out->json, child)) return false;
+  memset(&out->json, 0, sizeof out->json);
+  out->json.size = sizeof out->json;
+  if (!mln_ts_read_record(call, member, child)) return false;
+  if (!mln_ts_write_json_value(call, member, &out->json, child)) return false;
   if (!mln_ts_member(call, value, "times", &member)) return false;
   mln_ts_path(child, sizeof child, path, "times");
   if (!mln_ts_is_absent(call, member)) {
@@ -10284,6 +10363,7 @@ bool mln_ts_write_plugin_tile_response(
         if (!mln_ts_member(call, value, "value", &arm)) return false;
         mln_ts_path(arm_path, sizeof arm_path, path, "value");
         memset(&out->data.geojson, 0, sizeof out->data.geojson);
+        out->data.geojson.json.size = sizeof out->data.geojson.json;
         if (!mln_ts_read_record(call, arm, arm_path)) return false;
         if (!mln_ts_write_plugin_tile_json(
               call, arm, &out->data.geojson, arm_path
@@ -10882,7 +10962,14 @@ bool mln_ts_write_rendered_feature_query_options(
   }
   if (!mln_ts_member(call, value, "filter", &member)) return false;
   mln_ts_path(child, sizeof child, path, "filter");
-  if (!mln_ts_read_json_view(call, member, &out->filter, child)) return false;
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->filter, 0, sizeof out->filter);
+    out->filter.size = sizeof out->filter;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(call, member, &out->filter, child))
+      return false;
+    out->fields |= MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER;
+  }
   return true;
 }
 
@@ -11351,7 +11438,14 @@ bool mln_ts_write_source_feature_query_options(
   }
   if (!mln_ts_member(call, value, "filter", &member)) return false;
   mln_ts_path(child, sizeof child, path, "filter");
-  if (!mln_ts_read_json_view(call, member, &out->filter, child)) return false;
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->filter, 0, sizeof out->filter);
+    out->filter.size = sizeof out->filter;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(call, member, &out->filter, child))
+      return false;
+    out->fields |= MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER;
+  }
   return true;
 }
 
@@ -11535,15 +11629,34 @@ bool mln_ts_write_style_expression_inputs(
   }
   if (!mln_ts_member(call, value, "feature", &member)) return false;
   mln_ts_path(child, sizeof child, path, "feature");
-  if (!mln_ts_read_json_view(call, member, &out->feature, child)) return false;
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->feature, 0, sizeof out->feature);
+    out->feature.size = sizeof out->feature;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(call, member, &out->feature, child))
+      return false;
+    out->fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE;
+  }
   if (!mln_ts_member(call, value, "featureState", &member)) return false;
   mln_ts_path(child, sizeof child, path, "featureState");
-  if (!mln_ts_read_json_view(call, member, &out->feature_state, child))
-    return false;
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->feature_state, 0, sizeof out->feature_state);
+    out->feature_state.size = sizeof out->feature_state;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(call, member, &out->feature_state, child))
+      return false;
+    out->fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE;
+  }
   if (!mln_ts_member(call, value, "globalState", &member)) return false;
   mln_ts_path(child, sizeof child, path, "globalState");
-  if (!mln_ts_read_json_view(call, member, &out->global_state, child))
-    return false;
+  if (!mln_ts_is_absent(call, member)) {
+    memset(&out->global_state, 0, sizeof out->global_state);
+    out->global_state.size = sizeof out->global_state;
+    if (!mln_ts_read_record(call, member, child)) return false;
+    if (!mln_ts_write_json_value(call, member, &out->global_state, child))
+      return false;
+    out->fields |= MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE;
+  }
   if (!mln_ts_member(call, value, "canonicalTileId", &member)) return false;
   mln_ts_path(child, sizeof child, path, "canonicalTileId");
   if (!mln_ts_is_absent(call, member)) {

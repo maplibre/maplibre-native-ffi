@@ -79,6 +79,7 @@ RuntimeEventLoadingFailed struct
 RuntimeEventOfflineRegionResponseError struct
 RuntimeEventOfflineRegionStatus struct
 RuntimeEventRenderFrame struct
+RuntimeEventStyleLoaded struct
 ScreenBox struct
 ScreenPoint struct
 StyleExpressionCamera struct

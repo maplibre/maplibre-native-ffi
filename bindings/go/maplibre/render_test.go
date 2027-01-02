@@ -342,7 +342,7 @@ func TestPluginSourceDeliversTilesToTheFrame(t *testing.T) {
 		PluginSourceTypeOptions{Name: "test-data", KindOptions: PluginSourceTypeOptionsKindOptionsGeometryVariant{}},
 		PluginSourceHandler{FetchTile: func(info PluginTileFetchInfo, request *TileRequestHandle) {
 			offer(fetches, info)
-			if err := request.Deliver(PluginTileResponseGeojsonVariant{Value: PluginTileJSON{JSON: world}}); err != nil {
+			if err := request.Deliver(PluginTileResponseGeojsonVariant{Value: PluginTileJSON{JSON: JSONValueTextVariant{Value: world}}}); err != nil {
 				failures.add("Deliver: %v", err)
 			}
 		}},

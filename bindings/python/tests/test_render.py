@@ -537,7 +537,9 @@ def test_a_plugin_source_type_draws_the_tiles_that_it_delivers() -> None:
         request.deliver(
             mln.PluginTileResponseGeojsonVariant(
                 mln.PluginTileJson(
-                    json={"type": "FeatureCollection", "features": [point]}
+                    json=mln.JsonValueTextVariant(
+                        {"type": "FeatureCollection", "features": [point]}
+                    )
                 )
             )
         )
