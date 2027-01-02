@@ -3,16 +3,16 @@
 #
 # A browser has no Node-API host, so the crate in bindings/typescript/web
 # compiles the addon's sources for wasm32-unknown-unknown and links them with
-# mln-rs's C library and a Node-API of its own. wasm-bindgen and wasm-opt make
-# a package of it with the arguments of mln-rs's `just c-web`, which the
-# binding's browser entry loads. The package takes mln-rs's font-face shaper
-# module, the license notices, and the SBOM from the preset's install prefix,
-# where the web preset's own browser package carries them.
+# mln-rs's C library and a Node-API of its own. wasm-bindgen, wasm-opt, and
+# wasm-reshape make a package of it with the arguments of mln-rs's own browser
+# build, which the binding's browser entry loads. The package takes mln-rs's
+# font-face shaper module, the license notices, and the SBOM from the preset's
+# install prefix, where the web preset's own browser package carries them.
 
 set(MLN_FFI_WEB_CRATE "${CMAKE_CURRENT_SOURCE_DIR}/../web")
 set(MLN_FFI_NATIVE_PACKAGE "${MLN_FFI_NATIVE_PREFIX}/share/maplibre-native-c")
 
-foreach(tool cargo wasm-bindgen wasm-opt)
+foreach(tool cargo wasm-bindgen wasm-opt wasm-reshape)
   string(TOUPPER "MLN_FFI_${tool}" variable)
   string(REPLACE "-" "_" variable "${variable}")
   find_program(${variable} ${tool})
@@ -149,6 +149,13 @@ function(mln_ffi_web_package target directory features)
       "${directory}/maplibre_native_ffi_bg.wasm"
       -o
       "${directory}/maplibre_native_ffi_bg.wasm"
+      # Last, because another pass of wasm-opt would undo part of it.
+    COMMAND
+      "${MLN_FFI_WASM_RESHAPE}"
+      "${directory}/maplibre_native_ffi_bg.wasm"
+      -o
+      "${directory}/maplibre_native_ffi_bg.wasm"
+      --quiet
       # mln-rs's shaper module, which the library loads from beside the
       # package's bindings.
     COMMAND

@@ -2,8 +2,8 @@
 #
 # The presets build mln-rs's browser package with its own `c-web:build` task
 # script (cmake/mln_ffi_web.cmake). It runs wasm-bindgen, whose version must be the
-# wasm-bindgen crate's in mln-rs's Cargo.lock, and binaryen's wasm-opt. These
-# follow mln-rs's mise.toml.
+# wasm-bindgen crate's in mln-rs's Cargo.lock, binaryen's wasm-opt, and
+# wasm-reshape. These follow mln-rs's mise.toml.
 #
 # The TypeScript binding's browser module also compiles C for
 # wasm32-unknown-unknown, with a clang that has the WebAssembly backend and its
@@ -18,6 +18,8 @@
 # Aqua's 134.a package omits linux-arm64; the GitHub release still ships it.
 # version_prefix: mise would otherwise strip the leading "v" of "version_".
 "github:WebAssembly/binaryen" = { version = "134.a", version_prefix = "version_" }
+# Runs after wasm-opt, so that the modules compress better.
+"github:sargunv/wasm-reshape" = "0.1.0"
 
 [env]
 # mln-rs's `c-web:build` rebuilds std for size with this nightly. Keep it in
