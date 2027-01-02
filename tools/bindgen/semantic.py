@@ -24,6 +24,8 @@ from .protocol import (
     COMPLETION_VALUE_COUNT,
     COMPLETION_VALUE_SIZE,
     DELIVERY_QUEUE,
+    JSON_VALUE,
+    JSON_VALUE_KIND,
     REGISTRY_BUILDER,
     RUNTIME_CONSTANTS,
     RUNTIME_EVENT_SOURCE,
@@ -186,11 +188,12 @@ ValueKind = Literal[
     "record",
     "union",
 ]
-# How a buffer is laid out: "view" for the mln_buffer_view struct, "pointer"
-# for a character or byte pointer with a separate length or NUL terminator, and
-# "inline" for NUL-terminated text in a fixed `char` array that its record holds
+# How a buffer is laid out: "view" for the mln_buffer_view struct, "json" for
+# the mln_json_value struct or, where the plan's C type is a pointer, for a
+# pointer to one, "pointer" for a character or byte pointer with a separate
+# length or NUL terminator, and "inline" for NUL-terminated text in a fixed `char` array that its record holds
 # in place, whose `extent` includes the terminator.
-BufferForm = Literal["view", "pointer", "inline"]
+BufferForm = Literal["view", "json", "pointer", "inline"]
 
 
 @dataclass(frozen=True)
@@ -816,7 +819,8 @@ class BoundApi:
             for parameter in callback.parameters:
                 visit(parameter.value, used)
             visit(callback.result, used)
-        return frozenset(control - used)
+        # The runtimes alone tag JSON values.
+        return frozenset(control - used) | ({JSON_VALUE_KIND} & self.values.keys())
 
     @property
     def public_values(self) -> dict[str, ValuePlan]:
@@ -869,7 +873,7 @@ def public_stem(native: str) -> str:
 
 
 # The verbs that a process global names after its subject in C, and first in
-# every binding: mln_log_set_callback is set_log_callback.
+# every binding: mln_network_set_mode is set_network_mode.
 GLOBAL_VERBS = frozenset({"clear", "get", "init", "set"})
 
 
@@ -1128,6 +1132,13 @@ class Binder:
         if metadata.get("kind") == "native_pointer":
             return ValuePlan(kind="native_pointer", **common)
         resolved = typedef.type if typedef else type_
+        pointed = resolved.pointee if resolved.kind == "pointer" else None
+        if JSON_VALUE in {name, type_name(pointed) if pointed else None}:
+            common["native"] = JSON_VALUE
+            common["encoding"] = "json"
+            # The record carries its own size.
+            common["length"] = None
+            return ValuePlan(kind="buffer", buffer_form="json", **common)
         enum = self.api.enum_for(name)
         if enum is not None and resolved.kind != "pointer":
             common["native"] = enum.name
@@ -1310,8 +1321,12 @@ class Binder:
                             member_value,
                             presence,
                             role,
-                            # A sum type's variant always sets its tag.
-                            item.metadata.get("required") == "true" and role != "tag",
+                            # A sum type's variant always sets its tag, and no
+                            # JSON value is zero.
+                            (item.metadata.get("required") == "true" and role != "tag")
+                            or (
+                                member_value.buffer_form == "json" and presence is None
+                            ),
                         )
                     )
                 storage_roles = {}
@@ -1334,6 +1349,14 @@ class Binder:
                     raise ModelError(
                         [f"{context}: every union member requires a variant"]
                     )
+                if record.kind == "union" and any(
+                    member.value.encoding == "json" for member in fields
+                ):
+                    # The bytes beside JSON text are mln-rs's binary encoding of
+                    # the same JSON, which only C callers choose.
+                    fields = [
+                        member for member in fields if member.value.encoding != "bytes"
+                    ]
                 value = ValuePlan(
                     kind="union" if record.kind == "union" else "record",
                     fields=tuple(fields),
@@ -1846,7 +1869,7 @@ class Binder:
         An operation on a handle, or on a callback response, drops its
         receiver's prefix when its name starts with it, and a factory drops the
         prefix of the handle it creates. A public process global names its verb
-        first, as set_log_callback does for mln_log_set_callback; every other
+        first, as set_network_mode does for mln_network_set_mode; every other
         name drops `mln_`. A handle's teardown takes the names that
         RELEASE_MEMBER describes.
         """

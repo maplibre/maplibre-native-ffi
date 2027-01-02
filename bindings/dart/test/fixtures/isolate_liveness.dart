@@ -8,13 +8,12 @@ const _style = {
   'layers': <Object?>[],
 };
 
-/// Registers each kind of long-lived callback: the log callback, a plugin
-/// source type, an event wake, a resource transform, and a resource provider.
+/// Registers each kind of long-lived callback: a plugin source type, a resource
+/// transform, and a resource provider.
 ///
 /// Each registration that native confirms returns a future, and that pending
 /// completion is what keeps the isolate alive until it resolves.
 Future<(RuntimeHandle, MapHandle)> _register() async {
-  setLogCallback(handler: LogHandler(callback: (_, _, _, _) {}));
   final builder = RegistryBuilderHandle.create(false);
   builder.registerSourceType(
     const PluginSourceTypeOptions(
@@ -61,7 +60,6 @@ Future<void> _awaitCompletions() async {
   print('COMPLETIONS_RESOLVED');
   await map.release();
   await runtime.release();
-  setLogCallback();
 }
 
 /// Leaves every registration live and returns, so the isolate runs out of

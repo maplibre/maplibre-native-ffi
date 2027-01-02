@@ -139,7 +139,7 @@ private constructor(
         val out = allocate(8, w(8, 8, 4))
         check(
           C.mln_style_expression_create(
-            view(expression),
+            json(expression),
             options?.let { writeStyleExpressionOptions(it) } ?: 0L,
             out,
             diagnostic,

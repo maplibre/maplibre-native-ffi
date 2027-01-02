@@ -19,7 +19,7 @@ comptime {
     _ = @import("rendering.zig");
     _ = @import("docsnippets/create_a_map.zig");
     _ = @import("docsnippets/camera.zig");
-    _ = @import("docsnippets/events_and_logs.zig");
+    _ = @import("docsnippets/events.zig");
     _ = @import("docsnippets/images.zig");
     _ = @import("docsnippets/network.zig");
     _ = @import("docsnippets/offline.zig");

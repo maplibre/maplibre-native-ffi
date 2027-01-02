@@ -507,7 +507,8 @@ endfunction()
 # Compiles mln-rs's precompiled Vulkan SPIR-V packs (`.br`) if missing or out
 # of date, using mln-rs's own `deps:spirv` script. The packs are gitignored and
 # included unconditionally by `mln_gfx::include_spirv!`, so every native and
-# browser preset needs them before compiling `mln-rs-c`.
+# browser preset needs them before compiling `mln-rs-c`. The script leaves it to
+# mise to tell when they are out of date, so the build keeps its own stamp.
 function(mln_ffi_add_spirv_packs out_stamp)
   set(script "${MLN_FFI_MLN_RS_DIR}/.config/mise/tasks/deps/spirv")
   set(stamp "${MLN_FFI_MLN_RS_DIR}/tools/spirv/.generated")
@@ -534,6 +535,7 @@ function(mln_ffi_add_spirv_packs out_stamp)
       "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/glsl.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/program.rs"
       "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/shaders.rs"
+      "${MLN_FFI_MLN_RS_DIR}/crates/plugins/*/src/*.glsl"
       "${MLN_FFI_MLN_RS_DIR}/examples/common/src/app/demos/forecast/sprite.rs"
       "${MLN_FFI_MLN_RS_DIR}/examples/common/src/app/demos/forecast/sprite.vert.glsl"
       "${MLN_FFI_MLN_RS_DIR}/examples/common/src/app/demos/forecast/sprite.frag.glsl"
@@ -556,6 +558,7 @@ function(mln_ffi_add_spirv_packs out_stamp)
         "CARGO_TARGET_DIR=${MLN_FFI_CARGO_TARGET_DIR}"
         "${MLN_FFI_BASH}"
         "${script}"
+      COMMAND "${CMAKE_COMMAND}" -E touch "${stamp}"
       DEPENDS
         ${spirv_sources} "${script}" "${MLN_FFI_MLN_RS_DIR}/Cargo.toml"
         "${MLN_FFI_MLN_RS_DIR}/Cargo.lock"
@@ -606,10 +609,8 @@ function(mln_ffi_add_c_api_library target)
     CONFIGURE_DEPENDS
     "${MLN_FFI_MLN_RS_DIR}/crates/*.rs"
     "${MLN_FFI_MLN_RS_DIR}/ffi/*.rs"
-    "${MLN_FFI_MLN_RS_DIR}/patches/*.rs"
     "${MLN_FFI_MLN_RS_DIR}/crates/*/Cargo.toml"
-    "${MLN_FFI_MLN_RS_DIR}/ffi/*/Cargo.toml"
-    "${MLN_FFI_MLN_RS_DIR}/patches/*/Cargo.toml")
+    "${MLN_FFI_MLN_RS_DIR}/ffi/*/Cargo.toml")
   set(cargo_outputs "${MLN_FFI_cargo_static}")
   if(MLN_FFI_cargo_shared)
     list(APPEND cargo_outputs "${MLN_FFI_cargo_shared}")

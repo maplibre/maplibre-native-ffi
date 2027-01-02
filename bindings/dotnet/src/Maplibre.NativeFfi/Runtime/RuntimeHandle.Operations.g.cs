@@ -616,14 +616,14 @@ public sealed unsafe partial class RuntimeHandle
     }
 
     /// <summary>
-    /// Submits each command without a completion. Native logs a failure as
-    /// a warning, and the caller sees none.
+    /// Submits each command without a completion, so a failure goes
+    /// unreported.
     /// </summary>
     public DiscardingCommands Discarding => new(this);
 
     /// <summary>
-    /// The commands of a handle, each submitted without a completion.
-    /// Native logs a failure as a warning, and the caller sees none.
+    /// The commands of a handle, each submitted without a completion, so a
+    /// failure goes unreported.
     /// </summary>
     public readonly struct DiscardingCommands
     {

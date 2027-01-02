@@ -79,6 +79,9 @@ def argument(values, value, expr):
         if value.nullable:
             return f"bindingStoreOptional({expr}, arena, {converter(values, value.element)})"
         return f"bindingStore({argument(values, value.element, expr)}, arena)"
+    if value.buffer_form == "json":
+        converted = f"bindingJSON({expr}, arena)"
+        return f"bindingStore({converted}, arena)" if value.ctype.pointee else converted
     if value.kind == "buffer":
         if value.length == "nul":
             return (

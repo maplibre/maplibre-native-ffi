@@ -54,6 +54,14 @@ _IDENTIFIER = re.compile(
 # A C identifier code span: its name, then an array extent or a call's `()`,
 # which the binding's spelling keeps.
 _REFERENCE = re.compile(r"((?:mln|MLN)_\w+(?:\.[A-Za-z_]\w*)*)(\[\w*\]|\(\))?")
+# What C comments say about the binary encoding of JSON, which only C callers
+# can pass, and what a binding says instead.
+_JSON_ENCODINGS = {
+    "UTF-8 JSON text, or `mln_wire`-encoded binary JSON": "or its text",
+    " (UTF-8 text or `mln_wire` binary JSON)": "",
+    " (text or wire)": "",
+    ", text, or wire buffer": " or text",
+}
 # A sentence ends at a period, question mark, or exclamation mark that
 # whitespace and a capital, digit, or code span follow.
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9`])")
@@ -85,7 +93,10 @@ def _mark_code(text: str) -> str:
 
 def _markdown(lines: list[str]) -> str:
     """Lines of prose as one line of Markdown, with C identifiers as code."""
-    return _mark_code(" ".join(" ".join(lines).split()))
+    text = _mark_code(" ".join(" ".join(lines).split()))
+    for encoding, replacement in _JSON_ENCODINGS.items():
+        text = text.replace(encoding, replacement)
+    return text
 
 
 def _blocks(lines: list[str]) -> list[Block]:

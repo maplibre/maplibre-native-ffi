@@ -1073,6 +1073,16 @@ class RuntimeEventCameraMotionVariant:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeEventStyleLoadedVariant:
+    value: RuntimeEventStyleLoaded
+    _tag = 13
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(RuntimeEventStyleLoaded._from_native(raw))
+
+
+@dataclass(frozen=True, slots=True)
 class PluginTileResponseGeojsonVariant:
     value: PluginTileJson
     _tag = 1
@@ -1496,55 +1506,6 @@ class GpuTextureKind(UnknownIntEnum):
     DMA_BUF = 9
     OPAQUE_FD = 10
     DXGI_SHARED_TEXTURE = 11
-
-
-class LogEvent(UnknownIntEnum):
-    """The part of the library that logged a message.
-
-    See `mln_log_event` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-
-    GENERAL = 0
-    SETUP = 1
-    PARSE_STYLE = 3
-    PARSE_TILE = 4
-    RENDER = 5
-    STYLE = 6
-    DATABASE = 7
-    HTTP_REQUEST = 8
-    SPRITE = 9
-    IMAGE = 10
-    GRAPHICS_BACKEND = 11
-    CRASH = 14
-    GLYPH = 15
-    TIMING = 16
-
-
-class LogSeverity(UnknownIntEnum):
-    """The severity of a log message.
-
-    See `mln_log_severity` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-
-    INFO = 1
-    WARNING = 2
-    ERROR = 3
-
-
-class LogSeverityFlag(IntFlag):
-    """A log severity, as a bit in a set.
-
-    See `mln_log_severity_flag` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-
-    INFO = 2
-    WARNING = 4
-    ERROR = 8
-    DEFAULT = 6
-    ALL = 14
 
 
 class MapLoadError(UnknownIntEnum):
@@ -5279,31 +5240,6 @@ class LibraryCapabilities:
 
 
 @dataclass(frozen=True, slots=True)
-class LogHandler:
-    """A log callback, for `set_log_callback()`.
-
-    The callback runs on the binding's dispatcher thread, after native queues
-    the call.
-
-    See `mln_log_handler` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-
-    callback: LogCallback
-    platform_severities: LogSeverityFlag = field(
-        default_factory=lambda: LogSeverityFlag(0)
-    )
-    """The severities that also go to the platform's log, as they do without a
-    callback. 0 sends none. A message of these severities goes to the
-    platform's log even when the handler's queue can't accept it.
-    """
-
-    def _invoke_callback(self, severity, event, code, message):
-        callback = self.callback
-        return callback(LogSeverity(severity), LogEvent(event), code, message)
-
-
-@dataclass(frozen=True, slots=True)
 class LogicalExtent:
     """A size in logical pixels, and the physical pixels in each logical pixel.
 
@@ -5360,14 +5296,14 @@ class MapCreateOptions:
     show again without loading. Without it, the map keeps them.
     """
 
-    fallback_font_faces: str = ""
+    fallback_font_faces: Any = None
     """Fonts for the text that a style's own fonts don't draw. A JSON array of
     font files, each an object with a `url` and an optional `unicode-range`,
     as in a font face of a style's `font-faces`. They shape, in order, the
     text that glyph PBFs can't shape, such as Myanmar or Devanagari, or all
     the text of a style without glyph PBFs, and draw the glyphs that come
     from local fonts: those a style's PBFs lack, and CJK with
-    `local_ideographs_enabled`. Empty for the system's fonts alone.
+    `local_ideographs_enabled`.
     """
 
     system_fonts_enabled: bool | None = None
@@ -6792,13 +6728,13 @@ class PluginTileFetchInfo:
 
 @dataclass(frozen=True, slots=True)
 class PluginTileJson:
-    """UTF-8 GeoJSON payload with optional cache timestamps.
+    """GeoJSON payload with optional cache timestamps.
 
     See `mln_plugin_tile_json` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
-    json: Any = None
+    json: Any
 
     times: PluginTileTimes = field(default_factory=lambda: PluginTileTimes())
 
@@ -7342,7 +7278,7 @@ class RenderedFeatureQueryOptions:
 
     filter: Any = None
     """A \\[filter\\](https://maplibre.org/maplibre-style-spec/expressions/) that
-    each feature must match. Empty matches every feature.
+    each feature must match. Without it, every feature matches.
     """
 
     def __post_init__(self):
@@ -7658,7 +7594,7 @@ class RuntimeEvent:
     """
 
     message: str
-    """The error's text for an event that reports a failure, or empty."""
+    """The error or diagnostic text for an event that carries one, or empty."""
 
     payload: (
         RuntimeEventCameraChangeVariant
@@ -7673,6 +7609,7 @@ class RuntimeEvent:
         | RuntimeEventSpriteVariant
         | RuntimeEventCameraNotchVariant
         | RuntimeEventCameraMotionVariant
+        | RuntimeEventStyleLoadedVariant
         | UnknownVariant
         | None
     )
@@ -7700,6 +7637,7 @@ class RuntimeEvent:
                     "sprite": RuntimeEventSpriteVariant,
                     "camera_notch": RuntimeEventCameraNotchVariant,
                     "camera_motion": RuntimeEventCameraMotionVariant,
+                    "style_loaded": RuntimeEventStyleLoadedVariant,
                 },
                 {0: None},
             ),
@@ -7966,8 +7904,29 @@ class RuntimeEventStyleImage:
 
 
 @dataclass(frozen=True, slots=True)
+class RuntimeEventStyleLoaded:
+    """The details of `RuntimeEventType.MAP_STYLE_LOADED`.
+
+    See `mln_runtime_event_style_loaded` in the
+    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+    """
+
+    warning_count: int
+    """The number of non-fatal warnings collected while parsing the style. When
+    non-zero, read them with `MapHandle.list_style_warnings()`.
+    """
+
+    @classmethod
+    def _from_native(cls, raw):
+        return cls(warning_count=raw["warning_count"])
+
+
+@dataclass(frozen=True, slots=True)
 class RuntimeEventTileAction:
     """The details of `RuntimeEventType.MAP_TILE_ACTION`.
+
+    When `operation` is `TileOperation.ERROR`, `RuntimeEvent.message` holds
+    the error's text.
 
     See `mln_runtime_event_tile_action` in the
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -8112,7 +8071,7 @@ class SourceFeatureQueryOptions:
 
     filter: Any = None
     """A \\[filter\\](https://maplibre.org/maplibre-style-spec/expressions/) that
-    each feature must match. Empty matches every feature.
+    each feature must match. Without it, every feature matches.
     """
 
     def __post_init__(self):
@@ -8210,15 +8169,13 @@ class StyleExpressionInputs:
     """The value of `heatmap-density`, `line-progress`, and `elevation`."""
 
     feature: Any = None
-    """The feature to evaluate against, as a GeoJSON feature, or empty for none."""
+    """The feature to evaluate against, as a GeoJSON feature."""
 
     feature_state: Any = None
-    """The feature's state, as a JSON object, or empty for none."""
+    """The feature's state, as a JSON object."""
 
     global_state: Any = None
-    """The values that `global-state` reads, as a JSON object, or empty for
-    none.
-    """
+    """The values that `global-state` reads, as a JSON object."""
 
     canonical_tile_id: CanonicalTileId | None = None
     """The tile that holds the feature. `within` and `distance` need it to read
@@ -9351,21 +9308,6 @@ class GpuImageReleaseCallback(Protocol):
     """
 
     def __call__(self, /) -> None: ...
-
-
-class LogCallback(Protocol):
-    """Receives a log message.
-
-    The callback runs on the binding's dispatcher thread, after native queues
-    the call.
-
-    See `mln_log_callback` in the
-    [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
-    """
-
-    def __call__(
-        self, severity: LogSeverity, event: LogEvent, code: int, message: str, /
-    ) -> None: ...
 
 
 class PluginSourceCancelTileCallback(Protocol):

@@ -372,7 +372,7 @@ internal static unsafe class GeneratedValues
                 break;
             case CameraFitArea.GeometryJson selected:
                 native.kind = mln_camera_fit_area_kind.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
-                native.data.geometry_json = scope.Utf8(selected.Value);
+                native.data.geometry_json = scope.Json(selected.Value);
                 break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
@@ -2021,44 +2021,6 @@ internal static unsafe class GeneratedValues
             (global::Maplibre.NativeFfi.OpenGlContextProviderFlag)value.open_gl_context_providers
         );
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void InvokeLogHandlerCallback(
-        void* user_data,
-        mln_log_severity severity,
-        mln_log_event @event,
-        long code,
-        mln_buffer_view message
-    )
-    {
-        try
-        {
-            ((LogHandler)NativeCallbackRoot.Value(user_data)).Callback?.Invoke(
-                (global::Maplibre.NativeFfi.LogSeverity)severity,
-                (global::Maplibre.NativeFfi.LogEvent)@event,
-                code,
-                RuntimeStructs.CopyUtf8((sbyte*)message.data, message.size)
-            );
-        }
-        catch (Exception error)
-        {
-            NativeCallbackFailure.Report("mln_log_callback", error);
-        }
-    }
-
-    internal static mln_log_handler NativeLogHandler(LogHandler value, NativeCallScope scope)
-    {
-        var native = new mln_log_handler();
-        native.size = (uint)sizeof(mln_log_handler);
-        if (value.Callback is not null)
-        {
-            native.user_data = scope.Register(value with { });
-            native.release_user_data = &NativeCallbackRoot.Release;
-            native.callback = value.Callback is null ? null : &InvokeLogHandlerCallback;
-        }
-        native.platform_severities = (uint)value.PlatformSeverities;
-        return native;
-    }
-
     internal static LogicalExtent CopyLogicalExtent(mln_logical_extent value) =>
         new(value.width, value.height, value.scale_factor);
 
@@ -2084,7 +2046,6 @@ internal static unsafe class GeneratedValues
         NativeCallScope scope
     )
     {
-        Required(value.FallbackFontFaces, "MapCreateOptions.FallbackFontFaces must not be null.");
         Required(value.TextLanguage, "MapCreateOptions.TextLanguage must not be null.");
         var native = new mln_map_create_options();
         native.fields = 0;
@@ -2103,7 +2064,13 @@ internal static unsafe class GeneratedValues
             MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED,
             static present => (byte)(present ? 1 : 0)
         );
-        native.fallback_font_faces = scope.Utf8(value.FallbackFontFaces);
+        native.fields |= Put(
+            value.FallbackFontFaces,
+            ref native.fallback_font_faces,
+            MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
         native.fields |= Put(
             value.SystemFontsEnabled,
             ref native.system_fonts_enabled,
@@ -2504,8 +2471,8 @@ internal static unsafe class GeneratedValues
                 mln_offline_region_definition_type.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY =>
                     new OfflineRegionDefinition.ShapeValue.Geometry(
                         RuntimeStructs.CopyUtf8(
-                            (sbyte*)value.shape.geometry.data,
-                            value.shape.geometry.size
+                            (sbyte*)value.shape.geometry.data.text.data,
+                            value.shape.geometry.data.text.size
                         )
                     ),
                 _ => new OfflineRegionDefinition.ShapeValue.Unknown(
@@ -2538,7 +2505,7 @@ internal static unsafe class GeneratedValues
             case OfflineRegionDefinition.ShapeValue.Geometry selected:
                 native.type =
                     mln_offline_region_definition_type.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
-                native.shape.geometry = scope.Utf8(selected.Value);
+                native.shape.geometry = scope.Json(selected.Value);
                 break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
@@ -3020,7 +2987,7 @@ internal static unsafe class GeneratedValues
         Required(value.Json, "PluginTileJson.Json must not be null.");
         Required(value.Times, "PluginTileJson.Times must not be null.");
         var native = new mln_plugin_tile_json();
-        native.json = scope.Utf8(value.Json);
+        native.json = scope.Json(value.Json);
         native.times = NativePluginTileTimes(value.Times);
         return native;
     }
@@ -3393,7 +3360,6 @@ internal static unsafe class GeneratedValues
         NativeCallScope scope
     )
     {
-        Required(value.Filter, "RenderedFeatureQueryOptions.Filter must not be null.");
         var native = new mln_rendered_feature_query_options();
         native.fields = 0;
         native.size = (uint)sizeof(mln_rendered_feature_query_options);
@@ -3406,7 +3372,13 @@ internal static unsafe class GeneratedValues
             );
             native.layer_id_count = checked((nuint)fieldLayerIds.Length);
         }
-        native.filter = scope.Utf8(value.Filter);
+        native.fields |= Put(
+            value.Filter,
+            ref native.filter,
+            MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
         return native;
     }
 
@@ -3760,6 +3732,10 @@ internal static unsafe class GeneratedValues
                     new RuntimeEvent.PayloadValue.CameraMotion(
                         CopyRuntimeEventCameraMotion(value.payload.camera_motion)
                     ),
+                mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED =>
+                    new RuntimeEvent.PayloadValue.StyleLoaded(
+                        CopyRuntimeEventStyleLoaded(value.payload.style_loaded)
+                    ),
                 mln_runtime_event_payload_type.MLN_RUNTIME_EVENT_PAYLOAD_NONE =>
                     new RuntimeEvent.PayloadValue.None(),
                 _ => new RuntimeEvent.PayloadValue.Unknown(
@@ -3892,6 +3868,10 @@ internal static unsafe class GeneratedValues
         mln_runtime_event_style_image value
     ) => new(RuntimeStructs.CopyUtf8((sbyte*)value.image_id.data, value.image_id.size));
 
+    internal static RuntimeEventStyleLoaded CopyRuntimeEventStyleLoaded(
+        mln_runtime_event_style_loaded value
+    ) => new(value.warning_count);
+
     internal static RuntimeEventTileAction CopyRuntimeEventTileAction(
         mln_runtime_event_tile_action value
     ) =>
@@ -3970,7 +3950,6 @@ internal static unsafe class GeneratedValues
         NativeCallScope scope
     )
     {
-        Required(value.Filter, "SourceFeatureQueryOptions.Filter must not be null.");
         var native = new mln_source_feature_query_options();
         native.fields = 0;
         native.size = (uint)sizeof(mln_source_feature_query_options);
@@ -3983,7 +3962,13 @@ internal static unsafe class GeneratedValues
             );
             native.source_layer_id_count = checked((nuint)fieldSourceLayerIds.Length);
         }
-        native.filter = scope.Utf8(value.Filter);
+        native.fields |= Put(
+            value.Filter,
+            ref native.filter,
+            MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
         return native;
     }
 
@@ -4037,9 +4022,6 @@ internal static unsafe class GeneratedValues
         NativeCallScope scope
     )
     {
-        Required(value.Feature, "StyleExpressionInputs.Feature must not be null.");
-        Required(value.FeatureState, "StyleExpressionInputs.FeatureState must not be null.");
-        Required(value.GlobalState, "StyleExpressionInputs.GlobalState must not be null.");
         var native = new mln_style_expression_inputs();
         native.fields = 0;
         native.size = (uint)sizeof(mln_style_expression_inputs);
@@ -4049,9 +4031,27 @@ internal static unsafe class GeneratedValues
             ref native.color_ramp_parameter,
             MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER
         );
-        native.feature = scope.Utf8(value.Feature);
-        native.feature_state = scope.Utf8(value.FeatureState);
-        native.global_state = scope.Utf8(value.GlobalState);
+        native.fields |= Put(
+            value.Feature,
+            ref native.feature,
+            MLN_STYLE_EXPRESSION_INPUT_FEATURE,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
+        native.fields |= Put(
+            value.FeatureState,
+            ref native.feature_state,
+            MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
+        native.fields |= Put(
+            value.GlobalState,
+            ref native.global_state,
+            MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE,
+            scope,
+            static (present, scope) => scope.Json(present)
+        );
         native.fields |= Put(
             value.CanonicalTileId,
             ref native.canonical_tile_id,

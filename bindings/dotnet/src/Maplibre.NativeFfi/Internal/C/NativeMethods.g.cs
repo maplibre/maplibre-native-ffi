@@ -163,18 +163,6 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_log_set_async_severity_mask(
-        uint mask,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
-    internal static partial mln_status mln_log_set_callback(
-        mln_log_handler* handler,
-        mln_diagnostic* out_diagnostic
-    );
-
-    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_abandon_target(
         MlnMap map,
         byte keep_graphics,
@@ -192,7 +180,7 @@ internal static unsafe partial class NativeMethods
     [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_add_style_layer_json(
         MlnMap map,
-        mln_buffer_view layer_json,
+        mln_json_value* layer_json,
         mln_buffer_view before_layer_id,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
@@ -202,7 +190,7 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_add_style_source_json(
         MlnMap map,
         mln_buffer_view source_id,
-        mln_buffer_view source_json,
+        mln_json_value* source_json,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -503,6 +491,13 @@ internal static unsafe partial class NativeMethods
     );
 
     [LibraryImport(LibraryName)]
+    internal static partial mln_status mln_map_list_style_warnings(
+        MlnMap map,
+        mln_completion* completion,
+        mln_diagnostic* out_diagnostic
+    );
+
+    [LibraryImport(LibraryName)]
     internal static partial mln_status mln_map_move_style_layer(
         MlnMap map,
         mln_buffer_view layer_id,
@@ -649,7 +644,7 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_set_feature_state(
         MlnMap map,
         mln_feature_state_selector* selector,
-        mln_buffer_view state,
+        mln_json_value* state,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -682,7 +677,7 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_set_global_state_property(
         MlnMap map,
         mln_buffer_view property_name,
-        mln_buffer_view value,
+        mln_json_value* value,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -718,7 +713,7 @@ internal static unsafe partial class NativeMethods
         MlnMap map,
         mln_buffer_view layer_id,
         mln_buffer_view property_name,
-        mln_buffer_view value,
+        mln_json_value* value,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -727,7 +722,7 @@ internal static unsafe partial class NativeMethods
     internal static partial mln_status mln_map_set_style_root_property(
         MlnMap map,
         mln_buffer_view property_name,
-        mln_buffer_view value,
+        mln_json_value* value,
         mln_completion* completion,
         mln_diagnostic* out_diagnostic
     );
@@ -1018,7 +1013,7 @@ internal static unsafe partial class NativeMethods
 
     [LibraryImport(LibraryName)]
     internal static partial mln_status mln_style_expression_create(
-        mln_buffer_view expression,
+        mln_json_value* expression,
         mln_style_expression_options* options,
         MlnStyleExpression* out_expression,
         mln_diagnostic* out_diagnostic

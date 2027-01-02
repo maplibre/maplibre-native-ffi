@@ -166,19 +166,6 @@ def test_a_transform_request_is_answered_from_another_thread_after_its_callback(
     result(harness.runtime.set_resource_transform())
 
 
-def test_a_log_callback_survives_a_collection_and_still_runs(
-    map_handle: mln.MapHandle,
-) -> None:
-    logged = threading.Event()
-    try:
-        mln.set_log_callback(mln.LogHandler(lambda *_: logged.set()))
-        gc.collect()
-        map_handle.set_style(mln.JsonDocumentTextVariant([]))
-        assert logged.wait(TIMEOUT)
-    finally:
-        mln.set_log_callback()
-
-
 def test_a_providers_routes_decide_which_requests_reach_it(
     harness: Harness, map_handle: mln.MapHandle
 ) -> None:
@@ -215,7 +202,6 @@ def test_callbacks_and_completions_run_on_the_dispatcher_thread(
 ) -> None:
     threads: dict[str, tuple[int, bool]] = {}
     submitted: list[Future[mln.CommandCompletion]] = []
-    logged = threading.Event()
 
     def record(kind: str) -> None:
         threads.setdefault(
@@ -233,22 +219,12 @@ def test_callbacks_and_completions_run_on_the_dispatcher_thread(
         submitted.append(repainted)
         handle.complete(ok_response())
 
-    def log(*_: object) -> None:
-        record("log")
-        logged.set()
-
     harness.routes["custom://dispatched.json"] = provide
-    try:
-        mln.set_log_callback(mln.LogHandler(log))
-        map_handle.set_style(mln.JsonDocumentUrlVariant("custom://dispatched.json"))
-        harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
-        result(submitted[0])
-        map_handle.set_style(mln.JsonDocumentTextVariant([]))
-        assert logged.wait(TIMEOUT)
-    finally:
-        mln.set_log_callback()
+    map_handle.set_style(mln.JsonDocumentUrlVariant("custom://dispatched.json"))
+    harness.wait_event(mln.RuntimeEventType.MAP_STYLE_LOADED)
+    result(submitted[0])
 
-    assert set(threads) == {"provider", "log", "completion"}
+    assert set(threads) == {"provider", "completion"}
     ((ident, dispatcher),) = set(threads.values())
     assert dispatcher
     assert ident != threading.get_ident()

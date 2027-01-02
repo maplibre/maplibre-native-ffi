@@ -351,9 +351,9 @@ typedef enum mln_plugin_tile_response_kind : uint32_t {
   MLN_PLUGIN_TILE_RESPONSE_ERROR = 7,
 } mln_plugin_tile_response_kind;
 
-/** UTF-8 GeoJSON payload with optional cache timestamps. */
+/** GeoJSON payload with optional cache timestamps. */
 typedef struct mln_plugin_tile_json {
-  mln_buffer_view json MLN_BINDING("encoding=json");
+  mln_json_value json;
   mln_plugin_tile_times times;
 } mln_plugin_tile_json;
 

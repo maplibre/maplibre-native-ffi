@@ -854,111 +854,6 @@ func (value GPUTextureKind) String() string {
 	return fmt.Sprintf("GPUTextureKind(%d)", value)
 }
 
-// LogEvent corresponds to mln_log_event. The part of the library that logged a
-// message.
-//
-// See mln_log_event in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-type LogEvent uint32
-
-const (
-	LogEventGeneral         LogEvent = LogEvent(C.MLN_LOG_EVENT_GENERAL)
-	LogEventSetup           LogEvent = LogEvent(C.MLN_LOG_EVENT_SETUP)
-	LogEventParseStyle      LogEvent = LogEvent(C.MLN_LOG_EVENT_PARSE_STYLE)
-	LogEventParseTile       LogEvent = LogEvent(C.MLN_LOG_EVENT_PARSE_TILE)
-	LogEventRender          LogEvent = LogEvent(C.MLN_LOG_EVENT_RENDER)
-	LogEventStyle           LogEvent = LogEvent(C.MLN_LOG_EVENT_STYLE)
-	LogEventDatabase        LogEvent = LogEvent(C.MLN_LOG_EVENT_DATABASE)
-	LogEventHTTPRequest     LogEvent = LogEvent(C.MLN_LOG_EVENT_HTTP_REQUEST)
-	LogEventSprite          LogEvent = LogEvent(C.MLN_LOG_EVENT_SPRITE)
-	LogEventImage           LogEvent = LogEvent(C.MLN_LOG_EVENT_IMAGE)
-	LogEventGraphicsBackend LogEvent = LogEvent(C.MLN_LOG_EVENT_GRAPHICS_BACKEND)
-	LogEventCrash           LogEvent = LogEvent(C.MLN_LOG_EVENT_CRASH)
-	LogEventGlyph           LogEvent = LogEvent(C.MLN_LOG_EVENT_GLYPH)
-	LogEventTiming          LogEvent = LogEvent(C.MLN_LOG_EVENT_TIMING)
-)
-
-func (value LogEvent) String() string {
-	switch value {
-	case 0:
-		return "LogEventGeneral"
-	case 1:
-		return "LogEventSetup"
-	case 3:
-		return "LogEventParseStyle"
-	case 4:
-		return "LogEventParseTile"
-	case 5:
-		return "LogEventRender"
-	case 6:
-		return "LogEventStyle"
-	case 7:
-		return "LogEventDatabase"
-	case 8:
-		return "LogEventHTTPRequest"
-	case 9:
-		return "LogEventSprite"
-	case 10:
-		return "LogEventImage"
-	case 11:
-		return "LogEventGraphicsBackend"
-	case 14:
-		return "LogEventCrash"
-	case 15:
-		return "LogEventGlyph"
-	case 16:
-		return "LogEventTiming"
-	}
-	return fmt.Sprintf("LogEvent(%d)", value)
-}
-
-// LogSeverity corresponds to mln_log_severity. The severity of a log message.
-//
-// See mln_log_severity in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-type LogSeverity uint32
-
-const (
-	LogSeverityInfo    LogSeverity = LogSeverity(C.MLN_LOG_SEVERITY_INFO)
-	LogSeverityWarning LogSeverity = LogSeverity(C.MLN_LOG_SEVERITY_WARNING)
-	LogSeverityError   LogSeverity = LogSeverity(C.MLN_LOG_SEVERITY_ERROR)
-)
-
-func (value LogSeverity) String() string {
-	switch value {
-	case 1:
-		return "LogSeverityInfo"
-	case 2:
-		return "LogSeverityWarning"
-	case 3:
-		return "LogSeverityError"
-	}
-	return fmt.Sprintf("LogSeverity(%d)", value)
-}
-
-// LogSeverityFlag corresponds to mln_log_severity_flag. A log severity, as a
-// bit in a set.
-//
-// See mln_log_severity_flag in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-type LogSeverityFlag uint32
-
-const (
-	LogSeverityFlagInfo    LogSeverityFlag = LogSeverityFlag(C.MLN_LOG_SEVERITY_FLAG_INFO)
-	LogSeverityFlagWarning LogSeverityFlag = LogSeverityFlag(C.MLN_LOG_SEVERITY_FLAG_WARNING)
-	LogSeverityFlagError   LogSeverityFlag = LogSeverityFlag(C.MLN_LOG_SEVERITY_FLAG_ERROR)
-	// The severities logged on a background thread until SetLogAsyncSeverityMask()
-	// changes them.
-	LogSeverityFlagDefault LogSeverityFlag = LogSeverityFlag(C.MLN_LOG_SEVERITY_FLAG_DEFAULT)
-	LogSeverityFlagAll     LogSeverityFlag = LogSeverityFlag(C.MLN_LOG_SEVERITY_FLAG_ALL)
-)
-
-func (value LogSeverityFlag) Has(flags LogSeverityFlag) bool { return value&flags == flags }
-
-func (value LogSeverityFlag) String() string {
-	return bindingFlagString(uint64(value), []bindingFlag{{2, "LogSeverityFlagInfo"}, {4, "LogSeverityFlagWarning"}, {8, "LogSeverityFlagError"}})
-}
-
 // MapLoadError corresponds to mln_map_load_error. Why a map failed to load a
 // style.
 //
@@ -3519,6 +3414,13 @@ func (RuntimeEventPayloadCameraMotionVariant) bindingTag() uint32 {
 }
 func (RuntimeEventPayloadCameraMotionVariant) isRuntimeEventPayload() {}
 
+type RuntimeEventPayloadStyleLoadedVariant struct{ Value RuntimeEventStyleLoaded }
+
+func (RuntimeEventPayloadStyleLoadedVariant) bindingTag() uint32 {
+	return uint32(C.MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED)
+}
+func (RuntimeEventPayloadStyleLoadedVariant) isRuntimeEventPayload() {}
+
 // SourceTileSelection corresponds to mln_source_tile_selection. The tiles of a
 // plugin source, for MapHandle.InvalidateSourceTiles().
 //
@@ -4142,8 +4044,8 @@ func nativeCameraFitArea(input CameraFitArea, arena *bindingArena) C.mln_camera_
 	case CameraFitAreaCoordinatesVariant:
 		bindingUnionStore(raw.data[:], nativeCameraFitCoordinates(variant.Value, arena))
 	case CameraFitAreaGeometryJSONVariant:
-		var converted C.mln_buffer_view
-		converted = C.mln_buffer_view{data: arena.bytes([]byte(variant.Value)), size: C.size_t(len(variant.Value))}
+		var converted C.mln_json_value
+		converted = bindingJSON(variant.Value, arena)
 		bindingUnionStore(raw.data[:], converted)
 	default:
 		arena.fail("unknown input union variant")
@@ -6879,39 +6781,6 @@ func copyLibraryCapabilities(raw C.mln_library_capabilities) LibraryCapabilities
 	return result
 }
 
-// LogHandler corresponds to mln_log_handler. A log callback, for
-// SetLogCallback().
-//
-// Runs on the thread that logged the message, or on a background thread for the
-// severities that SetLogAsyncSeverityMask() selects. The callback can't call
-// the library. A LogEventCrash message, a panic in the library, which a release
-// build ends the process right after, runs on the thread that panicked whatever
-// the mask, but a handler's queue may not run it before the process ends.
-//
-// See mln_log_handler in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-type LogHandler struct {
-	// The severities that also go to the platform's log, as they do without a
-	// callback. 0 sends none. A message of these severities goes to the platform's
-	// log even when the handler's queue can't accept it.
-	PlatformSeverities LogSeverityFlag
-	Callback           func(severity LogSeverity, event LogEvent, code int64, message string)
-}
-
-func nativeLogHandler(input LogHandler, arena *bindingArena) C.mln_log_handler {
-	raw := C.mln_log_handler{}
-	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
-	raw.platform_severities = C.mln_log_severity_flags(input.PlatformSeverities)
-	if input.Callback != nil {
-		raw.user_data = arena.register(input)
-		raw.release_user_data = C.mln_user_data_release(C.binding_release)
-		if input.Callback != nil {
-			raw.callback = C.mln_log_callback(C.binding_mln_log_handler_callback)
-		}
-	}
-	return raw
-}
-
 // LogicalExtent corresponds to mln_logical_extent. A size in logical pixels,
 // and the physical pixels in each logical pixel.
 //
@@ -6976,9 +6845,8 @@ type MapCreateOptions struct {
 	// face of a style's font-faces. They shape, in order, the text that glyph PBFs
 	// can't shape, such as Myanmar or Devanagari, or all the text of a style
 	// without glyph PBFs, and draw the glyphs that come from local fonts: those a
-	// style's PBFs lack, and CJK with local_ideographs_enabled. Empty for the
-	// system's fonts alone.
-	FallbackFontFaces string
+	// style's PBFs lack, and CJK with local_ideographs_enabled.
+	FallbackFontFaces *string
 	// Whether the map draws from the system's fonts what the style's fonts and
 	// fallback_font_faces don't: fonts that the platform's font matcher picks for
 	// the font stack's names, or for the character and the user's preferred
@@ -7021,7 +6889,10 @@ func nativeMapCreateOptions(input MapCreateOptions, arena *bindingArena) C.mln_m
 	raw.map_mode = C.mln_map_mode(input.MapMode)
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_EVENT_MASK, &raw.event_mask, input.EventMask, arena, bindingNumber[RuntimeEventFlag, C.mln_runtime_event_flags])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED, &raw.tile_cache_enabled, input.TileCacheEnabled, arena, bindingBool[bool, C.bool])
-	raw.fallback_font_faces = C.mln_buffer_view{data: arena.bytes([]byte(input.FallbackFontFaces)), size: C.size_t(len(input.FallbackFontFaces))}
+	if input.FallbackFontFaces != nil {
+		raw.fallback_font_faces = bindingJSON((*input.FallbackFontFaces), arena)
+		raw.fields |= C.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES
+	}
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED, &raw.system_fonts_enabled, input.SystemFontsEnabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED, &raw.local_ideographs_enabled, input.LocalIdeographsEnabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH, &raw.terrain_skirt_length, input.TerrainSkirtLength, arena, bindingNumber[TerrainSkirtLength, C.mln_terrain_skirt_length])
@@ -7653,7 +7524,7 @@ func copyOfflineRegionDefinition(raw C.mln_offline_region_definition) OfflineReg
 		case C.MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID:
 			return OfflineRegionDefinitionShapeBoundsVariant{Value: copyLatLngBounds(bindingUnionLoad[C.mln_lat_lng_bounds](raw.shape[:]))}
 		case C.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY:
-			return OfflineRegionDefinitionShapeGeometryVariant{Value: bindingString(bindingUnionLoad[C.mln_buffer_view](raw.shape[:]).data, uint64(bindingUnionLoad[C.mln_buffer_view](raw.shape[:]).size))}
+			return OfflineRegionDefinitionShapeGeometryVariant{Value: bindingJSONText(bindingUnionLoad[C.mln_json_value](raw.shape[:]))}
 		}
 		return UnknownVariant{Tag: uint32(raw._type)}
 	}()
@@ -7676,8 +7547,8 @@ func nativeOfflineRegionDefinition(input OfflineRegionDefinition, arena *binding
 	case OfflineRegionDefinitionShapeBoundsVariant:
 		bindingUnionStore(raw.shape[:], nativeLatLngBounds(variant.Value, arena))
 	case OfflineRegionDefinitionShapeGeometryVariant:
-		var converted C.mln_buffer_view
-		converted = C.mln_buffer_view{data: arena.bytes([]byte(variant.Value)), size: C.size_t(len(variant.Value))}
+		var converted C.mln_json_value
+		converted = bindingJSON(variant.Value, arena)
 		bindingUnionStore(raw.shape[:], converted)
 	default:
 		arena.fail("unknown input union variant")
@@ -8428,8 +8299,8 @@ func copyPluginTileFetchInfo(raw C.mln_plugin_tile_fetch_info) PluginTileFetchIn
 	return result
 }
 
-// PluginTileJSON corresponds to mln_plugin_tile_json. UTF-8 GeoJSON payload
-// with optional cache timestamps.
+// PluginTileJSON corresponds to mln_plugin_tile_json. GeoJSON payload with
+// optional cache timestamps.
 //
 // See mln_plugin_tile_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html
@@ -8440,7 +8311,7 @@ type PluginTileJSON struct {
 
 func nativePluginTileJSON(input PluginTileJSON, arena *bindingArena) C.mln_plugin_tile_json {
 	raw := C.mln_plugin_tile_json{}
-	raw.json = C.mln_buffer_view{data: arena.bytes([]byte(input.JSON)), size: C.size_t(len(input.JSON))}
+	raw.json = bindingJSON(input.JSON, arena)
 	raw.times = nativePluginTileTimes(input.Times, arena)
 	return raw
 }
@@ -8962,8 +8833,8 @@ type RenderedFeatureQueryOptions struct {
 	// The layers to query. Without them, the query covers every layer.
 	LayerIDs []string
 	// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that each
-	// feature must match. Empty matches every feature.
-	Filter string
+	// feature must match. Without it, every feature matches.
+	Filter *string
 }
 
 func nativeRenderedFeatureQueryOptions(input RenderedFeatureQueryOptions, arena *bindingArena) C.mln_rendered_feature_query_options {
@@ -8981,7 +8852,10 @@ func nativeRenderedFeatureQueryOptions(input RenderedFeatureQueryOptions, arena 
 		}
 		raw.fields |= C.MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS
 	}
-	raw.filter = C.mln_buffer_view{data: arena.bytes([]byte(input.Filter)), size: C.size_t(len(input.Filter))}
+	if input.Filter != nil {
+		raw.filter = bindingJSON((*input.Filter), arena)
+		raw.fields |= C.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER
+	}
 	return raw
 }
 
@@ -9309,7 +9183,7 @@ type RuntimeEvent struct {
 	// For a map event, a map snapshot with this generation or a later one includes
 	// what the event reports. Zero for a runtime event.
 	Generation uint64
-	// The error's text for an event that reports a failure, or empty.
+	// The error or diagnostic text for an event that carries one, or empty.
 	Message string
 	Payload RuntimeEventPayload
 }
@@ -9347,6 +9221,8 @@ func copyRuntimeEvent(raw C.mln_runtime_event) RuntimeEvent {
 			return RuntimeEventPayloadCameraNotchVariant{Value: copyRuntimeEventCameraNotch(bindingUnionLoad[C.mln_runtime_event_camera_notch](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION:
 			return RuntimeEventPayloadCameraMotionVariant{Value: copyRuntimeEventCameraMotion(bindingUnionLoad[C.mln_runtime_event_camera_motion](raw.payload[:]))}
+		case C.MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED:
+			return RuntimeEventPayloadStyleLoadedVariant{Value: copyRuntimeEventStyleLoaded(bindingUnionLoad[C.mln_runtime_event_style_loaded](raw.payload[:]))}
 		case C.MLN_RUNTIME_EVENT_PAYLOAD_NONE:
 			return nil
 		}
@@ -9593,8 +9469,28 @@ func copyRuntimeEventStyleImage(raw C.mln_runtime_event_style_image) RuntimeEven
 	return result
 }
 
+// RuntimeEventStyleLoaded corresponds to mln_runtime_event_style_loaded. The
+// details of RuntimeEventTypeMapStyleLoaded.
+//
+// See mln_runtime_event_style_loaded in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
+type RuntimeEventStyleLoaded struct {
+	// The number of non-fatal warnings collected while parsing the style. When
+	// non-zero, read them with MapHandle.ListStyleWarnings().
+	WarningCount uint32
+}
+
+func copyRuntimeEventStyleLoaded(raw C.mln_runtime_event_style_loaded) RuntimeEventStyleLoaded {
+	var result RuntimeEventStyleLoaded
+	result.WarningCount = uint32(raw.warning_count)
+	return result
+}
+
 // RuntimeEventTileAction corresponds to mln_runtime_event_tile_action. The
 // details of RuntimeEventTypeMapTileAction.
+//
+// When operation is TileOperationError, RuntimeEvent.Message holds the error's
+// text.
 //
 // See mln_runtime_event_tile_action in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html
@@ -9748,8 +9644,8 @@ type SourceFeatureQueryOptions struct {
 	// layers named here.
 	SourceLayerIDs []string
 	// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that each
-	// feature must match. Empty matches every feature.
-	Filter string
+	// feature must match. Without it, every feature matches.
+	Filter *string
 }
 
 func nativeSourceFeatureQueryOptions(input SourceFeatureQueryOptions, arena *bindingArena) C.mln_source_feature_query_options {
@@ -9767,7 +9663,10 @@ func nativeSourceFeatureQueryOptions(input SourceFeatureQueryOptions, arena *bin
 		}
 		raw.fields |= C.MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS
 	}
-	raw.filter = C.mln_buffer_view{data: arena.bytes([]byte(input.Filter)), size: C.size_t(len(input.Filter))}
+	if input.Filter != nil {
+		raw.filter = bindingJSON((*input.Filter), arena)
+		raw.fields |= C.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER
+	}
 	return raw
 }
 
@@ -9864,12 +9763,12 @@ type StyleExpressionInputs struct {
 	Zoom *float64
 	// The value of heatmap-density, line-progress, and elevation.
 	ColorRampParameter *float64
-	// The feature to evaluate against, as a GeoJSON feature, or empty for none.
-	Feature string
-	// The feature's state, as a JSON object, or empty for none.
-	FeatureState string
-	// The values that global-state reads, as a JSON object, or empty for none.
-	GlobalState string
+	// The feature to evaluate against, as a GeoJSON feature.
+	Feature *string
+	// The feature's state, as a JSON object.
+	FeatureState *string
+	// The values that global-state reads, as a JSON object.
+	GlobalState *string
 	// The tile that holds the feature. within and distance need it to read the
 	// feature's geometry.
 	CanonicalTileID *CanonicalTileID
@@ -9885,9 +9784,18 @@ func nativeStyleExpressionInputs(input StyleExpressionInputs, arena *bindingAren
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_ZOOM, &raw.zoom, input.Zoom, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER, &raw.color_ramp_parameter, input.ColorRampParameter, arena, bindingNumber[float64, C.double])
-	raw.feature = C.mln_buffer_view{data: arena.bytes([]byte(input.Feature)), size: C.size_t(len(input.Feature))}
-	raw.feature_state = C.mln_buffer_view{data: arena.bytes([]byte(input.FeatureState)), size: C.size_t(len(input.FeatureState))}
-	raw.global_state = C.mln_buffer_view{data: arena.bytes([]byte(input.GlobalState)), size: C.size_t(len(input.GlobalState))}
+	if input.Feature != nil {
+		raw.feature = bindingJSON((*input.Feature), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_FEATURE
+	}
+	if input.FeatureState != nil {
+		raw.feature_state = bindingJSON((*input.FeatureState), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE
+	}
+	if input.GlobalState != nil {
+		raw.global_state = bindingJSON((*input.GlobalState), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE
+	}
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID, &raw.canonical_tile_id, input.CanonicalTileID, arena, nativeCanonicalTileID)
 	{
 		raw.available_images = (*C.mln_buffer_view)(arena.array(len(input.AvailableImages), unsafe.Sizeof(*raw.available_images)))
@@ -12484,45 +12392,6 @@ func GetLibraryCapabilities() (LibraryCapabilities, error) {
 	})
 }
 
-// SetLogAsyncSeverityMask selects the severities that the library logs on a
-// background thread.
-//
-// The library logs other severities on the thread that logged them. mask
-// applies to every runtime in the process.
-//
-// See mln_log_set_async_severity_mask in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-func SetLogAsyncSeverityMask(mask LogSeverityFlag) error {
-	return bindingDo(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_log_set_async_severity_mask(C.mln_log_severity_flags(mask), diagnostic))
-	})
-}
-
-// SetLogCallback sends the log messages of every runtime in the process to a
-// callback.
-//
-// The callback replaces the one set before. A null handler removes the
-// callback, and log messages go to the platform's log again.
-//
-// Each message goes to the callback that was set when the library logged it,
-// and to the platform's log as that callback's platform_severities say. A
-// replaced callback can still run after this returns, for messages logged
-// before.
-//
-// Runs on the thread that logged the message, or on a background thread for the
-// severities that SetLogAsyncSeverityMask() selects. The callback can't call
-// the library. A LogEventCrash message, a panic in the library, which a release
-// build ends the process right after, runs on the thread that panicked whatever
-// the mask, but a handler's queue may not run it before the process ends.
-//
-// See mln_log_set_callback in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html
-func SetLogCallback(handler *LogHandler) error {
-	return bindingDo(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_log_set_callback(bindingStoreOptional(handler, arena, nativeLogHandler), diagnostic))
-	})
-}
-
 // AbandonTarget stops rendering right away, without running pending graphics
 // work.
 //
@@ -12604,7 +12473,7 @@ func (receiver *MapHandle) AcquireFrame() (*AcquiredFrameHandle, error) {
 //     describes.
 func (receiver *MapHandle) AddStyleLayerJSON(layerJSON string, beforeLayerID string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingView(layerJSON, arena), bindingView(beforeLayerID, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(bindingJSON(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -12625,7 +12494,7 @@ func (receiver *MapHandle) AddStyleLayerJSON(layerJSON string, beforeLayerID str
 //     describes.
 func (receiver *MapHandle) AddStyleSourceJSON(sourceID string, sourceJSON string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingView(sourceJSON, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(bindingJSON(sourceJSON, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13319,6 +13188,19 @@ func (receiver *MapHandle) ListStyleSources() (*Future[string], error) {
 	}, completionOf(copyViewText))
 }
 
+// ListStyleWarnings lists the non-fatal warnings collected while parsing the
+// map's currently loaded style, as a JSON array of strings. A delayed query
+// reads whichever style is loaded when the query runs, which may replace an
+// earlier style whose style-loaded event reported a different warning count.
+//
+// See mln_map_list_style_warnings in the C API reference:
+// https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
+func (receiver *MapHandle) ListStyleWarnings() (*Future[string], error) {
+	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
+		return int32(C.mln_map_list_style_warnings(C.mln_map(raw), completion, diagnostic))
+	}, completionOf(copyViewText))
+}
+
 // MoveStyleLayer moves a layer of the map's style below the layer named
 // beforeLayerID, or above every layer when beforeLayerID is empty.
 //
@@ -13686,7 +13568,7 @@ func (receiver *MapHandle) SetDynamicStyleImage(imageID string, width uint32, he
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 func (receiver *MapHandle) SetFeatureState(selector FeatureStateSelector, state string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingView(state, arena), completion, diagnostic))
+		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(bindingJSON(state, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13751,20 +13633,20 @@ func (receiver *MapHandle) SetFreeCameraOptions(options FreeCameraOptions) (*Fut
 	}, completionCommand)
 }
 
-// SetGeoJSONSourceData replaces the data of a GeoJSON source with data: GeoJSON
-// text, or a URL that the source loads its data from.
+// SetGeoJSONSourceData replaces the data of a GeoJSON source with data: inline
+// GeoJSON, or a URL that the source loads its data from.
 //
-// GeoJSON text is a feature collection, feature, or geometry. The library
+// Inline GeoJSON is a feature collection, feature, or geometry. The library
 // prepares it for the source with the source's options, off the threads that
 // the caller and the runtime use, and the command completes once the source
 // holds it. Later commands don't wait for it. While the source is still
 // preparing earlier data, only the newest data waits to follow it.
 //
 // With synchronous tiling on, as StyleSourceOptions describes, the command
-// prepares the text before later commands run, so the data shows in the next
+// prepares the data before later commands run, so the data shows in the next
 // frame.
 //
-// A URL cancels the text that waits to follow the data being prepared.
+// A URL cancels inline data that waits to follow the data being prepared.
 //
 // See mln_map_set_geo_json_source_data in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -13799,7 +13681,7 @@ func (receiver *MapHandle) SetGeoJSONSourceData(sourceID string, data JSONDocume
 //     describes.
 func (receiver *MapHandle) SetGlobalStateProperty(propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13843,7 +13725,7 @@ func (receiver *MapHandle) SetOptions(options MapOptions) (*Future[CommandComple
 //     text.
 //   - StatusNativeError when the style document at a URL fails to load or isn't
 //     a valid style.
-//   - StatusInvalidArgument when style JSON text isn't a valid style. The map
+//   - StatusInvalidArgument when inline style JSON isn't a valid style. The map
 //     keeps its current style.
 //   - StatusCancelled when the map is released, or another call to this
 //     function loads another style, before the style document parses.
@@ -13873,8 +13755,8 @@ func (receiver *MapHandle) SetStyleImage(imageID string, image PremultipliedRgba
 // propertyName is one of the layer's layout or paint
 // [properties](https://maplibre.org/maplibre-style-spec/layers/), filter,
 // minzoom, maxzoom, source, or source-layer, or an extension's member, named
-// <namespace>:<name>. A null value resets any of these but source and
-// source-layer to its default.
+// <namespace>:<name>. A JSON null value (not a NULL pointer) resets any of
+// these but source and source-layer to its default.
 //
 // See mln_map_set_style_layer_property in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -13885,7 +13767,7 @@ func (receiver *MapHandle) SetStyleImage(imageID string, image PremultipliedRgba
 //     describes.
 func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13895,8 +13777,8 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 //
 // propertyName is a root property other than sources and layers, which the
 // source and layer calls change, or an extension's member, named
-// <namespace>:<name>. A null value resets the property to its default, as if
-// the style didn't set it.
+// <namespace>:<name>. A JSON null value (not a NULL pointer) resets the
+// property to its default, as if the style didn't set it.
 //
 // See mln_map_set_style_root_property in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
@@ -13910,7 +13792,7 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 //     describes.
 func (receiver *MapHandle) SetStyleRootProperty(propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -14625,7 +14507,7 @@ func (receiver *RuntimeHandle) UpdateOfflineRegion(regionID int64, update Offlin
 func NewStyleExpression(expression string, options *StyleExpressionOptions) (*StyleExpressionHandle, error) {
 	var outExpression C.mln_style_expression
 	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_style_expression_create(bindingView(expression, arena), bindingStoreOptional(options, arena, nativeStyleExpressionOptions), &outExpression, diagnostic))
+		return int32(C.mln_style_expression_create(bindingStore(bindingJSON(expression, arena), arena), bindingStoreOptional(options, arena, nativeStyleExpressionOptions), &outExpression, diagnostic))
 	}, func(arena *bindingArena) *StyleExpressionHandle {
 		adopted := adoptStyleExpressionHandle(uint64(outExpression), nil)
 		return adopted
@@ -14968,14 +14850,14 @@ func (receiver *TileRequestHandle) Dispose() error {
 func (view MapHandleDiscarding) AddStyleLayerJSON(layerJSON string, beforeLayerID string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingView(layerJSON, arena), bindingView(beforeLayerID, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(bindingJSON(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
 	})
 }
 
 func (view MapHandleDiscarding) AddStyleSourceJSON(sourceID string, sourceJSON string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingView(sourceJSON, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(bindingJSON(sourceJSON, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15087,7 +14969,7 @@ func (view MapHandleDiscarding) SetDynamicStyleImage(imageID string, width uint3
 func (view MapHandleDiscarding) SetFeatureState(selector FeatureStateSelector, state string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingView(state, arena), completion, diagnostic))
+		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(bindingJSON(state, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15108,7 +14990,7 @@ func (view MapHandleDiscarding) SetGeoJSONSourceData(sourceID string, data JSOND
 func (view MapHandleDiscarding) SetGlobalStateProperty(propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15136,14 +15018,14 @@ func (view MapHandleDiscarding) SetStyleImage(imageID string, image Premultiplie
 func (view MapHandleDiscarding) SetStyleLayerProperty(layerID string, propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 
 func (view MapHandleDiscarding) SetStyleRootProperty(propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingView(value, arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15237,21 +15119,6 @@ func mlnGo_mln_queue_lock_unlock(native_user_data unsafe.Pointer) {
 		return
 	}
 	callbacks.Unlock()
-	return
-}
-
-//export mlnGo_mln_log_handler_callback
-func mlnGo_mln_log_handler_callback(native_user_data unsafe.Pointer, native_severity C.mln_log_severity, native_event C.mln_log_event, native_code C.int64_t, native_message C.mln_buffer_view) {
-	defer func() {
-		if failure := recover(); failure != nil {
-			bindingReportCallbackPanic("mln_log_callback", failure)
-		}
-	}()
-	callbacks, ok := bindingCallbackValue[LogHandler](native_user_data)
-	if !ok || callbacks.Callback == nil {
-		return
-	}
-	callbacks.Callback(LogSeverity(native_severity), LogEvent(native_event), int64(native_code), bindingString(native_message.data, uint64(native_message.size)))
 	return
 }
 

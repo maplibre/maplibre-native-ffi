@@ -246,24 +246,6 @@ static jint mln_library_get_capabilities_jni(
   );
 }
 
-static jint mln_log_set_async_severity_mask_jni(
-  JNIEnv* env, jclass type, jint mask, jlong out_diagnostic
-) {
-  return (jint)mln_log_set_async_severity_mask(
-    (mln_log_severity_flags)mask,
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
-static jint mln_log_set_callback_jni(
-  JNIEnv* env, jclass type, jlong handler, jlong out_diagnostic
-) {
-  return (jint)mln_log_set_callback(
-    MLN_JNI_POINTER(const mln_log_handler*, handler),
-    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
-  );
-}
-
 static jint mln_map_abandon_target_jni(
   JNIEnv* env, jclass type, jlong map, jboolean keep_graphics, jlong out_result,
   jlong out_diagnostic
@@ -289,7 +271,7 @@ static jint mln_map_add_style_layer_json_jni(
   jlong completion, jlong out_diagnostic
 ) {
   return (jint)mln_map_add_style_layer_json(
-    (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, layer_json),
+    (mln_map)map, MLN_JNI_POINTER(const mln_json_value*, layer_json),
     MLN_JNI_RECORD(mln_buffer_view, before_layer_id),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
@@ -302,7 +284,7 @@ static jint mln_map_add_style_source_json_jni(
 ) {
   return (jint)mln_map_add_style_source_json(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, source_id),
-    MLN_JNI_RECORD(mln_buffer_view, source_json),
+    MLN_JNI_POINTER(const mln_json_value*, source_json),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -750,6 +732,15 @@ static jint mln_map_list_style_sources_jni(
   );
 }
 
+static jint mln_map_list_style_warnings_jni(
+  JNIEnv* env, jclass type, jlong map, jlong completion, jlong out_diagnostic
+) {
+  return (jint)mln_map_list_style_warnings(
+    (mln_map)map, MLN_JNI_POINTER(const mln_completion*, completion),
+    MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
+  );
+}
+
 static jint mln_map_move_style_layer_jni(
   JNIEnv* env, jclass type, jlong map, jlong layer_id, jlong before_layer_id,
   jlong completion, jlong out_diagnostic
@@ -951,7 +942,7 @@ static jint mln_map_set_feature_state_jni(
 ) {
   return (jint)mln_map_set_feature_state(
     (mln_map)map, MLN_JNI_POINTER(const mln_feature_state_selector*, selector),
-    MLN_JNI_RECORD(mln_buffer_view, state),
+    MLN_JNI_POINTER(const mln_json_value*, state),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -995,7 +986,7 @@ static jint mln_map_set_global_state_property_jni(
 ) {
   return (jint)mln_map_set_global_state_property(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, property_name),
-    MLN_JNI_RECORD(mln_buffer_view, value),
+    MLN_JNI_POINTER(const mln_json_value*, value),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -1043,7 +1034,7 @@ static jint mln_map_set_style_layer_property_jni(
   return (jint)mln_map_set_style_layer_property(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, layer_id),
     MLN_JNI_RECORD(mln_buffer_view, property_name),
-    MLN_JNI_RECORD(mln_buffer_view, value),
+    MLN_JNI_POINTER(const mln_json_value*, value),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -1055,7 +1046,7 @@ static jint mln_map_set_style_root_property_jni(
 ) {
   return (jint)mln_map_set_style_root_property(
     (mln_map)map, MLN_JNI_RECORD(mln_buffer_view, property_name),
-    MLN_JNI_RECORD(mln_buffer_view, value),
+    MLN_JNI_POINTER(const mln_json_value*, value),
     MLN_JNI_POINTER(const mln_completion*, completion),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
   );
@@ -1471,7 +1462,7 @@ static jint mln_style_expression_create_jni(
   jlong out_expression, jlong out_diagnostic
 ) {
   return (jint)mln_style_expression_create(
-    MLN_JNI_RECORD(mln_buffer_view, expression),
+    MLN_JNI_POINTER(const mln_json_value*, expression),
     MLN_JNI_POINTER(const mln_style_expression_options*, options),
     MLN_JNI_POINTER(mln_style_expression*, out_expression),
     MLN_JNI_POINTER(mln_diagnostic*, out_diagnostic)
@@ -1570,9 +1561,6 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_handle_dispose", "(JJ)I", (void*)mln_handle_dispose_jni},
   {"mln_library_get_capabilities", "(JJ)I",
    (void*)mln_library_get_capabilities_jni},
-  {"mln_log_set_async_severity_mask", "(IJ)I",
-   (void*)mln_log_set_async_severity_mask_jni},
-  {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_map_abandon_target", "(JZJJ)I", (void*)mln_map_abandon_target_jni},
   {"mln_map_acquire_frame", "(JJJ)I", (void*)mln_map_acquire_frame_jni},
   {"mln_map_add_style_layer_json", "(JJJJJ)I",
@@ -1638,6 +1626,8 @@ const JNINativeMethod mln_jni_methods[] = {
   {"mln_map_list_style_layers", "(JJJ)I", (void*)mln_map_list_style_layers_jni},
   {"mln_map_list_style_sources", "(JJJ)I",
    (void*)mln_map_list_style_sources_jni},
+  {"mln_map_list_style_warnings", "(JJJ)I",
+   (void*)mln_map_list_style_warnings_jni},
   {"mln_map_move_style_layer", "(JJJJJ)I", (void*)mln_map_move_style_layer_jni},
   {"mln_map_pixels_for_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_pixels_for_lat_lngs_jni},
@@ -1803,9 +1793,6 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_handle_dispose", "(JJ)I", (void*)mln_handle_dispose_jni},
   {"mln_library_get_capabilities", "(JJ)I",
    (void*)mln_library_get_capabilities_jni},
-  {"mln_log_set_async_severity_mask", "(IJ)I",
-   (void*)mln_log_set_async_severity_mask_jni},
-  {"mln_log_set_callback", "(JJ)I", (void*)mln_log_set_callback_jni},
   {"mln_map_abandon_target", "(JZJJ)I", (void*)mln_map_abandon_target_jni},
   {"mln_map_acquire_frame", "(JJJ)I", (void*)mln_map_acquire_frame_jni},
   {"mln_map_add_style_layer_json", "(JJJJJ)I",
@@ -1871,6 +1858,8 @@ const JNINativeMethod mln_jni_critical_methods[] = {
   {"mln_map_list_style_layers", "(JJJ)I", (void*)mln_map_list_style_layers_jni},
   {"mln_map_list_style_sources", "(JJJ)I",
    (void*)mln_map_list_style_sources_jni},
+  {"mln_map_list_style_warnings", "(JJJ)I",
+   (void*)mln_map_list_style_warnings_jni},
   {"mln_map_move_style_layer", "(JJJJJ)I", (void*)mln_map_move_style_layer_jni},
   {"mln_map_pixels_for_lat_lngs", "(JJJJJJ)I",
    (void*)mln_map_pixels_for_lat_lngs_critical},
@@ -2001,10 +1990,6 @@ static mln_jni_upcall mln_jni_completionRelease_upcall = {
 static mln_jni_upcall mln_jni_releaseRoot_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "releaseRoot", "(J)V", NULL
 };
-static mln_jni_upcall mln_jni_logHandlerCallback_upcall = {
-  "org/maplibre/nativeffi/internal/c/Upcalls", "logHandlerCallback", "(JIIJJ)V",
-  NULL
-};
 static mln_jni_upcall mln_jni_pluginSourceHandlerFetchTile_upcall = {
   "org/maplibre/nativeffi/internal/c/Upcalls", "pluginSourceHandlerFetchTile",
   "(JJJ)V", NULL
@@ -2064,20 +2049,6 @@ static void mln_jni_completionRelease(void* userData) {
 static void mln_jni_releaseRoot(void* userData) {
   jvalue arguments[] = {{.j = MLN_JNI_ADDRESS(userData)}};
   mln_jni_upcall_void(&mln_jni_releaseRoot_upcall, arguments);
-}
-
-static void mln_jni_logHandlerCallback(
-  void* userData, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-) {
-  jvalue arguments[] = {
-    {.j = MLN_JNI_ADDRESS(userData)},
-    {.i = (jint)severity},
-    {.i = (jint)event},
-    {.j = (jlong)code},
-    {.j = MLN_JNI_ADDRESS(&message)}
-  };
-  mln_jni_upcall_void(&mln_jni_logHandlerCallback_upcall, arguments);
 }
 
 static void mln_jni_pluginSourceHandlerFetchTile(
@@ -2191,7 +2162,6 @@ mln_jni_upcall* const mln_jni_upcalls[] = {
   &mln_jni_completion_upcall,
   &mln_jni_completionRelease_upcall,
   &mln_jni_releaseRoot_upcall,
-  &mln_jni_logHandlerCallback_upcall,
   &mln_jni_pluginSourceHandlerFetchTile_upcall,
   &mln_jni_pluginSourceHandlerCancelTile_upcall,
   &mln_jni_resourceRequestCancelHandlerCallback_upcall,
@@ -2209,7 +2179,6 @@ void* const mln_jni_upcall_stubs[] = {
   (void*)mln_jni_completion,
   (void*)mln_jni_completionRelease,
   (void*)mln_jni_releaseRoot,
-  (void*)mln_jni_logHandlerCallback,
   (void*)mln_jni_pluginSourceHandlerFetchTile,
   (void*)mln_jni_pluginSourceHandlerCancelTile,
   (void*)mln_jni_resourceRequestCancelHandlerCallback,

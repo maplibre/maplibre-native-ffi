@@ -1,11 +1,12 @@
-//! Snippets for the docs site's Events and logs page. They compile with the
-//! tests, which never run them.
+//! Snippets for the docs site's Events page. They compile with the tests, which
+//! never run them.
 
+const std = @import("std");
 const maplibre = @import("maplibre_native_ffi");
 
 comptime {
     _ = &eventsHandler;
-    _ = &eventsLogs;
+    _ = &styleWarnings;
 }
 
 var map: maplibre.Map = undefined;
@@ -14,7 +15,7 @@ fn onStyleLoaded() void {}
 
 fn onLoadingFailed(_: []const u8) void {}
 
-fn writeLog(_: maplibre.LogSeverity, _: []const u8) void {}
+fn showWarnings(_: []const u8) void {}
 
 // #region handler
 fn onEvents(
@@ -59,21 +60,11 @@ fn eventsHandler(runtime: maplibre.Runtime) !void {
     // #endregion mask
 }
 
-// #region logs
-fn onLog(
-    _: ?*anyopaque,
-    severity: maplibre.LogSeverity,
-    _: maplibre.LogEvent,
-    _: i64,
-    message: []const u8,
-) anyerror!void {
-    // The message is valid only during this callback.
-    writeLog(severity, message);
-}
-// #endregion logs
-
-fn eventsLogs() !void {
-    // #region logs
-    try maplibre.setLogCallback(.{ .callback = onLog }, null);
-    // #endregion logs
+fn styleWarnings(allocator: std.mem.Allocator) !void {
+    // #region warnings
+    const listed = try map.listStyleWarnings(allocator, null);
+    var warnings = try listed.await(null);
+    defer warnings.deinit();
+    showWarnings(warnings.value);
+    // #endregion warnings
 }

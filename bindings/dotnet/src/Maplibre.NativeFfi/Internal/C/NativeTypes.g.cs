@@ -239,7 +239,7 @@ internal unsafe struct mln_camera_fit_area_data
     public mln_camera_fit_coordinates coordinates;
 
     [FieldOffset(0)]
-    public mln_buffer_view geometry_json;
+    public mln_json_value geometry_json;
 }
 
 internal unsafe struct mln_camera_fit_coordinates
@@ -1234,6 +1234,26 @@ internal unsafe struct mln_json_document_data
 
     [FieldOffset(0)]
     public mln_buffer_view text;
+
+    [FieldOffset(0)]
+    public mln_buffer_view wire;
+}
+
+internal unsafe struct mln_json_value
+{
+    public uint size;
+    public mln_json_value_kind kind;
+    public mln_json_value_data data;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+internal unsafe struct mln_json_value_data
+{
+    [FieldOffset(0)]
+    public mln_buffer_view text;
+
+    [FieldOffset(0)]
+    public mln_buffer_view wire;
 }
 
 internal unsafe struct mln_lat_lng
@@ -1253,22 +1273,6 @@ internal unsafe struct mln_library_capabilities
     public uint size;
     public uint render_backends;
     public uint open_gl_context_providers;
-}
-
-internal unsafe struct mln_log_handler
-{
-    public uint size;
-    public delegate* unmanaged[Cdecl]<
-        void*,
-        mln_log_severity,
-        mln_log_event,
-        long,
-        mln_buffer_view,
-        void> callback;
-    public void* user_data;
-    public delegate* unmanaged[Cdecl]<void*, void> release_user_data;
-    public MlnDeliveryQueue queue;
-    public uint platform_severities;
 }
 
 internal unsafe struct mln_logical_extent
@@ -1292,7 +1296,7 @@ internal unsafe struct mln_map_create_options
     public mln_map_mode map_mode;
     public ulong event_mask;
     public byte tile_cache_enabled;
-    public mln_buffer_view fallback_font_faces;
+    public mln_json_value fallback_font_faces;
     public byte system_fonts_enabled;
     public byte local_ideographs_enabled;
     public mln_terrain_skirt_length terrain_skirt_length;
@@ -1523,7 +1527,7 @@ internal unsafe struct mln_offline_region_shape
     public mln_lat_lng_bounds bounds;
 
     [FieldOffset(0)]
-    public mln_buffer_view geometry;
+    public mln_json_value geometry;
 }
 
 internal unsafe struct mln_offline_region_status
@@ -1765,7 +1769,7 @@ internal unsafe struct mln_plugin_tile_fetch_info
 
 internal unsafe struct mln_plugin_tile_json
 {
-    public mln_buffer_view json;
+    public mln_json_value json;
     public mln_plugin_tile_times times;
 }
 
@@ -2004,7 +2008,7 @@ internal unsafe struct mln_rendered_feature_query_options
     public mln_rendered_feature_query_option_field fields;
     public mln_buffer_view* layer_ids;
     public nuint layer_id_count;
-    public mln_buffer_view filter;
+    public mln_json_value filter;
 }
 
 internal unsafe struct mln_rendered_query_geometry
@@ -2246,6 +2250,9 @@ internal unsafe struct mln_runtime_event_payload
 
     [FieldOffset(0)]
     public mln_runtime_event_camera_motion camera_motion;
+
+    [FieldOffset(0)]
+    public mln_runtime_event_style_loaded style_loaded;
 }
 
 internal unsafe struct mln_runtime_event_render_frame
@@ -2270,6 +2277,11 @@ internal unsafe struct mln_runtime_event_sprite
 internal unsafe struct mln_runtime_event_style_image
 {
     public mln_buffer_view image_id;
+}
+
+internal unsafe struct mln_runtime_event_style_loaded
+{
+    public uint warning_count;
 }
 
 internal unsafe struct mln_runtime_event_tile_action
@@ -2320,7 +2332,7 @@ internal unsafe struct mln_source_feature_query_options
     public mln_source_feature_query_option_field fields;
     public mln_buffer_view* source_layer_ids;
     public nuint source_layer_id_count;
-    public mln_buffer_view filter;
+    public mln_json_value filter;
 }
 
 internal unsafe struct mln_source_tile_selection
@@ -2368,9 +2380,9 @@ internal unsafe struct mln_style_expression_inputs
     public mln_style_expression_input_field fields;
     public double zoom;
     public double color_ramp_parameter;
-    public mln_buffer_view feature;
-    public mln_buffer_view feature_state;
-    public mln_buffer_view global_state;
+    public mln_json_value feature;
+    public mln_json_value feature_state;
+    public mln_json_value global_state;
     public mln_canonical_tile_id canonical_tile_id;
     public mln_buffer_view* available_images;
     public nuint available_image_count;
@@ -3155,40 +3167,13 @@ internal enum mln_json_document_kind : uint
 {
     MLN_JSON_DOCUMENT_KIND_URL = 1,
     MLN_JSON_DOCUMENT_KIND_TEXT = 2,
+    MLN_JSON_DOCUMENT_KIND_WIRE = 3,
 }
 
-internal enum mln_log_event : uint
+internal enum mln_json_value_kind : uint
 {
-    MLN_LOG_EVENT_GENERAL = 0,
-    MLN_LOG_EVENT_SETUP = 1,
-    MLN_LOG_EVENT_PARSE_STYLE = 3,
-    MLN_LOG_EVENT_PARSE_TILE = 4,
-    MLN_LOG_EVENT_RENDER = 5,
-    MLN_LOG_EVENT_STYLE = 6,
-    MLN_LOG_EVENT_DATABASE = 7,
-    MLN_LOG_EVENT_HTTP_REQUEST = 8,
-    MLN_LOG_EVENT_SPRITE = 9,
-    MLN_LOG_EVENT_IMAGE = 10,
-    MLN_LOG_EVENT_GRAPHICS_BACKEND = 11,
-    MLN_LOG_EVENT_CRASH = 14,
-    MLN_LOG_EVENT_GLYPH = 15,
-    MLN_LOG_EVENT_TIMING = 16,
-}
-
-internal enum mln_log_severity : uint
-{
-    MLN_LOG_SEVERITY_INFO = 1,
-    MLN_LOG_SEVERITY_WARNING = 2,
-    MLN_LOG_SEVERITY_ERROR = 3,
-}
-
-internal enum mln_log_severity_flag : uint
-{
-    MLN_LOG_SEVERITY_FLAG_INFO = 2,
-    MLN_LOG_SEVERITY_FLAG_WARNING = 4,
-    MLN_LOG_SEVERITY_FLAG_ERROR = 8,
-    MLN_LOG_SEVERITY_FLAG_DEFAULT = 6,
-    MLN_LOG_SEVERITY_FLAG_ALL = 14,
+    MLN_JSON_VALUE_KIND_TEXT = 1,
+    MLN_JSON_VALUE_KIND_WIRE = 2,
 }
 
 internal enum mln_map_create_option_field : uint
@@ -3200,6 +3185,7 @@ internal enum mln_map_create_option_field : uint
     MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 16,
     MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 32,
     MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 64,
+    MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES = 128,
 }
 
 internal enum mln_map_load_error : uint
@@ -3515,6 +3501,7 @@ internal enum mln_render_target_kind_flag : uint
 internal enum mln_rendered_feature_query_option_field : uint
 {
     MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS = 1,
+    MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER = 2,
 }
 
 internal enum mln_rendered_query_geometry_type : uint
@@ -3662,6 +3649,7 @@ internal enum mln_runtime_event_payload_type : uint
     MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10,
     MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11,
     MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12,
+    MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED = 13,
 }
 
 internal enum mln_runtime_event_source_type : uint
@@ -3708,6 +3696,7 @@ internal enum mln_runtime_option_field : uint
 internal enum mln_source_feature_query_option_field : uint
 {
     MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS = 1,
+    MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER = 2,
 }
 
 internal enum mln_source_tile_selection_kind : uint
@@ -3736,8 +3725,11 @@ internal enum mln_style_expression_input_field : uint
 {
     MLN_STYLE_EXPRESSION_INPUT_ZOOM = 1,
     MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER = 2,
+    MLN_STYLE_EXPRESSION_INPUT_FEATURE = 4,
     MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID = 8,
     MLN_STYLE_EXPRESSION_INPUT_CAMERA = 16,
+    MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE = 32,
+    MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE = 64,
 }
 
 internal enum mln_style_expression_option_field : uint

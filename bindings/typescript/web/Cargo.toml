@@ -49,12 +49,26 @@ wasm-bindgen = "=0.2.131"
 [build-dependencies]
 cc = "1.11.1"
 
-# mln-rs's release profile, which its `c-web:build` task builds the library's
-# own browser package with.
+# The release profile that mln-rs's tools/web-build.sh builds the library's own
+# browser package with: small code, except in the crates whose inner loops
+# decode tiles and rasterize glyphs.
 [profile.release]
 lto = "fat"
 codegen-units = 1
-opt-level = "s"
+opt-level = "z"
+
+[profile.release.package.ab_glyph_rasterizer]
+opt-level = 3
+[profile.release.package.buffa]
+opt-level = 3
+[profile.release.package.fast-mvt]
+opt-level = 3
+[profile.release.package.mlt-core]
+opt-level = 3
+[profile.release.package.simdutf8]
+opt-level = 3
+[profile.release.package.zlib-rs]
+opt-level = 3
 
 # Its own workspace, with a lockfile that follows mln-rs's, rather than a
 # member of the repository's.

@@ -92,7 +92,7 @@ function(mln_ffi_add_web_package target)
   mln_ffi_check_mln_rs_headers()
   mln_ffi_add_spirv_packs(spirv_stamp)
   mln_ffi_web_feature(feature)
-  foreach(tool bash wasm-bindgen wasm-opt)
+  foreach(tool bash wasm-bindgen wasm-opt wasm-reshape)
     string(TOUPPER "MLN_FFI_${tool}" variable)
     string(REPLACE "-" "_" variable "${variable}")
     find_program(${variable} ${tool})
@@ -121,10 +121,8 @@ function(mln_ffi_add_web_package target)
     "${MLN_FFI_MLN_RS_DIR}/crates/*.js"
     "${MLN_FFI_MLN_RS_DIR}/ffi/*.js"
     "${MLN_FFI_MLN_RS_DIR}/ffi/*.rs"
-    "${MLN_FFI_MLN_RS_DIR}/patches/*.rs"
     "${MLN_FFI_MLN_RS_DIR}/crates/*/Cargo.toml"
-    "${MLN_FFI_MLN_RS_DIR}/ffi/*/Cargo.toml"
-    "${MLN_FFI_MLN_RS_DIR}/patches/*/Cargo.toml")
+    "${MLN_FFI_MLN_RS_DIR}/ffi/*/Cargo.toml")
   add_custom_command(
     OUTPUT "${package}/maplibre_native_c_bg.wasm"
     COMMAND

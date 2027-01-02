@@ -132,6 +132,10 @@ class NativeValues:
             return [
                 f"{{ {carrier} number = 0; if (!{reader}(call, {js}, &number, {path})) {fail}; {target} = ({ctype})number; }}"
             ]
+        if value.buffer_form == "json":
+            return [
+                f"if (!mln_ts_read_json_value(call, {js}, &{target}, {path})) {fail};"
+            ]
         if value.kind == "buffer":
             if value.buffer_form == "inline":
                 return [
@@ -390,10 +394,13 @@ class NativeValues:
                 )
             if field.presence and field.presence.mask:
                 body.append(f"out->{field.presence.mask} |= {field.presence.bit};")
-            # A JSON reader takes undefined as absent itself, and null as JSON.
-            json = field.value.kind == "buffer" and field.value.encoding == "json"
-            if self.values.omittable(value, field) and not json:
-                lines.append("  if (!mln_ts_is_absent(call, member)) {")
+            # A JSON view's reader takes undefined as absent itself, and null is
+            # JSON in any form.
+            json = field.value.encoding == "json"
+            view = json and field.value.buffer_form == "view"
+            if self.values.omittable(value, field) and not view:
+                absent = "mln_ts_is_undefined" if json else "mln_ts_is_absent"
+                lines.append(f"  if (!{absent}(call, member)) {{")
                 lines += [f"    {line}" for line in body]
                 lines.append("  }")
             else:
@@ -586,6 +593,9 @@ class NativeValues:
             if scalar.kind == "u64":
                 return f"mln_ts_u64(env, (uint64_t)({source}))"
             return f"mln_ts_i64(env, (int64_t)({source}))"
+        if value.buffer_form == "json":
+            text = f"({source}).data.text"
+            return f"mln_ts_json(env, {text}.data, {text}.size)"
         if value.kind == "buffer":
             if value.buffer_form == "inline":
                 return f"mln_ts_inline_text(env, {source}, {value.extent})"

@@ -3,16 +3,16 @@
 #
 # A browser has no Node-API host, so the crate in bindings/typescript/web
 # compiles the addon's sources for wasm32-unknown-unknown and links them with
-# mln-rs's C library and a Node-API of its own. wasm-bindgen and wasm-opt make
-# a package of it with the arguments of mln-rs's `just c-web`, which the
-# binding's browser entry loads. The package takes mln-rs's font-face shaper
-# module, the license notices, and the SBOM from the preset's install prefix,
-# where the web preset's own browser package carries them.
+# mln-rs's C library and a Node-API of its own. wasm-bindgen, wasm-opt, and
+# wasm-reshape make a package of it with the arguments of mln-rs's own browser
+# build, which the binding's browser entry loads. The package takes mln-rs's
+# font-face shaper module, the license notices, and the SBOM from the preset's
+# install prefix, where the web preset's own browser package carries them.
 
 set(MLN_FFI_WEB_CRATE "${CMAKE_CURRENT_SOURCE_DIR}/../web")
 set(MLN_FFI_NATIVE_PACKAGE "${MLN_FFI_NATIVE_PREFIX}/share/maplibre-native-c")
 
-foreach(tool cargo wasm-bindgen wasm-opt)
+foreach(tool cargo wasm-bindgen wasm-opt wasm-reshape)
   string(TOUPPER "MLN_FFI_${tool}" variable)
   string(REPLACE "-" "_" variable "${variable}")
   find_program(${variable} ${tool})
@@ -87,9 +87,7 @@ file(
   "${MLN_FFI_ROOT}/third_party/mln-rs/crates/*/Cargo.toml"
   "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.rs"
   "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*.js"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*/Cargo.toml"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*.rs"
-  "${MLN_FFI_ROOT}/third_party/mln-rs/patches/*/Cargo.toml")
+  "${MLN_FFI_ROOT}/third_party/mln-rs/ffi/*/Cargo.toml")
 list(
   APPEND MLN_FFI_WEB_SOURCES "${MLN_FFI_WEB_CRATE}/Cargo.toml"
   "${MLN_FFI_WEB_CRATE}/Cargo.lock" "${MLN_FFI_WEB_CRATE}/build.rs"
@@ -132,20 +130,32 @@ function(mln_ffi_web_package target directory features)
       "${module}"
     COMMAND
       "${MLN_FFI_WASM_OPT}"
+      # The flags of mln-rs's tools/web-build.sh, which explains them.
+      --dealign
+      --flatten
+      --rereloop
       -Oz
       --converge
       --one-caller-inline-max-function-size=20
-      # Safari's JIT miscompiles the functions that this pass merges; see
-      # mln-rs's tools/web-build.sh.
+      # Safari's JIT miscompiles the functions that this pass merges.
       --skip-pass=merge-similar-functions
+      --skip-pass=local-cse
       --zero-filled-memory
       --low-memory-unused
+      --reorder-functions-by-name
       --strip-debug
       --strip-producers
       --strip-target-features
       "${directory}/maplibre_native_ffi_bg.wasm"
       -o
       "${directory}/maplibre_native_ffi_bg.wasm"
+      # Last, because another pass of wasm-opt would undo part of it.
+    COMMAND
+      "${MLN_FFI_WASM_RESHAPE}"
+      "${directory}/maplibre_native_ffi_bg.wasm"
+      -o
+      "${directory}/maplibre_native_ffi_bg.wasm"
+      --quiet
       # mln-rs's shaper module, which the library loads from beside the
       # package's bindings.
     COMMAND

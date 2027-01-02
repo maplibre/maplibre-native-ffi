@@ -295,6 +295,42 @@ typedef struct mln_buffer_view {
   size_t size MLN_BINDING("kind=count");
 } mln_buffer_view;
 
+/** How an mln_json_value encodes its JSON value. */
+typedef enum mln_json_value_kind : uint32_t {
+  /** UTF-8 JSON text. */
+  MLN_JSON_VALUE_KIND_TEXT = 1,
+  /**
+   * Binary-encoded JSON value in `mln_wire` format (tags 0..7: null, bool,
+   * unsigned varint, zigzag signed varint, little-endian IEEE 754 f64, UTF-8
+   * string, array, object).
+   */
+  MLN_JSON_VALUE_KIND_WIRE = 2,
+} mln_json_value_kind;
+
+/** The bytes of an mln_json_value, tagged by `kind`. */
+typedef union mln_json_value_data {
+  mln_buffer_view text
+    MLN_BINDING("variant=MLN_JSON_VALUE_KIND_TEXT;encoding=json");
+  mln_buffer_view wire
+    MLN_BINDING("variant=MLN_JSON_VALUE_KIND_WIRE;encoding=bytes");
+} mln_json_value_data;
+
+/**
+ * A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
+ * binary JSON.
+ *
+ * Lifetimes:
+ * On input, the library borrows the bytes in `data` for the duration of the
+ * call. On output (such as an offline region definition reported to a
+ * completion callback), the library sets `kind` to `MLN_JSON_VALUE_KIND_TEXT`
+ * and lends `data.text` for the duration of the callback.
+ */
+typedef struct mln_json_value {
+  uint32_t size;
+  mln_json_value_kind kind MLN_BINDING("required=true");
+  mln_json_value_data data MLN_BINDING("tag=kind");
+} mln_json_value;
+
 /**
  * Frees the `user_data` of a callback registration.
  *
@@ -343,6 +379,36 @@ static inline mln_buffer_view mln_buffer_view_from_cstr(const char* text) {
   }
   const mln_buffer_view view = {text, size};
   return view;
+}
+
+/** Makes an mln_json_value of UTF-8 JSON text from a NUL-terminated string. */
+static inline mln_json_value mln_json_value_from_cstr(const char* text) {
+  const mln_json_value value = {
+    sizeof(mln_json_value),
+    MLN_JSON_VALUE_KIND_TEXT,
+    {.text = mln_buffer_view_from_cstr(text)},
+  };
+  return value;
+}
+
+/** Makes an mln_json_value of UTF-8 JSON text from a buffer view. */
+static inline mln_json_value mln_json_value_from_text(mln_buffer_view text) {
+  const mln_json_value value = {
+    sizeof(mln_json_value),
+    MLN_JSON_VALUE_KIND_TEXT,
+    {.text = text},
+  };
+  return value;
+}
+
+/** Makes an mln_json_value of `mln_wire`-encoded binary JSON bytes. */
+static inline mln_json_value mln_json_value_from_wire(mln_buffer_view wire) {
+  const mln_json_value value = {
+    sizeof(mln_json_value),
+    MLN_JSON_VALUE_KIND_WIRE,
+    {.wire = wire},
+  };
+  return value;
 }
 
 /**

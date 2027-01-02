@@ -287,7 +287,9 @@ class Values:
             return
         if value.kind == "buffer" and value.buffer_form == "inline":
             return
-        if value.kind == "buffer" and (value.buffer_form == "view" or value.length):
+        if value.kind == "buffer" and (
+            value.buffer_form in {"view", "json"} or value.length
+        ):
             return
         if value.kind == "array" and value.element:
             if value.element.kind not in {
@@ -808,6 +810,8 @@ class Values:
                 f"{{ at, item -> {self.place(element, 'at', 'item')} }}"
             )
             return f"{expression}?.let {{ {written} }} ?: 0L" if nullable else written
+        if value.buffer_form == "json":
+            return f"json({expression})"
         if value.kind == "buffer" and value.buffer_form == "view":
             return f"view({expression})"
         if value.kind == "buffer" and value.length == "nul":
@@ -833,6 +837,8 @@ class Values:
     def place(self, value, address, expression):
         if value.kind == "record":
             return f"{self.put(value)}({address}, {expression})"
+        if value.buffer_form == "json":
+            return f"putJson({address}, {expression})"
         if value.kind == "buffer" and value.buffer_form == "view":
             return f"putView({address}, {expression})"
         if value.kind == "buffer" and value.buffer_form == "inline":
@@ -1061,6 +1067,8 @@ class Values:
                 if value.nullable
                 else f"readCString(readAddress({address}))"
             )
+        if value.buffer_form == "json":
+            return f"readJson({address})"
         if value.kind == "buffer" and value.buffer_form == "inline":
             return f"readInlineText({address}, {value.extent})"
         if value.kind == "buffer" and value.buffer_form == "view":

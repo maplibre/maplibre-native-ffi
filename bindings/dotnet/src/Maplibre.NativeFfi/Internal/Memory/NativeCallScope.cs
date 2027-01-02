@@ -187,6 +187,21 @@ internal readonly unsafe ref partial struct NativeCallScope
         return new mln_buffer_view { data = pointer, size = (nuint)count };
     }
 
+    /// <summary>JSON text as the value that native code takes.</summary>
+    internal mln_json_value Json(
+        string text,
+        [CallerArgumentExpression(nameof(text))] string? name = null
+    )
+    {
+        var value = new mln_json_value
+        {
+            size = (uint)sizeof(mln_json_value),
+            kind = mln_json_value_kind.MLN_JSON_VALUE_KIND_TEXT,
+        };
+        value.data.text = Utf8(text, name);
+        return value;
+    }
+
     internal T* Array<T>(ReadOnlySpan<T> values)
         where T : unmanaged
     {

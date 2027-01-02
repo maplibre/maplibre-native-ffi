@@ -1,4 +1,4 @@
-# Snippets for the docs site's Events and logs page. They are type-checked with
+# Snippets for the docs site's Events page. They are type-checked with
 # the tests, which never run them.
 
 import maplibre_native_ffi as mln
@@ -12,11 +12,11 @@ def on_loading_failed(message: str) -> None:
     pass
 
 
-def write_log(severity: mln.LogSeverity, message: str) -> None:
+def show_warning(message: str) -> None:
     pass
 
 
-def events_and_logs(runtime: mln.RuntimeHandle) -> None:
+def events(runtime: mln.RuntimeHandle) -> None:
     map_handle: mln.MapHandle | None = None
 
     # #region handler
@@ -50,15 +50,7 @@ def events_and_logs(runtime: mln.RuntimeHandle) -> None:
     # #endregion mask
     map_handle.ready.result()
 
-    # #region logs
-    # The callback runs on the binding's dispatcher thread.
-    def on_log(
-        severity: mln.LogSeverity,
-        event: mln.LogEvent,
-        code: int,
-        message: str,
-    ) -> None:
-        write_log(severity, message)
-
-    mln.set_log_callback(mln.LogHandler(on_log))
-    # #endregion logs
+    # #region warnings
+    for warning in map_handle.list_style_warnings().result():
+        show_warning(warning)
+    # #endregion warnings

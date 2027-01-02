@@ -37,8 +37,7 @@
  *
  * A JSON value is any value that `JSON.stringify` takes, typed `unknown`, so
  * `setStyleLayerProperty("roads", "line-color", "red")` needs no inner quotes.
- * In a parameter or a record member, `undefined` is absent, which native code
- * reads as empty, and `null` is JSON null, such as the null that restores a
+ * In a record member, `undefined` is absent, and `null` is JSON null, such as the null that restores a
  * layer property's default. A value that `JSON.stringify` rejects throws its
  * error before the call reaches native code, and one that it skips, such as a
  * function, throws a `TypeError`. Returned JSON is the value that `JSON.parse`

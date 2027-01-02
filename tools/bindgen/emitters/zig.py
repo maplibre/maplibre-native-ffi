@@ -560,7 +560,7 @@ pub const OwnedValue = marshal.OwnedValue;
             *(["pub const deinit = methods.deinit;"] if handle.scoped_dispose else []),
             *(
                 [
-                    "/// Submits this handle's commands without a future; native logs a failed one as a warning.",
+                    "/// Submits this handle's commands without a future, so a failure goes unreported.",
                     f"pub fn discarding(self: {public}) {public}Discarding {{ return .{{ .receiver = self }}; }}",
                 ]
                 if commands

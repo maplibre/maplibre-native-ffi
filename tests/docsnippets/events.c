@@ -1,4 +1,4 @@
-// Snippets for the docs site's Events and logs page. The native build
+// Snippets for the docs site's Events page. The native build
 // compiles them and never runs them.
 
 #include <maplibre_native_c.h>
@@ -14,11 +14,8 @@ static void on_loading_failed(mln_buffer_view message) {
   (void)message;
 }
 
-static void write_log(
-  mln_log_severity severity, mln_buffer_view message
-) {
-  (void)severity;
-  (void)message;
+static void show_warnings(mln_buffer_view warnings) {
+  (void)warnings;
 }
 
 // #region handler
@@ -71,27 +68,26 @@ void mln_doc_events_handler(mln_runtime runtime) {
   // #endregion mask
 }
 
-// #region logs
-static void on_log(
-  void* user_data, mln_log_severity severity, mln_log_event event,
-  int64_t code, mln_buffer_view message
+// #region warnings
+static void on_warnings(
+  void* user_data, const mln_completion_result* result
 ) {
   (void)user_data;
-  (void)event;
-  (void)code;
-  // The message is valid only during this callback.
-  write_log(severity, message);
+  if (result->status == MLN_STATUS_OK) {
+    // The JSON is valid only during this callback.
+    const mln_buffer_view* warnings = result->value;
+    show_warnings(*warnings);
+  }
 }
-// #endregion logs
+// #endregion warnings
 
-void mln_doc_events_logs(void);
+void mln_doc_events_warnings(void);
 
-void mln_doc_events_logs(void) {
-  // #region logs
-  mln_log_handler log_handler = {
-    .size = sizeof(mln_log_handler),
-    .callback = on_log,
+void mln_doc_events_warnings(void) {
+  // #region warnings
+  const mln_completion listed = {
+    .size = sizeof(mln_completion), .callback = on_warnings
   };
-  mln_log_set_callback(&log_handler, NULL);
-  // #endregion logs
+  mln_map_list_style_warnings(map, &listed, NULL);
+  // #endregion warnings
 }

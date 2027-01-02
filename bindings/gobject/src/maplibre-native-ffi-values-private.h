@@ -1031,10 +1031,6 @@ maplibre_native_ffi_library_capabilities_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_library_capabilities_read(
   MaplibreNativeFfiLibraryCapabilities* out, const mln_library_capabilities* in
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_log_handler_to_native(
-  const MaplibreNativeFfiLogHandler* self, mln_log_handler* out,
-  MaplibreNativeFfiCall* call
-);
 G_GNUC_INTERNAL void maplibre_native_ffi_logical_extent_to_native(
   const MaplibreNativeFfiLogicalExtent* self, mln_logical_extent* out,
   MaplibreNativeFfiCall* call
@@ -1546,6 +1542,14 @@ maplibre_native_ffi_runtime_event_camera_motion_from_native(
 G_GNUC_INTERNAL void maplibre_native_ffi_runtime_event_camera_motion_read(
   MaplibreNativeFfiRuntimeEventCameraMotion* out,
   const mln_runtime_event_camera_motion* in
+);
+G_GNUC_INTERNAL MaplibreNativeFfiRuntimeEventStyleLoaded*
+maplibre_native_ffi_runtime_event_style_loaded_from_native(
+  const mln_runtime_event_style_loaded* in
+);
+G_GNUC_INTERNAL void maplibre_native_ffi_runtime_event_style_loaded_read(
+  MaplibreNativeFfiRuntimeEventStyleLoaded* out,
+  const mln_runtime_event_style_loaded* in
 );
 G_GNUC_INTERNAL MaplibreNativeFfiRuntimeEventPayload*
 maplibre_native_ffi_runtime_event_payload_from_native(

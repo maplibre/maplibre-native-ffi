@@ -109,7 +109,9 @@ class LocaleExpressionsAndroidTest {
         "locale":["get","locale"]
       }]],["get","equal"]]""",
       """{"lhs":"ä","rhs":"ae","locale":"de-DE-u-co-phonebk","equal":true}""",
-      """{"lhs":"ä","rhs":"ae","locale":"de-DE","equal":false}""",
+      // German's search collation, which a locale without a collation type uses, matches them too.
+      """{"lhs":"ä","rhs":"ae","locale":"de-DE","equal":true}""",
+      """{"lhs":"ä","rhs":"ae","locale":"en-US","equal":false}""",
     )
     assertCases(
       """["==",["<",["get","lhs"],["get","rhs"],["collator",{

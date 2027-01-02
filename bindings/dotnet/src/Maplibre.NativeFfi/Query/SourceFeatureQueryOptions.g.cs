@@ -24,7 +24,7 @@ public sealed record SourceFeatureQueryOptions
 
     /// <summary>
     /// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that
-    /// each feature must match. Empty matches every feature.
+    /// each feature must match. Without it, every feature matches.
     /// </summary>
-    public string Filter { get; init; } = "";
+    public string? Filter { get; init; }
 }

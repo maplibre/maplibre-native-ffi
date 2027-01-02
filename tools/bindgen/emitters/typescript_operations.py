@@ -441,6 +441,8 @@ def lower_input(
     ctype = parameter.type.spelling
     if value.kind == "buffer" and value.buffer_form == "view":
         locals_.append(f"mln_buffer_view {local} = {{0}};")
+    elif value.buffer_form == "json":
+        locals_.append(f"mln_json_value {local} = {{0}};")
     elif value.kind == "buffer":
         locals_.append(f"const char* {local} = NULL;")
     elif value.kind == "record":
@@ -459,7 +461,7 @@ def lower_input(
         body.append("}")
     else:
         body += read
-    args.append(local)
+    args.append(f"&{local}" if value.buffer_form == "json" else local)
     ts = values.ts(value)
     lowered.native_parameters.append(
         NativeParameter(public_name_, ts + (" | undefined" if absent else ""))

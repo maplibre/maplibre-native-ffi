@@ -105,7 +105,7 @@ public sealed unsafe partial class StyleExpressionHandle
         MlnStyleExpression outExpression = default;
         Check(
             NativeMethods.mln_style_expression_create(
-                scope.Utf8(expression),
+                scope.Value(scope.Json(expression)),
                 options is null ? null : &nativeOptions,
                 &outExpression,
                 Diagnostic

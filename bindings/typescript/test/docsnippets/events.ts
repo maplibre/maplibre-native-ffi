@@ -1,24 +1,20 @@
-// Snippets for the docs site's Events and logs page. They are type-checked
-// with the tests, which never run them.
+// Snippets for the docs site's Events page. They are type-checked with the
+// tests, which never run them.
 
 import {
-  type LogSeverity,
   type MapHandle,
   RuntimeEventFlag,
   RuntimeEventType,
   type RuntimeHandle,
-  setLogCallback,
 } from "../../src/index.ts";
 
 function onStyleLoaded(): void {}
 
 function onLoadingFailed(_message: string): void {}
 
-function writeLog(_severity: LogSeverity, _message: string): void {}
+function showWarning(_message: string): void {}
 
-export async function eventsAndLogs(
-  runtime: RuntimeHandle,
-): Promise<void> {
+export async function events(runtime: RuntimeHandle): Promise<void> {
   let map: MapHandle | undefined;
 
   // #region handler
@@ -51,12 +47,10 @@ export async function eventsAndLogs(
   // #endregion mask
   await map.ready;
 
-  // #region logs
-  // The callback runs on this thread. The binding queues each call.
-  setLogCallback({
-    callback: (severity, _event, _code, message) => {
-      writeLog(severity, message);
-    },
-  });
-  // #endregion logs
+  // #region warnings
+  const warnings = (await map.listStyleWarnings()) as string[];
+  for (const warning of warnings) {
+    showWarning(warning);
+  }
+  // #endregion warnings
 }

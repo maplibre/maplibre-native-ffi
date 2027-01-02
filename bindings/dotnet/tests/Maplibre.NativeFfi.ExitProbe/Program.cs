@@ -1,16 +1,14 @@
-// Leaves a runtime, a map, a held resource request, and process-global callbacks live, then
-// returns from Main. The test suite runs this and expects a clean exit: native threads still
+// Leaves a runtime, a map, a held resource request, and callbacks live, then returns from Main. The test suite runs this and expects a clean exit: native threads still
 // running at exit must not call into a runtime that is shutting down.
 using Maplibre.NativeFfi;
 
 MaplibreNative.LoadNativeLibrary();
-MaplibreNative.SetLogAsyncSeverityMask(LogSeverityFlag.All);
-MaplibreNative.SetLogCallback(new LogHandler { Callback = (_, _, _, _) => { } });
 
 var held = new TaskCompletionSource<ResourceRequestHandle>(
     TaskCreationOptions.RunContinuationsAsynchronously
 );
 var runtime = RuntimeHandle.Create(new RuntimeOptions());
+await runtime.SetEventHandlerAsync(new RuntimeEventHandler(_ => { }));
 await runtime.SetResourceProviderAsync(
     new ResourceProvider
     {

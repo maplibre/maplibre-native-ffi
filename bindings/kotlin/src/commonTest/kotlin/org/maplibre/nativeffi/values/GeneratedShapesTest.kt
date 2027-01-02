@@ -24,7 +24,6 @@ import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GestureTap
 import org.maplibre.nativeffi.JsonDocument
 import org.maplibre.nativeffi.LatLng
-import org.maplibre.nativeffi.LogSeverityFlag
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
 import org.maplibre.nativeffi.OfflineRegionDefinition
@@ -282,7 +281,6 @@ class GeneratedShapesTest {
       "FORCE | WAIT_FOR_UPDATE",
       (FrameDemandFlag.FORCE or FrameDemandFlag.WAIT_FOR_UPDATE).toString(),
     )
-    assertEquals("INFO | WARNING | ERROR", LogSeverityFlag.ALL.toString())
     assertEquals("FORCE | 0x10", FrameDemandFlag(0x11u).toString())
   }
 

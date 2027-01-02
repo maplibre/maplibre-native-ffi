@@ -36,10 +36,9 @@ public sealed record MapCreateOptions
     /// They shape, in order, the text that glyph PBFs can't shape, such as
     /// Myanmar or Devanagari, or all the text of a style without glyph PBFs,
     /// and draw the glyphs that come from local fonts: those a style's PBFs
-    /// lack, and CJK with <c>local_ideographs_enabled</c>. Empty for the
-    /// system's fonts alone.
+    /// lack, and CJK with <c>local_ideographs_enabled</c>.
     /// </summary>
-    public string FallbackFontFaces { get; init; } = "";
+    public string? FallbackFontFaces { get; init; }
 
     /// <summary>
     /// Whether the map draws from the system's fonts what the style's fonts and

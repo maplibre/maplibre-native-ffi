@@ -3336,91 +3336,6 @@ export interface LibraryCapabilities {
 }
 
 /**
- * The part of the library that logged a message.
- *
- * See `mln_log_event` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export const LogEvent = {
-  general: 0,
-  setup: 1,
-  parseStyle: 3,
-  parseTile: 4,
-  render: 5,
-  style: 6,
-  database: 7,
-  httpRequest: 8,
-  sprite: 9,
-  image: 10,
-  graphicsBackend: 11,
-  crash: 14,
-  glyph: 15,
-  timing: 16,
-} as const;
-/** One of the LogEvent values, or a value this binding does not know. */
-export type LogEvent = (typeof LogEvent)[keyof typeof LogEvent] | (number & {});
-
-/**
- * A log callback, for `setLogCallback()`.
- *
- * The callback runs asynchronously on the JavaScript thread that registered it,
- * after native queues the call.
- *
- * See `mln_log_handler` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export interface LogHandler {
-  callback: (
-    severity: LogSeverity,
-    event: LogEvent,
-    code: bigint,
-    message: string,
-  ) => void;
-  /**
-   * The severities that also go to the platform's log, as they do without a
-   * callback. 0 sends none. A message of these severities goes to the
-   * platform's log even when the handler's queue can't accept it.
-   */
-  platformSeverities?: LogSeverityFlag;
-}
-
-/**
- * The severity of a log message.
- *
- * See `mln_log_severity` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export const LogSeverity = {
-  info: 1,
-  warning: 2,
-  error: 3,
-} as const;
-/** One of the LogSeverity values, or a value this binding does not know. */
-export type LogSeverity =
-  | (typeof LogSeverity)[keyof typeof LogSeverity]
-  | (number & {});
-
-/**
- * A log severity, as a bit in a set.
- *
- * See `mln_log_severity_flag` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-export const LogSeverityFlag = {
-  info: 2,
-  warning: 4,
-  error: 8,
-  /**
-   * The severities logged on a background thread until
-   * `setLogAsyncSeverityMask()` changes them.
-   */
-  default: 6,
-  all: 14,
-} as const;
-/** A bitwise OR of LogSeverityFlag flags. */
-export type LogSeverityFlag = number;
-
-/**
  * A size in logical pixels, and the physical pixels in each logical pixel.
  *
  * See `mln_logical_extent` in the
@@ -3472,9 +3387,8 @@ export interface MapCreateOptions {
    * that glyph PBFs can't shape, such as Myanmar or Devanagari, or all the text
    * of a style without glyph PBFs, and draw the glyphs that come from local
    * fonts: those a style's PBFs lack, and CJK with `local_ideographs_enabled`.
-   * Empty for the system's fonts alone.
    */
-  fallbackFontFaces?: string;
+  fallbackFontFaces?: unknown;
   /**
    * Whether the map draws from the system's fonts what the style's fonts and
    * `fallback_font_faces` don't: fonts that the platform's font matcher picks
@@ -4877,13 +4791,13 @@ export interface PluginTileFetchInfo {
 }
 
 /**
- * UTF-8 GeoJSON payload with optional cache timestamps.
+ * GeoJSON payload with optional cache timestamps.
  *
  * See `mln_plugin_tile_json` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export interface PluginTileJson {
-  json?: unknown;
+  json: unknown;
   times?: PluginTileTimes;
 }
 
@@ -5584,7 +5498,7 @@ export interface RenderedFeatureQueryOptions {
   layerIds?: readonly string[];
   /**
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/)
-   * that each feature must match. Empty matches every feature.
+   * that each feature must match. Without it, every feature matches.
    */
   filter?: unknown;
 }
@@ -6007,7 +5921,7 @@ export interface RuntimeEvent {
    */
   readonly generation: bigint;
   /**
-   * The error's text for an event that reports a failure, or empty.
+   * The error or diagnostic text for an event that carries one, or empty.
    */
   readonly message: string;
   readonly payload: RuntimeEventPayload;
@@ -6207,6 +6121,7 @@ export type RuntimeEventPayload =
   | { readonly kind: "sprite"; readonly value: RuntimeEventSprite }
   | { readonly kind: "cameraNotch"; readonly value: RuntimeEventCameraNotch }
   | { readonly kind: "cameraMotion"; readonly value: RuntimeEventCameraMotion }
+  | { readonly kind: "styleLoaded"; readonly value: RuntimeEventStyleLoaded }
   | { readonly kind: "none" }
   | {
       readonly kind: "unknown";
@@ -6276,7 +6191,24 @@ export interface RuntimeEventStyleImage {
 }
 
 /**
+ * The details of `RuntimeEventType.mapStyleLoaded`.
+ *
+ * See `mln_runtime_event_style_loaded` in the
+ * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
+ */
+export interface RuntimeEventStyleLoaded {
+  /**
+   * The number of non-fatal warnings collected while parsing the style. When
+   * non-zero, read them with `MapHandle.listStyleWarnings()`.
+   */
+  readonly warningCount: number;
+}
+
+/**
  * The details of `RuntimeEventType.mapTileAction`.
+ *
+ * When `operation` is `TileOperation.error`, `RuntimeEvent.message` holds the
+ * error's text.
  *
  * See `mln_runtime_event_tile_action` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/runtime_8h.html).
@@ -6475,7 +6407,7 @@ export interface SourceFeatureQueryOptions {
   sourceLayerIds?: readonly string[];
   /**
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/)
-   * that each feature must match. Empty matches every feature.
+   * that each feature must match. Without it, every feature matches.
    */
   filter?: unknown;
 }
@@ -6626,15 +6558,15 @@ export interface StyleExpressionInputs {
    */
   colorRampParameter?: number;
   /**
-   * The feature to evaluate against, as a GeoJSON feature, or empty for none.
+   * The feature to evaluate against, as a GeoJSON feature.
    */
   feature?: unknown;
   /**
-   * The feature's state, as a JSON object, or empty for none.
+   * The feature's state, as a JSON object.
    */
   featureState?: unknown;
   /**
-   * The values that `global-state` reads, as a JSON object, or empty for none.
+   * The values that `global-state` reads, as a JSON object.
    */
   globalState?: unknown;
   /**

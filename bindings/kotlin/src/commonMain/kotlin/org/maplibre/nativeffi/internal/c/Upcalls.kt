@@ -24,25 +24,6 @@ internal object Upcalls {
     contain("release_user_data", Unit) { CallbackRoots.release(userData) }
 
   @JvmStatic
-  fun logHandlerCallback(
-    userData: Long,
-    severity: Int,
-    event: Int,
-    code: Long,
-    message: Long,
-  ): Unit = run {
-    upcall<LogHandler, Boolean>("mln_log_callback", userData, false) { value ->
-      value.callback(
-        LogSeverity.of(severity.toUInt()),
-        LogEvent.of(event.toUInt()),
-        code,
-        readViewString(message),
-      )
-      true
-    }
-  }
-
-  @JvmStatic
   fun pluginSourceHandlerFetchTile(userData: Long, info: Long, request: Long): Unit = run {
     val requestOwner = TileRequestHandle.wrap(request)
     if (
@@ -167,7 +148,6 @@ internal expect object UpcallStubs {
   val completion: Long
   val completionRelease: Long
   val releaseRoot: Long
-  val logHandlerCallback: Long
   val pluginSourceHandlerFetchTile: Long
   val pluginSourceHandlerCancelTile: Long
   val resourceRequestCancelHandlerCallback: Long

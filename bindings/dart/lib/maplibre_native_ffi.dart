@@ -7,8 +7,8 @@
 /// renders to a surface or offers its texture as readback. On Windows, render
 /// through Vulkan.
 ///
-/// Native code never waits on a Dart callback. Resource providers, the log
-/// callback, and cancel callbacks run on the registering isolate after native
+/// Native code never waits on a Dart callback. Resource providers, event
+/// handlers, and cancel callbacks run on the registering isolate after native
 /// code has moved on, and an exception that one throws goes to the registering
 /// zone's error handler.
 ///
@@ -26,8 +26,8 @@
 /// `setStyleLayerProperty('roads', 'line-color', 'red')` needs no inner
 /// quotes. A JSON parameter is always a value: `null` is JSON null, such as the
 /// null that restores a layer property's default. In a record member, `null` is
-/// absent, which native code reads as empty, as for a filter, an expression
-/// input, or cluster properties, where JSON null means nothing. A value that
+/// absent, as for a filter, an expression input, or cluster properties, where
+/// JSON null means nothing. A value that
 /// `jsonEncode` rejects throws its error before the call reaches native code.
 /// Returned JSON is the value that `jsonDecode` reads, and absent JSON is
 /// `null`, as JSON null is. A value compares its JSON members by content.

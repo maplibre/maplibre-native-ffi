@@ -34,8 +34,6 @@ import type {
   JsonDocument,
   LatLng,
   LibraryCapabilities,
-  LogHandler,
-  LogSeverityFlag,
   LogicalExtent,
   MapCreateOptions,
   MapOptions,
@@ -137,8 +135,6 @@ export interface NativeOperations {
     kind: GpuTextureKind,
   ): GpuTextureInfo;
   mln_library_get_capabilities(): LibraryCapabilities;
-  mln_log_set_async_severity_mask(mask: LogSeverityFlag): void;
-  mln_log_set_callback(handler: LogHandler | undefined): void;
   mln_map_abandon_target(
     map: bigint,
     keepGraphics: boolean,
@@ -297,6 +293,7 @@ export interface NativeOperations {
   ): readonly LatLng[];
   mln_map_list_style_layers(map: bigint, completion: NativeCompletion): void;
   mln_map_list_style_sources(map: bigint, completion: NativeCompletion): void;
+  mln_map_list_style_warnings(map: bigint, completion: NativeCompletion): void;
   mln_map_move_style_layer(
     map: bigint,
     layerId: string,

@@ -117,7 +117,7 @@ export default defineConfig({
             "guides/camera",
             "guides/style",
             "guides/query",
-            "guides/events-and-logs",
+            "guides/events",
             "guides/network",
             "guides/offline",
           ],

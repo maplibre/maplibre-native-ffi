@@ -81,9 +81,8 @@ public class NetworkTest {
                 // This call ends the request, even when it throws.
                 request.deliver(
                     new PluginTileResponse.Geojson(
-                        PluginTileJson.of()
-                            .withJson(
-                                geojsonForTile(info.getTileId()))))));
+                        PluginTileJson.of(
+                            geojsonForTile(info.getTileId()))))));
     RegistryHandle registry = builder.build();
     builder.dispose();
 

@@ -145,6 +145,7 @@ typedef enum MLN_BINDING(
   MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH = 1U << 4U,
   MLN_MAP_CREATE_OPTION_TERRAIN_DRAPE_MEMORY_LIMIT = 1U << 5U,
   MLN_MAP_CREATE_OPTION_ANTIALIASING_SAMPLE_COUNT = 1U << 6U,
+  MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES = 1U << 7U,
 } mln_map_create_option_field;
 
 /** A set of mln_map_create_option_field bits. */
@@ -176,9 +177,12 @@ typedef struct mln_map_create_options {
    * text that glyph PBFs can't shape, such as Myanmar or Devanagari, or all
    * the text of a style without glyph PBFs, and draw the glyphs that come
    * from local fonts: those a style's PBFs lack, and CJK with
-   * `local_ideographs_enabled`. Empty for the system's fonts alone.
+   * `local_ideographs_enabled`. Omit
+   * `MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES` from `fields` for the system's
+   * fonts alone.
    */
-  mln_buffer_view fallback_font_faces;
+  mln_json_value fallback_font_faces
+    MLN_BINDING("mask=fields;bit=MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES");
   /**
    * Whether the map draws from the system's fonts what the style's fonts and
    * `fallback_font_faces` don't: fonts that the platform's font matcher picks
@@ -764,8 +768,8 @@ typedef union mln_camera_fit_area_data {
   /**
    * A GeoJSON geometry object with at least one coordinate, not a feature.
    */
-  mln_buffer_view geometry_json
-    MLN_BINDING("variant=MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;encoding=json");
+  mln_json_value geometry_json
+    MLN_BINDING("variant=MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON");
 } mln_camera_fit_area_data;
 
 /**
@@ -1118,8 +1122,8 @@ typedef union mln_offline_region_shape {
   mln_lat_lng_bounds bounds
     MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID");
   /** A GeoJSON geometry object with at least one coordinate. */
-  mln_buffer_view geometry
-    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;encoding=json");
+  mln_json_value geometry
+    MLN_BINDING("variant=MLN_OFFLINE_REGION_DEFINITION_GEOMETRY");
 } mln_offline_region_shape;
 
 /** The area, zoom range, and style that an offline region covers. */
@@ -1974,8 +1978,8 @@ MLN_API mln_status mln_map_end_command_group(
 MLN_BINDING("execution=command")
 MLN_API mln_status mln_map_set_feature_state(
   mln_map map, const mln_feature_state_selector* selector,
-  mln_buffer_view state MLN_BINDING("encoding=json"),
-  const mln_completion* completion, mln_diagnostic* out_diagnostic
+  const mln_json_value* state, const mln_completion* completion,
+  mln_diagnostic* out_diagnostic
 ) MLN_NOEXCEPT;
 
 /**
@@ -2050,20 +2054,24 @@ MLN_API mln_status mln_map_release(
 typedef enum mln_json_document_kind : uint32_t {
   /** A URL that the library loads the document from. */
   MLN_JSON_DOCUMENT_KIND_URL = 1,
-  /** The document's JSON text itself. */
+  /** The document's UTF-8 JSON text itself. */
   MLN_JSON_DOCUMENT_KIND_TEXT = 2,
+  /** The document encoded in `mln_wire` binary JSON format. */
+  MLN_JSON_DOCUMENT_KIND_WIRE = 3,
 } mln_json_document_kind;
 
-/** The location or text of each kind of JSON document. */
+/** The location, text, or binary JSON of each kind of JSON document. */
 typedef union mln_json_document_data {
   mln_buffer_view url MLN_BINDING("variant=MLN_JSON_DOCUMENT_KIND_URL");
   mln_buffer_view text
     MLN_BINDING("variant=MLN_JSON_DOCUMENT_KIND_TEXT;encoding=json");
+  mln_buffer_view wire
+    MLN_BINDING("variant=MLN_JSON_DOCUMENT_KIND_WIRE;encoding=bytes");
 } mln_json_document_data;
 
 /**
- * A JSON document, such as a style or GeoJSON data: a URL to load it from, or
- * its text.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from,
+ * UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
  */
 typedef struct mln_json_document {
   uint32_t size;
@@ -2085,13 +2093,13 @@ typedef struct mln_json_document {
  *
  * Returns:
  * - MLN_STATUS_INVALID_ARGUMENT when `style` has an unknown kind, or an empty
- *   URL or text.
+ *   URL, text, or wire buffer.
  *
  * Completes with:
  * - MLN_STATUS_NATIVE_ERROR when the style document at a URL fails to load or
  *   isn't a valid style.
- * - MLN_STATUS_INVALID_ARGUMENT when style JSON text isn't a valid style. The
- *   map keeps its current style.
+ * - MLN_STATUS_INVALID_ARGUMENT when inline style JSON (text or wire) isn't a
+ *   valid style. The map keeps its current style.
  * - MLN_STATUS_CANCELLED when the map is released, or another call to this
  *   function loads another style, before the style document parses.
  */

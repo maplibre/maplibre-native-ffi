@@ -54,6 +54,18 @@ impl<'py> GeneratedInputStorage<'py> {
         self.buffer(text, true)
     }
 
+    /// Serializes a JSON value, where None is JSON null, as the text value that
+    /// native takes.
+    fn json_value(&mut self, value: Bound<'py, PyAny>) -> PyResult<sys::mln_json_value> {
+        Ok(sys::mln_json_value {
+            size: std::mem::size_of::<sys::mln_json_value>() as u32,
+            kind: sys::MLN_JSON_VALUE_KIND_TEXT,
+            data: sys::mln_json_value_data {
+                text: self.json(value, false)?,
+            },
+        })
+    }
+
     fn keep_array<T: 'static>(&mut self, values: Vec<T>) -> *const T {
         self.storage.array(values)
     }

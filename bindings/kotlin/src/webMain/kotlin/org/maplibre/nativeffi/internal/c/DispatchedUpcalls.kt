@@ -19,14 +19,6 @@ internal object DispatchedUpcalls {
         if (isCallbackRoot(unsignedWord(argInt(arguments, 0))))
           Upcalls.releaseRoot(unsignedWord(argInt(arguments, 0)))
         else Upcalls.completionRelease(unsignedWord(argInt(arguments, 0)))
-      "mln_log_callback" ->
-        Upcalls.logHandlerCallback(
-          unsignedWord(argInt(arguments, 0)),
-          argInt(arguments, 1),
-          argInt(arguments, 2),
-          argLong(arguments, 3),
-          unsignedWord(argInt(arguments, 4)),
-        )
       "mln_plugin_source_fetch_tile_callback" ->
         Upcalls.pluginSourceHandlerFetchTile(
           unsignedWord(argInt(arguments, 0)),

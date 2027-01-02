@@ -680,7 +680,7 @@ public enum CameraFitArea: Equatable, Hashable, Sendable {
       .coordinates = try item.nativeValue(arena: arena)
     case let .geometryJson(item): raw
       .kind = MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON; raw.data
-      .geometry_json = arena.view(item)
+      .geometry_json = arena.json(item)
     }
     return raw
   }
@@ -1906,8 +1906,8 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
   /// text that glyph PBFs can't shape, such as Myanmar or Devanagari, or all
   /// the text of a style without glyph PBFs, and draw the glyphs that come from
   /// local fonts: those a style's PBFs lack, and CJK with
-  /// `local_ideographs_enabled`. Empty for the system's fonts alone.
-  public var fallbackFontFaces: String
+  /// `local_ideographs_enabled`.
+  public var fallbackFontFaces: String?
   /// Whether the map draws from the system's fonts what the style's fonts and
   /// `fallback_font_faces` don't: fonts that the platform's font matcher picks
   /// for the font stack's names, or for the character and the user's preferred
@@ -1946,7 +1946,7 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
     mapMode: MapMode = .init(rawValue: 0),
     eventMask: RuntimeEventFlag? = nil,
     tileCacheEnabled: Bool? = nil,
-    fallbackFontFaces: String = "",
+    fallbackFontFaces: String? = nil,
     systemFontsEnabled: Bool? = nil,
     localIdeographsEnabled: Bool? = nil,
     terrainSkirtLength: TerrainSkirtLength? = nil,
@@ -1981,7 +1981,10 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
       raw.fields |= MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED.rawValue; raw
         .tile_cache_enabled = item
     }
-    raw.fallback_font_faces = arena.view(fallbackFontFaces)
+    if let item = fallbackFontFaces {
+      raw.fields |= MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES.rawValue; raw
+        .fallback_font_faces = arena.json(item)
+    }
     if let item = systemFontsEnabled {
       raw.fields |= MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED.rawValue; raw
         .system_fonts_enabled = item
@@ -2781,8 +2784,8 @@ public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
         .rawValue: return .bounds(LatLngBounds(raw: raw.shape
             .bounds)) case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
                   .rawValue: return try .geometry(NativeString.copyUTF8(
-          data: raw.shape.geometry.data,
-          size: raw.shape.geometry.size
+          data: raw.shape.geometry.data.text.data,
+          size: raw.shape.geometry.data.text.size
         )) default: return .unknown(
           raw.type.rawValue,
           recordBytes
@@ -2812,7 +2815,7 @@ public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
       .bounds = item.nativeValue()
     case let .geometry(item): raw
       .type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY; raw.shape.geometry = arena
-      .view(item)
+      .json(item)
     case .unknown: throw MaplibreError
       .invalidArgument("unknown union variant cannot be submitted")
     }

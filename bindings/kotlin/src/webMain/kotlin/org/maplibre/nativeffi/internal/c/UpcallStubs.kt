@@ -21,9 +21,6 @@ internal actual object UpcallStubs {
   actual val releaseRoot: Long
     get() = upcallFunction("mln_user_data_release")
 
-  actual val logHandlerCallback: Long
-    get() = upcallFunction("mln_log_callback")
-
   actual val pluginSourceHandlerFetchTile: Long
     get() = upcallFunction("mln_plugin_source_fetch_tile_callback")
 

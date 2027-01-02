@@ -6,7 +6,7 @@ namespace Maplibre.NativeFfi.Tests;
 public sealed class ProcessExitTests
 {
     // Maplibre.NativeFfi.ExitProbe builds beside this assembly. It returns from Main with a
-    // runtime, a map, a held request, and the log callback all live.
+    // runtime, a map, a held request, and their callbacks all live.
     [Fact]
     public async Task AProcessExitsCleanlyWithLiveHandlesAndCallbacks()
     {

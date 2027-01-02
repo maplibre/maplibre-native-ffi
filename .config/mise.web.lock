@@ -40,6 +40,41 @@ checksum_source = "mise-versions"
 url = "https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-windows.tar.gz"
 url_api = "https://api.github.com/repos/WebAssembly/binaryen/releases/assets/829250050"
 
+[[tools."github:sargunv/wasm-reshape"]]
+version = "0.1.0"
+backend = "github:sargunv/wasm-reshape"
+specifiers = ["0.1.0"]
+
+[tools."github:sargunv/wasm-reshape"."platforms.linux-arm64"]
+checksum = "sha256:73a0856fb17f9f428d5fa117e2dd80dc7c8b13d71e2d0199846f8b9d37230859"
+checksum_source = "mise-versions"
+url = "https://github.com/sargunv/wasm-reshape/releases/download/v0.1.0/wasm-reshape-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/sargunv/wasm-reshape/releases/assets/988299162"
+
+[tools."github:sargunv/wasm-reshape"."platforms.linux-x64"]
+checksum = "sha256:7a7b379ebded5c150e8ff3b31fc453f8e6d0c2f79b971e4ef656c9df7e8fb613"
+checksum_source = "mise-versions"
+url = "https://github.com/sargunv/wasm-reshape/releases/download/v0.1.0/wasm-reshape-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/sargunv/wasm-reshape/releases/assets/988299213"
+
+[tools."github:sargunv/wasm-reshape"."platforms.macos-arm64"]
+checksum = "sha256:0a2fc08bb0cd17151454393f0f4d5a231408e08f7d784cb239758ed85e8d96bc"
+checksum_source = "mise-versions"
+url = "https://github.com/sargunv/wasm-reshape/releases/download/v0.1.0/wasm-reshape-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/sargunv/wasm-reshape/releases/assets/988299152"
+
+[tools."github:sargunv/wasm-reshape"."platforms.windows-arm64"]
+checksum = "sha256:407038c3b8b0725877c0a12425937448290f1bebf704db994127780fe9983904"
+checksum_source = "mise-versions"
+url = "https://github.com/sargunv/wasm-reshape/releases/download/v0.1.0/wasm-reshape-aarch64-pc-windows-gnullvm.zip"
+url_api = "https://api.github.com/repos/sargunv/wasm-reshape/releases/assets/988299156"
+
+[tools."github:sargunv/wasm-reshape"."platforms.windows-x64"]
+checksum = "sha256:ae46b5bbe0f918b46e1596f5b6ce5aa03efea82d9cab58d53a4b7213ccd92d5c"
+checksum_source = "mise-versions"
+url = "https://github.com/sargunv/wasm-reshape/releases/download/v0.1.0/wasm-reshape-x86_64-pc-windows-gnu.zip"
+url_api = "https://api.github.com/repos/sargunv/wasm-reshape/releases/assets/988299154"
+
 [[tools."github:wasm-bindgen/wasm-bindgen"]]
 version = "0.2.131"
 backend = "github:wasm-bindgen/wasm-bindgen"

@@ -54,34 +54,32 @@ void mln_doc_style(const uint8_t* pixels) {
   // #endregion load
 
   // #region add
+  const mln_json_value source = mln_json_value_from_cstr(
+    "{\"type\":\"raster\",\"tileSize\":256,"
+    "\"tiles\":[\"https://tiles.example.com/{z}/{x}/{y}.png\"]}"
+  );
   mln_map_add_style_source_json(
-    map, mln_buffer_view_from_cstr("satellite"),
-    mln_buffer_view_from_cstr(
-      "{\"type\":\"raster\",\"tileSize\":256,"
-      "\"tiles\":[\"https://tiles.example.com/{z}/{x}/{y}.png\"]}"
-    ),
-    NULL, NULL
+    map, mln_buffer_view_from_cstr("satellite"), &source, NULL, NULL
   );
 
   // Draw the layer under the "countries-label" layer.
+  const mln_json_value layer = mln_json_value_from_cstr(
+    "{\"id\":\"satellite\",\"type\":\"raster\",\"source\":"
+    "\"satellite\"}"
+  );
   mln_map_add_style_layer_json(
-    map,
-    mln_buffer_view_from_cstr(
-      "{\"id\":\"satellite\",\"type\":\"raster\",\"source\":"
-      "\"satellite\"}"
-    ),
-    mln_buffer_view_from_cstr("countries-label"), NULL, NULL
+    map, &layer, mln_buffer_view_from_cstr("countries-label"), NULL,
+    NULL
   );
   // #endregion add
 
   // #region geojson
+  const mln_json_value points = mln_json_value_from_cstr(
+    "{\"type\":\"geojson\","
+    "\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
+  );
   mln_map_add_style_source_json(
-    map, mln_buffer_view_from_cstr("points"),
-    mln_buffer_view_from_cstr(
-      "{\"type\":\"geojson\","
-      "\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
-    ),
-    NULL, NULL
+    map, mln_buffer_view_from_cstr("points"), &points, NULL, NULL
   );
   const mln_json_document point = {
     .size = sizeof(mln_json_document),
@@ -100,19 +98,19 @@ void mln_doc_style(const uint8_t* pixels) {
     mln_buffer_view_from_cstr("satellite");
   const mln_buffer_view boundaries =
     mln_buffer_view_from_cstr("countries-boundary");
+  const mln_json_value hidden = mln_json_value_from_cstr("\"none\"");
+  const mln_json_value color = mln_json_value_from_cstr(
+    "[\"interpolate\",[\"linear\"],[\"zoom\"],5,\"#9cf\",12,\"#06c\"]"
+  );
 
   // Show both changes in the same frame.
   mln_map_begin_command_group(map, NULL, NULL);
   mln_map_set_style_layer_property(
-    map, satellite, mln_buffer_view_from_cstr("visibility"),
-    mln_buffer_view_from_cstr("\"none\""), NULL, NULL
+    map, satellite, mln_buffer_view_from_cstr("visibility"), &hidden,
+    NULL, NULL
   );
   mln_map_set_style_layer_property(
-    map, boundaries, mln_buffer_view_from_cstr("line-color"),
-    mln_buffer_view_from_cstr(
-      "[\"interpolate\",[\"linear\"],[\"zoom\"],5,\"#9cf\",12,\"#"
-      "06c\"]"
-    ),
+    map, boundaries, mln_buffer_view_from_cstr("line-color"), &color,
     NULL, NULL
   );
   mln_map_end_command_group(map, NULL, NULL);
@@ -131,13 +129,12 @@ void mln_doc_style(const uint8_t* pixels) {
     map, mln_buffer_view_from_cstr("marker"), &image, NULL, NULL, NULL
   );
 
+  const mln_json_value markers = mln_json_value_from_cstr(
+    "{\"id\":\"markers\",\"type\":\"symbol\",\"source\":\"points\","
+    "\"layout\":{\"icon-image\":\"marker\"}}"
+  );
   mln_map_add_style_layer_json(
-    map,
-    mln_buffer_view_from_cstr(
-      "{\"id\":\"markers\",\"type\":\"symbol\",\"source\":\"points\","
-      "\"layout\":{\"icon-image\":\"marker\"}}"
-    ),
-    (mln_buffer_view){0}, NULL, NULL
+    map, &markers, (mln_buffer_view){0}, NULL, NULL
   );
   // #endregion image
 }

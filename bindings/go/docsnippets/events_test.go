@@ -1,4 +1,4 @@
-// Snippets for the docs site's Events and logs page. They compile with the
+// Snippets for the docs site's Events page. They compile with the
 // tests, which never run them.
 package docsnippets
 
@@ -12,9 +12,9 @@ func onStyleLoaded() {}
 
 func onLoadingFailed(message string) {}
 
-func writeLog(severity maplibre.LogSeverity, message string) {}
+func showWarnings(json string) {}
 
-func eventsAndLogs(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
+func events(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 	var m *maplibre.MapHandle
 
 	// #region handler
@@ -58,26 +58,21 @@ func eventsAndLogs(ctx context.Context, runtime *maplibre.RuntimeHandle) error {
 		return err
 	}
 
-	// #region logs
-	err = maplibre.SetLogCallback(&maplibre.LogHandler{
-		// Runs on a library thread, and can't call the library.
-		Callback: func(
-			severity maplibre.LogSeverity,
-			_ maplibre.LogEvent,
-			_ int64,
-			message string,
-		) {
-			writeLog(severity, message)
-		},
-	})
+	// #region warnings
+	listed, err := m.ListStyleWarnings()
 	if err != nil {
 		return err
 	}
-	// #endregion logs
+	warnings, err := listed.Await(ctx)
+	if err != nil {
+		return err
+	}
+	showWarnings(warnings)
+	// #endregion warnings
 	return nil
 }
 
 // An example without an output comment compiles but never runs.
-func Example_eventsAndLogs() {
-	_ = eventsAndLogs(context.Background(), nil)
+func Example_events() {
+	_ = events(context.Background(), nil)
 }

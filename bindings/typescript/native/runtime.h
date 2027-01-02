@@ -107,6 +107,8 @@ bool mln_ts_reject_later(
 // JavaScript to C. Each reads one value and throws a TypeError or a RangeError
 // that names `path` when the value has the wrong shape.
 bool mln_ts_is_absent(mln_ts_call* call, napi_value value);
+/** Whether a value is undefined, unlike null, which is a JSON value. */
+bool mln_ts_is_undefined(mln_ts_call* call, napi_value value);
 bool mln_ts_is_object(mln_ts_call* call, napi_value value);
 bool mln_ts_member(
   mln_ts_call* call, napi_value object, const char* key, napi_value* out
@@ -150,6 +152,10 @@ bool mln_ts_read_text_view(
  */
 bool mln_ts_read_json_view(
   mln_ts_call* call, napi_value value, mln_buffer_view* out, const char* path
+);
+/** As mln_ts_read_json_view(), but undefined throws a TypeError. */
+bool mln_ts_read_json_value(
+  mln_ts_call* call, napi_value value, mln_json_value* out, const char* path
 );
 /** A copy of the bytes of a Uint8Array, which lives for the call. */
 bool mln_ts_read_bytes_view(

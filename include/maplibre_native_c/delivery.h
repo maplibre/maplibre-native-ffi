@@ -37,7 +37,7 @@ typedef struct mln_delivery_queue_options {
    * Lifetimes:
    * Runs once after the last use, possibly after disposal returns. Keep
    * the function callable until then. A registration can retain its data
-   * indefinitely. For example, a process-wide log handler keeps its data
+   * indefinitely. For example, a runtime event handler keeps its data
    * until you clear or replace it.
    */
   mln_user_data_release release_abandoned_user_data

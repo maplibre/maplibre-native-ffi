@@ -52,8 +52,8 @@ labels:
           The library's behavior behind the API, outside rendering: the runtime,
           threads, wakes, and event delivery; maps, the camera, styles, sources,
           layers, and feature state; queries and projection; resource providers,
-          cache, and offline; and logging. Render sessions, surfaces, and
-          backends are rendering, even where the runtime drives them.
+          cache, and offline. Render sessions, surfaces, and backends are
+          rendering, even where the runtime drives them.
         area:rendering: >-
           Turning a map into pixels: render sessions and drivers, targets,
           surfaces, textures, readback, frame pacing, the OpenGL, Vulkan, Metal,

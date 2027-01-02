@@ -183,6 +183,10 @@ static napi_valuetype type_of(mln_ts_call* call, napi_value value) {
   return type;
 }
 
+bool mln_ts_is_undefined(mln_ts_call* call, napi_value value) {
+  return type_of(call, value) == napi_undefined;
+}
+
 bool mln_ts_is_absent(mln_ts_call* call, napi_value value) {
   napi_valuetype type = type_of(call, value);
   return type == napi_undefined || type == napi_null;
@@ -382,6 +386,17 @@ bool mln_ts_read_json_view(
     return fail_type(call, path, "a JSON value");
   }
   return mln_ts_read_text_view(call, text, out, path);
+}
+
+bool mln_ts_read_json_value(
+  mln_ts_call* call, napi_value value, mln_json_value* out, const char* path
+) {
+  if (type_of(call, value) == napi_undefined) {
+    return fail_type(call, path, "a JSON value");
+  }
+  out->size = sizeof *out;
+  out->kind = MLN_JSON_VALUE_KIND_TEXT;
+  return mln_ts_read_json_view(call, value, &out->data.text, path);
 }
 
 bool mln_ts_read_bytes_view(

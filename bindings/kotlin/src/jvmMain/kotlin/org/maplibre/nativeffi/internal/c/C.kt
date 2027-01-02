@@ -85,10 +85,6 @@ internal actual object C {
     Ffm.downcall("mln_handle_dispose", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_library_get_capabilities =
     Ffm.downcall("mln_library_get_capabilities", JAVA_INT, JAVA_LONG, JAVA_LONG)
-  private val mln_log_set_async_severity_mask =
-    Ffm.downcall("mln_log_set_async_severity_mask", JAVA_INT, JAVA_INT, JAVA_LONG)
-  private val mln_log_set_callback =
-    Ffm.downcall("mln_log_set_callback", JAVA_INT, JAVA_LONG, JAVA_LONG)
   private val mln_map_abandon_target =
     Ffm.downcall("mln_map_abandon_target", JAVA_INT, JAVA_LONG, JAVA_BOOLEAN, JAVA_LONG, JAVA_LONG)
   private val mln_map_acquire_frame =
@@ -98,7 +94,7 @@ internal actual object C {
       "mln_map_add_style_layer_json",
       JAVA_INT,
       JAVA_LONG,
-      mln_buffer_view,
+      JAVA_LONG,
       mln_buffer_view,
       JAVA_LONG,
       JAVA_LONG,
@@ -109,7 +105,7 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -346,6 +342,8 @@ internal actual object C {
     Ffm.downcall("mln_map_list_style_layers", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_list_style_sources =
     Ffm.downcall("mln_map_list_style_sources", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
+  private val mln_map_list_style_warnings =
+    Ffm.downcall("mln_map_list_style_warnings", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_LONG)
   private val mln_map_move_style_layer =
     Ffm.downcall(
       "mln_map_move_style_layer",
@@ -459,7 +457,7 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       JAVA_LONG,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -490,7 +488,7 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -516,7 +514,7 @@ internal actual object C {
       JAVA_LONG,
       mln_buffer_view,
       mln_buffer_view,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -526,7 +524,7 @@ internal actual object C {
       JAVA_INT,
       JAVA_LONG,
       mln_buffer_view,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
     )
@@ -771,7 +769,7 @@ internal actual object C {
     Ffm.downcall(
       "mln_style_expression_create",
       JAVA_INT,
-      mln_buffer_view,
+      JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
       JAVA_LONG,
@@ -918,12 +916,6 @@ internal actual object C {
   actual fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int =
     mln_library_get_capabilities.invokeExact(outCapabilities, outDiagnostic) as Int
 
-  actual fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int =
-    mln_log_set_async_severity_mask.invokeExact(mask, outDiagnostic) as Int
-
-  actual fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int =
-    mln_log_set_callback.invokeExact(handler, outDiagnostic) as Int
-
   actual fun mln_map_abandon_target(
     map: Long,
     keepGraphics: Boolean,
@@ -943,7 +935,7 @@ internal actual object C {
   ): Int =
     mln_map_add_style_layer_json.invokeExact(
       map,
-      Ffm.value(layerJson, mln_buffer_view),
+      layerJson,
       Ffm.value(beforeLayerId, mln_buffer_view),
       completion,
       outDiagnostic,
@@ -959,7 +951,7 @@ internal actual object C {
     mln_map_add_style_source_json.invokeExact(
       map,
       Ffm.value(sourceId, mln_buffer_view),
-      Ffm.value(sourceJson, mln_buffer_view),
+      sourceJson,
       completion,
       outDiagnostic,
     ) as Int
@@ -1285,6 +1277,9 @@ internal actual object C {
   actual fun mln_map_list_style_sources(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_map_list_style_sources.invokeExact(map, completion, outDiagnostic) as Int
 
+  actual fun mln_map_list_style_warnings(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_map_list_style_warnings.invokeExact(map, completion, outDiagnostic) as Int
+
   actual fun mln_map_move_style_layer(
     map: Long,
     layerId: Long,
@@ -1446,13 +1441,7 @@ internal actual object C {
     completion: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_map_set_feature_state.invokeExact(
-      map,
-      selector,
-      Ffm.value(state, mln_buffer_view),
-      completion,
-      outDiagnostic,
-    ) as Int
+    mln_map_set_feature_state.invokeExact(map, selector, state, completion, outDiagnostic) as Int
 
   actual fun mln_map_set_frame_pacing(map: Long, options: Long, outDiagnostic: Long): Int =
     mln_map_set_frame_pacing.invokeExact(map, options, outDiagnostic) as Int
@@ -1490,7 +1479,7 @@ internal actual object C {
     mln_map_set_global_state_property.invokeExact(
       map,
       Ffm.value(propertyName, mln_buffer_view),
-      Ffm.value(value, mln_buffer_view),
+      value,
       completion,
       outDiagnostic,
     ) as Int
@@ -1534,7 +1523,7 @@ internal actual object C {
       map,
       Ffm.value(layerId, mln_buffer_view),
       Ffm.value(propertyName, mln_buffer_view),
-      Ffm.value(value, mln_buffer_view),
+      value,
       completion,
       outDiagnostic,
     ) as Int
@@ -1549,7 +1538,7 @@ internal actual object C {
     mln_map_set_style_root_property.invokeExact(
       map,
       Ffm.value(propertyName, mln_buffer_view),
-      Ffm.value(value, mln_buffer_view),
+      value,
       completion,
       outDiagnostic,
     ) as Int
@@ -1892,12 +1881,8 @@ internal actual object C {
     outExpression: Long,
     outDiagnostic: Long,
   ): Int =
-    mln_style_expression_create.invokeExact(
-      Ffm.value(expression, mln_buffer_view),
-      options,
-      outExpression,
-      outDiagnostic,
-    ) as Int
+    mln_style_expression_create.invokeExact(expression, options, outExpression, outDiagnostic)
+      as Int
 
   actual fun mln_style_expression_evaluate(
     expression: Long,

@@ -438,7 +438,7 @@ private constructor(
 
   /**
    * This handle's commands without their completions. A discarding call returns once native accepts
-   * the command, and native logs a command that fails as a warning.
+   * the command, and a command that fails afterward goes unreported.
    */
   public val discarding: RuntimeDiscarding
     get() = RuntimeDiscarding.wrap(this)

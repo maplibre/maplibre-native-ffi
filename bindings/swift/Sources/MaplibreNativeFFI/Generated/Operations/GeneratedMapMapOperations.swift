@@ -297,7 +297,7 @@ public extension MapHandle {
       try mln_map_set_feature_state(
         raw,
         arena.store(bindingArg0.nativeValue(arena: arena)),
-        arena.view(bindingArg1),
+        arena.store(arena.json(bindingArg1)),
         completion,
         diagnostic
       )
@@ -352,7 +352,7 @@ public extension MapHandle {
   ///   URL or text.
   /// - `Status.nativeError` when the style document at a URL fails to load or
   ///   isn't a valid style.
-  /// - `Status.invalidArgument` when style JSON text isn't a valid style. The
+  /// - `Status.invalidArgument` when inline style JSON isn't a valid style. The
   ///   map keeps its current style.
   /// - `Status.cancelled` when the map is released, or another call to this
   ///   function loads another style, before the style document parses.
@@ -438,7 +438,7 @@ public extension MapHandleDiscarding {
       .nativeInvoke { raw, arena, diagnostic in try mln_map_set_feature_state(
         raw,
         arena.store(bindingArg0.nativeValue(arena: arena)),
-        arena.view(bindingArg1),
+        arena.store(arena.json(bindingArg1)),
         nil,
         diagnostic
       ) }

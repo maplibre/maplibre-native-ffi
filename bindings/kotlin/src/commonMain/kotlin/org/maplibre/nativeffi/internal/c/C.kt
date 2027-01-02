@@ -80,10 +80,6 @@ internal expect object C {
 
   fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int
 
-  fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int
-
-  fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int
-
   fun mln_map_abandon_target(
     map: Long,
     keepGraphics: Boolean,
@@ -301,6 +297,8 @@ internal expect object C {
   fun mln_map_list_style_layers(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_list_style_sources(map: Long, completion: Long, outDiagnostic: Long): Int
+
+  fun mln_map_list_style_warnings(map: Long, completion: Long, outDiagnostic: Long): Int
 
   fun mln_map_move_style_layer(
     map: Long,

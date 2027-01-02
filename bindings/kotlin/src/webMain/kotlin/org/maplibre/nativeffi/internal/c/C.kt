@@ -163,12 +163,6 @@ internal actual object C {
   actual fun mln_library_get_capabilities(outCapabilities: Long, outDiagnostic: Long): Int =
     mln_kw_mln_library_get_capabilities(word(outCapabilities), word(outDiagnostic))
 
-  actual fun mln_log_set_async_severity_mask(mask: Int, outDiagnostic: Long): Int =
-    mln_kw_mln_log_set_async_severity_mask(mask, word(outDiagnostic))
-
-  actual fun mln_log_set_callback(handler: Long, outDiagnostic: Long): Int =
-    mln_kw_mln_log_set_callback(word(handler), word(outDiagnostic))
-
   actual fun mln_map_abandon_target(
     map: Long,
     keepGraphics: Boolean,
@@ -588,6 +582,9 @@ internal actual object C {
 
   actual fun mln_map_list_style_sources(map: Long, completion: Long, outDiagnostic: Long): Int =
     mln_kw_mln_map_list_style_sources(bigInt(map), word(completion), word(outDiagnostic))
+
+  actual fun mln_map_list_style_warnings(map: Long, completion: Long, outDiagnostic: Long): Int =
+    mln_kw_mln_map_list_style_warnings(bigInt(map), word(completion), word(outDiagnostic))
 
   actual fun mln_map_move_style_layer(
     map: Long,
@@ -1421,12 +1418,6 @@ private fun mln_kw_mln_handle_dispose(p0: JsBigInt, p1: Int): Int =
 private fun mln_kw_mln_library_get_capabilities(p0: Int, p1: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_library_get_capabilities(p0, p1)")
 
-private fun mln_kw_mln_log_set_async_severity_mask(p0: Int, p1: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_log_set_async_severity_mask(p0, p1)")
-
-private fun mln_kw_mln_log_set_callback(p0: Int, p1: Int): Int =
-  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_log_set_callback(p0, p1)")
-
 private fun mln_kw_mln_map_abandon_target(p0: JsBigInt, p1: Int, p2: Int, p3: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_abandon_target(p0, p1, p2, p3)")
 
@@ -1676,6 +1667,9 @@ private fun mln_kw_mln_map_list_style_layers(p0: JsBigInt, p1: Int, p2: Int): In
 
 private fun mln_kw_mln_map_list_style_sources(p0: JsBigInt, p1: Int, p2: Int): Int =
   js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_list_style_sources(p0, p1, p2)")
+
+private fun mln_kw_mln_map_list_style_warnings(p0: JsBigInt, p1: Int, p2: Int): Int =
+  js("globalThis[Symbol.for('org.maplibre.nativeffi.c')].mln_map_list_style_warnings(p0, p1, p2)")
 
 private fun mln_kw_mln_map_move_style_layer(p0: JsBigInt, p1: Int, p2: Int, p3: Int, p4: Int): Int =
   js(

@@ -280,6 +280,7 @@ typedef enum mln_runtime_event_payload_type : uint32_t {
   MLN_RUNTIME_EVENT_PAYLOAD_SPRITE = 10,
   MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH = 11,
   MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION = 12,
+  MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED = 13,
 } mln_runtime_event_payload_type;
 
 /** Whether a camera change jumps or animates. */
@@ -602,7 +603,12 @@ typedef struct mln_tile_id {
   uint32_t canonical_y;
 } mln_tile_id;
 
-/** The details of MLN_RUNTIME_EVENT_MAP_TILE_ACTION. */
+/**
+ * The details of MLN_RUNTIME_EVENT_MAP_TILE_ACTION.
+ *
+ * When `operation` is MLN_TILE_OPERATION_ERROR, `mln_runtime_event.message`
+ * holds the error's text.
+ */
 typedef struct mln_runtime_event_tile_action {
   /** The source that the tile belongs to. */
   mln_buffer_view source_id;
@@ -646,6 +652,15 @@ typedef struct mln_runtime_event_offline_region_response_error {
   mln_resource_error_reason reason;
 } mln_runtime_event_offline_region_response_error;
 
+/** The details of MLN_RUNTIME_EVENT_MAP_STYLE_LOADED. */
+typedef struct mln_runtime_event_style_loaded {
+  /**
+   * The number of non-fatal warnings collected while parsing the style.
+   * When non-zero, read them with mln_map_list_style_warnings().
+   */
+  uint32_t warning_count;
+} mln_runtime_event_style_loaded;
+
 /** The details of an event, in the member that its `payload_type` names. */
 typedef union mln_runtime_event_payload {
   mln_runtime_event_camera_change camera_change
@@ -674,6 +689,8 @@ typedef union mln_runtime_event_payload {
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_NOTCH");
   mln_runtime_event_camera_motion camera_motion
     MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_CAMERA_MOTION");
+  mln_runtime_event_style_loaded style_loaded
+    MLN_BINDING("variant=MLN_RUNTIME_EVENT_PAYLOAD_STYLE_LOADED");
 } mln_runtime_event_payload;
 
 /** An event that a runtime or one of its maps raised. */
@@ -688,7 +705,7 @@ typedef struct mln_runtime_event {
    */
   uint64_t generation;
   mln_runtime_event_payload_type payload_type;
-  /** The error's text for an event that reports a failure, or empty. */
+  /** The error or diagnostic text for an event that carries one, or empty. */
   mln_buffer_view message;
   mln_runtime_event_payload payload MLN_BINDING(
     "tag=payload_type;empty_variant=MLN_RUNTIME_EVENT_PAYLOAD_NONE"

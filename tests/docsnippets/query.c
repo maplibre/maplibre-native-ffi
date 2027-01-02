@@ -89,11 +89,12 @@ void mln_doc_query(mln_map map, mln_screen_point point) {
   };
   const mln_source_feature_query_options source_options = {
     .size = sizeof(mln_source_feature_query_options),
-    .fields = MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS,
+    .fields = MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS |
+              MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER,
     .source_layer_ids = source_layers,
     .source_layer_id_count = 1,
     // A filter from the MapLibre style spec, as JSON.
-    .filter = mln_buffer_view_from_cstr(
+    .filter = mln_json_value_from_cstr(
       "[\"==\", [\"get\", \"class\"], \"motorway\"]"
     ),
   };

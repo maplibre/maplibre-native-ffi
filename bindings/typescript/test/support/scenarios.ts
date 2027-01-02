@@ -4,7 +4,6 @@
 import {
   CameraUpdateMode,
   type MapHandle,
-  setLogCallback,
   type ResourceRequestHandle,
   RuntimeEventType,
   RuntimeHandle,
@@ -112,7 +111,6 @@ const liveWork: object[] = [];
  * or the realm right after it returns. Returns the map.
  */
 export async function liveNativeWork(): Promise<MapHandle> {
-  setLogCallback({ callback: () => {} });
   const registry = pluginRegistry("test.tiles", () => {});
   const runtime = RuntimeHandle.create({ registry });
   registry.dispose();

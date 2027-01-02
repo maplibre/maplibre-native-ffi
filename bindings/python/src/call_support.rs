@@ -276,6 +276,11 @@ fn generated_json(py: Python<'_>, view: sys::mln_buffer_view) -> PyResult<Py<PyA
     Ok(py.import("json")?.call_method1("loads", (text,))?.unbind())
 }
 
+/// Parses a JSON value, which native always returns as text.
+fn generated_json_value(py: Python<'_>, value: sys::mln_json_value) -> PyResult<Py<PyAny>> {
+    generated_json(py, unsafe { value.data.text })
+}
+
 /// # Safety
 ///
 /// A nonempty view must address readable bytes.

@@ -6,15 +6,15 @@ import Testing
 // Catalyst runners cannot spawn.
 #if os(macOS) || os(Linux) || os(Windows)
   /// A process exits cleanly with its runtime and map live, its resource
-  /// provider and log callback installed, and a style request in flight. The C
+  /// provider and event handler installed, and a style request in flight. The C
   /// API lets a host exit at any point, so nothing is released first.
   @Test func exitingWithLiveHandlesAndCallbacksIsClean() async {
     await #expect(processExitsWith: .success) {
-      try setLogCallback(handler: LogHandler { _, _, _, _ in })
       let runtime = try MapFixture.makeRuntime()
       try await runtime.setResourceProvider(denyingProvider(
         routes: ["custom://exit.json": Data(emptyStyle.utf8)]
       ))
+      try await runtime.setEventHandler(RuntimeEventHandler { _ in })
       let map = try await MapFixture.makeMap(on: runtime)
       try await map.setStyle(.url("custom://exit.json"))
       // Keeps both handles referenced through the exit, so that neither one's

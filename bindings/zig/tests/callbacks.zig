@@ -7,34 +7,6 @@ const testing = std.testing;
 const maplibre = @import("maplibre_native_ffi");
 const support = @import("fixture.zig");
 
-const LogProbe = struct {
-    saw_parse_error: support.Flag = .{},
-
-    fn record(self: *LogProbe, severity: maplibre.LogSeverity, event: maplibre.LogEvent, _: i64, message: []const u8) maplibre.Error!void {
-        if (severity == .@"error" and event == .parse_style and message.len != 0) self.saw_parse_error.set();
-    }
-
-    fn handler(self: *LogProbe) maplibre.LogHandler {
-        return .init(self, record, null);
-    }
-};
-
-// The log callback is process-global, and a replacement receives the records
-// native logs after it is installed.
-test "a replacement process-global log callback receives native log records" {
-    var first = LogProbe{};
-    var replacement = LogProbe{};
-    try maplibre.setLogCallback(first.handler(), null);
-    defer maplibre.setLogCallback(null, null) catch |err| std.log.err("log callback clear failed: {s}", .{@errorName(err)});
-    try maplibre.setLogCallback(replacement.handler(), null);
-
-    const fixture = try support.Fixture.create(.{});
-    defer fixture.destroy();
-    try testing.expectError(error.InvalidArgument, (try fixture.map.setStyle(.{ .text = "{" }, null)).await(null));
-    try replacement.saw_parse_error.wait();
-    try testing.expect(!first.saw_parse_error.isSet());
-}
-
 const failing_style_url = "custom://failing-provider.json";
 
 fn completeThenFail(_: ?*anyopaque, request: maplibre.ResourceRequestInfo, handle: maplibre.ResourceRequest) maplibre.Error!void {

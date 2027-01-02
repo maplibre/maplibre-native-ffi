@@ -7,7 +7,6 @@ package org.maplibre.nativeffi
 import kotlin.jvm.JvmName
 import org.maplibre.nativeffi.internal.c.C
 import org.maplibre.nativeffi.internal.call.*
-import org.maplibre.nativeffi.internal.callback.CallbackOwner
 import org.maplibre.nativeffi.internal.lifecycle.*
 import org.maplibre.nativeffi.internal.memory.*
 
@@ -60,45 +59,6 @@ public fun getLibraryCapabilities(): LibraryCapabilities =
     val out = sized(12, 4)
     check(C.mln_library_get_capabilities(out, diagnostic))
     readLibraryCapabilities(out)
-  }
-
-/**
- * Selects the severities that the library logs on a background thread.
- *
- * The library logs other severities on the thread that logged them. `mask` applies to every runtime
- * in the process.
- *
- * See `mln_log_set_async_severity_mask` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public fun setLogAsyncSeverityMask(mask: LogSeverityFlag): Unit =
-  nativeCall(null, null) {
-    check(C.mln_log_set_async_severity_mask(mask.rawValue.toInt(), diagnostic))
-  }
-
-/**
- * Sends the log messages of every runtime in the process to a callback.
- *
- * The callback replaces the one set before. A null `handler` removes the callback, and log messages
- * go to the platform's log again.
- *
- * Each message goes to the callback that was set when the library logged it, and to the platform's
- * log as that callback's `platform_severities` say. A replaced callback can still run after this
- * returns, for messages logged before.
- *
- * Runs on the thread that logged the message, or on a background thread for the severities that
- * `setLogAsyncSeverityMask()` selects. The callback can't call the library. A `LogEvent.CRASH`
- * message, a panic in the library, which a release build ends the process right after, runs on the
- * thread that panicked whatever the mask, but a handler's queue may not run it before the process
- * ends.
- *
- * See `mln_log_set_callback` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/logging_8h.html).
- */
-public fun setLogCallback(handler: LogHandler? = null): Unit =
-  nativeCall(null, null) {
-    check(C.mln_log_set_callback(handler?.let { writeLogHandler(it) } ?: 0L, diagnostic))
-    accept(CallbackOwner.global)
   }
 
 /**

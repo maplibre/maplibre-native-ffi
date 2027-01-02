@@ -77,7 +77,7 @@ import Testing
 @Test func aNativeCopyRejectsANullPointerWithANonzeroSize() {
   var definition = mln_offline_region_definition()
   definition.type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
-  definition.shape.geometry = mln_buffer_view(data: nil, size: 1)
+  definition.shape.geometry.data.text = mln_buffer_view(data: nil, size: 1)
   #expect(throws: MaplibreError.self) {
     try OfflineRegionDefinition(raw: definition)
   }

@@ -15,9 +15,9 @@
  *   `MLN_PLUGIN_GUEST_OP_*`).
  * - `handle` (`uint64_t`): opaque integer handle (host-owned or guest-owned
  *   depending on the opcode; `0` when unused).
- * - `request` (`mln_buffer_view`): structured metadata (UTF-8 JSON on cold
- *   paths, flat little-endian POD structs on C-authorable hot paths, or
- *   `mln_wire` binary messages for complex SDK calls).
+ * - `request` (`mln_buffer_view`): structured metadata (flat little-endian POD
+ *   structs on C-authorable hot paths, or `mln_wire` binary messages for
+ *   registration descriptors and SDK calls).
  * - `payload` (`mln_buffer_view`): optional raw bulk byte slice (vertex/index
  *   buffers, RGBA pixels, packed `double` coordinate pairs, raw resource file
  *   bytes, etc.; on native registration calls,
@@ -91,6 +91,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "maplibre_native_c/base.h"  // IWYU pragma: export
 #include "maplibre_native_c/web.h"   // IWYU pragma: export
@@ -239,19 +240,26 @@ typedef struct mln_plugin_wasm_output {
  * `"mln_plugin_host".host_call`). */
 typedef enum mln_plugin_host_op : uint32_t {
   /* 0x0000: Registration & global */
+  /** Registers a layer type from a wire-encoded `WireLayerDesc`. */
   MLN_PLUGIN_HOST_OP_REGISTER_LAYER = 0x0001u,
+  /** Registers an expression function from a wire-encoded
+   * `WireExprFunctionDesc`. */
   MLN_PLUGIN_HOST_OP_REGISTER_EXPRESSION = 0x0002u,
+  /** Registers a projection from a wire-encoded `WireProjectionDesc`. */
   MLN_PLUGIN_HOST_OP_REGISTER_PROJECTION = 0x0003u,
+  /** Registers a style member from a wire-encoded `WireMemberDesc`. */
   MLN_PLUGIN_HOST_OP_REGISTER_MEMBER = 0x0004u,
+  /** Registers a feature transform from a wire-encoded
+   * `WireFeatureTransformDesc`. */
   MLN_PLUGIN_HOST_OP_REGISTER_FEATURE_TRANSFORM = 0x0006u,
   /** Registers a sprite type. The request is its UTF-8 name. */
   MLN_PLUGIN_HOST_OP_REGISTER_SPRITE = 0x0007u,
   MLN_PLUGIN_HOST_OP_CLOCK_NOW_NS = 0x0010u,
 
   /* 0x0100: Shader programs & ground-height caches */
-  /** For Vulkan, the JSON program descriptor supplies `spirv` as a
-   * base64-encoded pack from the offline compiler. `glsl_es` supplies OpenGL
-   * ES. */
+  /** Creates a shader program from a wire-encoded `WireProgramDesc`. For
+   * Vulkan, `spirv` carries raw SPIR-V pack bytes from the offline compiler.
+   * `glsl_es` supplies OpenGL ES. */
   MLN_PLUGIN_HOST_OP_PROGRAM_CREATE = 0x0101u,
   MLN_PLUGIN_HOST_OP_PROGRAM_RELEASE = 0x0102u,
   MLN_PLUGIN_HOST_OP_PROGRAM_BUFFER_ID = 0x0103u,
@@ -460,14 +468,14 @@ typedef enum mln_plugin_guest_op : uint32_t {
   MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_PLAN = 0x0404u,
   MLN_PLUGIN_GUEST_OP_FEATURE_TRANSFORM_RUN = 0x0405u,
 
-  /** Worker call on a registration. JSON request with local name, options
-   * (JSON string), density and file (whether the payload contains file bytes).
-   * Return JSON width, height, pixel_ratio, sdf and render. Payload holds
-   * top-first premultiplied RGBA8 pixels or, for render=true, a portable
-   * recipe. */
+  /** Worker call on a registration. Wire-encoded `WireSpriteRequest` with
+   * local name, options (JSON string), density and file (whether the payload
+   * contains file bytes). Return wire-encoded `WireSpriteInfo` (width, height,
+   * pixel_ratio, sdf and render). Payload holds top-first premultiplied RGBA8
+   * pixels or, for render=true, a portable recipe. */
   MLN_PLUGIN_GUEST_OP_SPRITE_PREPARE = 0x0501u,
-  /** Renderer call on a registration with the prepared JSON and recipe.
-   * Return a nonzero u64 instance handle. All calls on this instance,
+  /** Renderer call on a registration with the prepared `WireSpriteInfo` and
+   * recipe. Return a nonzero u64 instance handle. All calls on this instance,
    * including destruction, run on the creating renderer thread. */
   MLN_PLUGIN_GUEST_OP_SPRITE_CREATE_INSTANCE = 0x0502u,
   /** Instance call with mln_plugin_sprite_render_req. Use DRAWS_PUSH with
@@ -906,6 +914,104 @@ typedef struct mln_plugin_feature_transform_run_req {
   uint64_t cx;
   uint64_t builder;
 } mln_plugin_feature_transform_run_req;
+
+/* -------------------------------------------------------------------------
+ * Minimal `mln_wire` encoder for C/C++ plugins
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Caller-backed byte writer for `mln_wire` binary messages (postcard layout:
+ * LEB128 unsigned varints, little-endian IEEE-754 floats, `0`/`1` bools and
+ * `Option` tags, length-prefixed UTF-8 strings and sequences, struct fields in
+ * order, and varint enum tags).
+ */
+typedef struct mln_plugin_wire_writer {
+  uint8_t* data;
+  size_t cap;
+  size_t len;
+  bool overflow;
+} mln_plugin_wire_writer;
+
+static inline mln_plugin_wire_writer mln_plugin_wire_writer_init(
+  uint8_t* data, size_t cap
+) {
+  mln_plugin_wire_writer writer = {
+    .data = data,
+    .cap = cap,
+    .len = 0,
+    .overflow = false,
+  };
+  return writer;
+}
+
+static inline void mln_plugin_wire_write_bytes(
+  mln_plugin_wire_writer* writer, const void* bytes, size_t len
+) {
+  if (writer->overflow || len > writer->cap - writer->len) {
+    writer->overflow = true;
+    return;
+  }
+  if (len > 0) {
+    memcpy(writer->data + writer->len, bytes, len);
+    writer->len += len;
+  }
+}
+
+static inline void mln_plugin_wire_write_u8(
+  mln_plugin_wire_writer* writer, uint8_t value
+) {
+  mln_plugin_wire_write_bytes(writer, &value, 1);
+}
+
+static inline void mln_plugin_wire_write_bool(
+  mln_plugin_wire_writer* writer, bool value
+) {
+  mln_plugin_wire_write_u8(writer, value ? 1u : 0u);
+}
+
+static inline void mln_plugin_wire_write_varint(
+  mln_plugin_wire_writer* writer, uint64_t value
+) {
+  while (value >= 0x80u) {
+    mln_plugin_wire_write_u8(writer, (uint8_t)((value & 0x7Fu) | 0x80u));
+    value >>= 7u;
+  }
+  mln_plugin_wire_write_u8(writer, (uint8_t)value);
+}
+
+static inline void mln_plugin_wire_write_f32(
+  mln_plugin_wire_writer* writer, float value
+) {
+  mln_plugin_wire_write_bytes(writer, &value, sizeof(value));
+}
+
+static inline void mln_plugin_wire_write_f64(
+  mln_plugin_wire_writer* writer, double value
+) {
+  mln_plugin_wire_write_bytes(writer, &value, sizeof(value));
+}
+
+static inline void mln_plugin_wire_write_str(
+  mln_plugin_wire_writer* writer, const char* text
+) {
+  const size_t len = text != NULL ? strlen(text) : 0u;
+  mln_plugin_wire_write_varint(writer, (uint64_t)len);
+  mln_plugin_wire_write_bytes(writer, text, len);
+}
+
+static inline mln_buffer_view mln_plugin_wire_view(
+  const mln_plugin_wire_writer* writer
+) {
+  if (writer->overflow) {
+    mln_buffer_view empty = {NULL, 0};
+    return empty;
+  }
+  mln_buffer_view view = {
+    .data = (const char*)writer->data,
+    .size = writer->len,
+  };
+  return view;
+}
 
 // NOLINTEND(modernize-use-using,modernize-use-trailing-return-type)
 

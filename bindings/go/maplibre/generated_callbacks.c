@@ -10,18 +10,6 @@ extern void mlnGo_mln_queue_lock_unlock(void* user_data);
 void binding_mln_queue_lock_unlock(void* user_data) {
   mlnGo_mln_queue_lock_unlock((void*)user_data);
 }
-extern void mlnGo_mln_log_handler_callback(
-  void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-);
-void binding_mln_log_handler_callback(
-  void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-) {
-  mlnGo_mln_log_handler_callback(
-    (void*)user_data, severity, event, code, message
-  );
-}
 extern void mlnGo_mln_camera_transition_handler_callback(
   void* user_data, mln_camera_transition_end* end
 );

@@ -1,9 +1,9 @@
-// Snippets for the docs site's Events and logs page. They compile with the
+// Snippets for the docs site's Events page. They compile with the
 // tests, which never run them.
 
 namespace Maplibre.NativeFfi.Tests.DocSnippets;
 
-internal static class EventsAndLogs
+internal static class Events
 {
     private static MapHandle? map;
 
@@ -11,10 +11,7 @@ internal static class EventsAndLogs
 
     private static void OnLoadingFailed(string message) { }
 
-    private static void WriteLog(
-        LogSeverity severity,
-        string message
-    ) { }
+    private static void ShowWarnings(string json) { }
 
     // #region handler
     // Runs on a library thread.
@@ -60,15 +57,9 @@ internal static class EventsAndLogs
         // #endregion mask
         await map.Ready;
 
-        // #region logs
-        // Runs on a library thread, and can't call the library.
-        MaplibreNative.SetLogCallback(
-            new LogHandler
-            {
-                Callback = (severity, _, _, message) =>
-                    WriteLog(severity, message),
-            }
-        );
-        // #endregion logs
+        // #region warnings
+        string warnings = await map.ListStyleWarningsAsync();
+        ShowWarnings(warnings);
+        // #endregion warnings
     }
 }

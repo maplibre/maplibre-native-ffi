@@ -6,7 +6,6 @@
 #include "maplibre_native_c/camera.h"
 #include "maplibre_native_c/gesture.h"
 #include "maplibre_native_c/gpu_device.h"
-#include "maplibre_native_c/logging.h"
 #include "maplibre_native_c/map.h"
 #include "maplibre_native_c/platform/android.h"
 #include "maplibre_native_c/plugin_source.h"
@@ -26,14 +25,13 @@
 enum {
   MLN_TS_CALLBACK_CAMERA_TRANSITION_END_CALLBACK = 0,
   MLN_TS_CALLBACK_GPU_IMAGE_RELEASE_CALLBACK = 1,
-  MLN_TS_CALLBACK_LOG_CALLBACK = 2,
-  MLN_TS_CALLBACK_PLUGIN_SOURCE_CANCEL_TILE_CALLBACK = 3,
-  MLN_TS_CALLBACK_PLUGIN_SOURCE_FETCH_TILE_CALLBACK = 4,
-  MLN_TS_CALLBACK_RESOURCE_PROVIDER_CALLBACK = 5,
-  MLN_TS_CALLBACK_RESOURCE_REQUEST_CANCEL_CALLBACK = 6,
-  MLN_TS_CALLBACK_RESOURCE_TRANSFORM_CALLBACK = 7,
-  MLN_TS_CALLBACK_RUNTIME_EVENT_CALLBACK = 8,
-  MLN_TS_CALLBACK_WAKE_CALLBACK = 9,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_CANCEL_TILE_CALLBACK = 2,
+  MLN_TS_CALLBACK_PLUGIN_SOURCE_FETCH_TILE_CALLBACK = 3,
+  MLN_TS_CALLBACK_RESOURCE_PROVIDER_CALLBACK = 4,
+  MLN_TS_CALLBACK_RESOURCE_REQUEST_CANCEL_CALLBACK = 5,
+  MLN_TS_CALLBACK_RESOURCE_TRANSFORM_CALLBACK = 6,
+  MLN_TS_CALLBACK_RUNTIME_EVENT_CALLBACK = 7,
+  MLN_TS_CALLBACK_WAKE_CALLBACK = 8,
 };
 
 napi_value mln_ts_decode_buffer_view(
@@ -91,10 +89,6 @@ void mln_ts_dispatch_camera_transition_end_callback(
   void* user_data, const mln_camera_transition_end* end
 );
 void mln_ts_dispatch_gpu_image_release_callback(void* user_data);
-void mln_ts_dispatch_log_callback(
-  void* user_data, mln_log_severity severity, mln_log_event event, int64_t code,
-  mln_buffer_view message
-);
 void mln_ts_dispatch_plugin_source_cancel_tile_callback(
   void* user_data, const mln_plugin_tile_cancel_info* info
 );
@@ -503,6 +497,9 @@ napi_value mln_ts_read_runtime_event_sprite(
 );
 napi_value mln_ts_read_runtime_event_style_image(
   napi_env env, const mln_runtime_event_style_image* source, size_t size
+);
+napi_value mln_ts_read_runtime_event_style_loaded(
+  napi_env env, const mln_runtime_event_style_loaded* source, size_t size
 );
 napi_value mln_ts_read_runtime_event_tile_action(
   napi_env env, const mln_runtime_event_tile_action* source, size_t size
@@ -915,9 +912,6 @@ bool mln_ts_write_list_web_object(
 bool mln_ts_write_list_world_point(
   mln_ts_call* call, napi_value value, size_t maximum, mln_world_point** out,
   size_t* out_count, const char* path
-);
-bool mln_ts_write_log_handler(
-  mln_ts_call* call, napi_value value, mln_log_handler* out, const char* path
 );
 bool mln_ts_write_logical_extent(
   mln_ts_call* call, napi_value value, mln_logical_extent* out, const char* path

@@ -322,7 +322,7 @@ class Values:
             return scalar[1]
         if value.kind == "scalar":
             return self.scalar(value)[1]
-        if value.kind == "record" or value.buffer_form == "view":
+        if value.kind == "record" or value.buffer_form in {"view", "json"}:
             return f"raw.{value.native}"
         if value.kind in {"array", "reference"}:
             return self.ffi(value.element)
@@ -396,6 +396,9 @@ class Values:
         """The native form of `expression`. A JSON value serializes through
         `jsonEncode`, except that null in a record member, `member`, is absent
         and converts to an empty view."""
+        if value.buffer_form == "json":
+            converted = f"_nativeJsonValue({expression}, arena)"
+            return converted if value.ctype.pointee else converted + ".ref"
         if value.kind == "buffer" and value.encoding == "json":
             if value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
@@ -529,6 +532,8 @@ class Values:
             result = f"{public_name(value.native)}.fromRawValue({expression})"
         elif value.kind == "record":
             result = f"_read{public_name(value.native)}({expression})"
+        elif value.buffer_form == "json":
+            result = f"_decodeJsonView({expression}.data.text)"
         elif value.kind == "buffer" and value.encoding == "json":
             if value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
@@ -1137,7 +1142,7 @@ class Values:
                 + f"  const factory {public}.{name}({typ} value) = {variant};"
             )
             children.append(
-                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && other.value == value;\n  @override int get hashCode => value.hashCode;\n}}"
+                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && _valueEquals(other.value, value);\n  @override int get hashCode => _valueHash(value);\n}}"
             )
             tag = str(self.bound.enum_number(arm.presence.variant))
             writes.append(
