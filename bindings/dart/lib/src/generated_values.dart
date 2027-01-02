@@ -2392,9 +2392,9 @@ final class CameraProjectionOblique extends CameraProjection {
   final ObliqueProjection value;
   @override
   bool operator ==(Object other) =>
-      other is CameraProjectionOblique && other.value == value;
+      other is CameraProjectionOblique && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class CameraProjectionPerspective extends CameraProjection {
@@ -3275,9 +3275,9 @@ final class AcquiredFrameTextureMetal extends AcquiredFrameTexture {
   final MetalTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureMetal && other.value == value;
+      other is AcquiredFrameTextureMetal && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureVulkan extends AcquiredFrameTexture {
@@ -3285,9 +3285,9 @@ final class AcquiredFrameTextureVulkan extends AcquiredFrameTexture {
   final VulkanTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureVulkan && other.value == value;
+      other is AcquiredFrameTextureVulkan && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureOpenGl extends AcquiredFrameTexture {
@@ -3295,9 +3295,9 @@ final class AcquiredFrameTextureOpenGl extends AcquiredFrameTexture {
   final OpenGlTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureOpenGl && other.value == value;
+      other is AcquiredFrameTextureOpenGl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureWebGl extends AcquiredFrameTexture {
@@ -3305,9 +3305,9 @@ final class AcquiredFrameTextureWebGl extends AcquiredFrameTexture {
   final WebGlTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureWebGl && other.value == value;
+      other is AcquiredFrameTextureWebGl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureD3d12 extends AcquiredFrameTexture {
@@ -3315,9 +3315,9 @@ final class AcquiredFrameTextureD3d12 extends AcquiredFrameTexture {
   final D3d12TextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureD3d12 && other.value == value;
+      other is AcquiredFrameTextureD3d12 && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureIoSurface extends AcquiredFrameTexture {
@@ -3325,9 +3325,10 @@ final class AcquiredFrameTextureIoSurface extends AcquiredFrameTexture {
   final IoSurfaceFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureIoSurface && other.value == value;
+      other is AcquiredFrameTextureIoSurface &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureDmaBuf extends AcquiredFrameTexture {
@@ -3335,9 +3336,9 @@ final class AcquiredFrameTextureDmaBuf extends AcquiredFrameTexture {
   final DmaBufFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureDmaBuf && other.value == value;
+      other is AcquiredFrameTextureDmaBuf && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureAndroidHardwareBuffer
@@ -3347,9 +3348,9 @@ final class AcquiredFrameTextureAndroidHardwareBuffer
   @override
   bool operator ==(Object other) =>
       other is AcquiredFrameTextureAndroidHardwareBuffer &&
-      other.value == value;
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureDxgiSharedTexture extends AcquiredFrameTexture {
@@ -3357,9 +3358,10 @@ final class AcquiredFrameTextureDxgiSharedTexture extends AcquiredFrameTexture {
   final DxgiSharedTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureDxgiSharedTexture && other.value == value;
+      other is AcquiredFrameTextureDxgiSharedTexture &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureOpaqueFd extends AcquiredFrameTexture {
@@ -3367,9 +3369,9 @@ final class AcquiredFrameTextureOpaqueFd extends AcquiredFrameTexture {
   final OpaqueFdFrame value;
   @override
   bool operator ==(Object other) =>
-      other is AcquiredFrameTextureOpaqueFd && other.value == value;
+      other is AcquiredFrameTextureOpaqueFd && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class AcquiredFrameTextureUnknown extends AcquiredFrameTexture {
@@ -4247,9 +4249,9 @@ final class GestureInputPointerDown extends GestureInput {
   final GesturePointerDown value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputPointerDown && other.value == value;
+      other is GestureInputPointerDown && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputPointerMove extends GestureInput {
@@ -4257,9 +4259,9 @@ final class GestureInputPointerMove extends GestureInput {
   final GesturePointer value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputPointerMove && other.value == value;
+      other is GestureInputPointerMove && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputPointerUp extends GestureInput {
@@ -4267,9 +4269,9 @@ final class GestureInputPointerUp extends GestureInput {
   final GesturePointer value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputPointerUp && other.value == value;
+      other is GestureInputPointerUp && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputPointerCancel extends GestureInput {
@@ -4277,9 +4279,9 @@ final class GestureInputPointerCancel extends GestureInput {
   final GesturePointer value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputPointerCancel && other.value == value;
+      other is GestureInputPointerCancel && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputModes extends GestureInput {
@@ -4287,9 +4289,9 @@ final class GestureInputModes extends GestureInput {
   final GestureMode value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputModes && other.value == value;
+      other is GestureInputModes && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputDelta extends GestureInput {
@@ -4297,9 +4299,9 @@ final class GestureInputDelta extends GestureInput {
   final GestureDelta value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputDelta && other.value == value;
+      other is GestureInputDelta && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputDeltaEnd extends GestureInput {
@@ -4307,9 +4309,9 @@ final class GestureInputDeltaEnd extends GestureInput {
   final GestureDeltaEnd value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputDeltaEnd && other.value == value;
+      other is GestureInputDeltaEnd && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputDragDecision extends GestureInput {
@@ -4317,9 +4319,9 @@ final class GestureInputDragDecision extends GestureInput {
   final GestureDragDecision value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputDragDecision && other.value == value;
+      other is GestureInputDragDecision && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputConfirmTap extends GestureInput {
@@ -4327,9 +4329,9 @@ final class GestureInputConfirmTap extends GestureInput {
   final GestureConfirmTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureInputConfirmTap && other.value == value;
+      other is GestureInputConfirmTap && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureInputDeltaCancel extends GestureInput {
@@ -4438,9 +4440,9 @@ final class GestureEventTap extends GestureEvent {
   final GestureTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventTap && other.value == value;
+      other is GestureEventTap && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventDoubleTap extends GestureEvent {
@@ -4448,9 +4450,9 @@ final class GestureEventDoubleTap extends GestureEvent {
   final GestureTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventDoubleTap && other.value == value;
+      other is GestureEventDoubleTap && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventTwoFingerTap extends GestureEvent {
@@ -4458,9 +4460,9 @@ final class GestureEventTwoFingerTap extends GestureEvent {
   final GestureTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventTwoFingerTap && other.value == value;
+      other is GestureEventTwoFingerTap && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventLongPress extends GestureEvent {
@@ -4468,9 +4470,9 @@ final class GestureEventLongPress extends GestureEvent {
   final GestureTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventLongPress && other.value == value;
+      other is GestureEventLongPress && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventSingleTap extends GestureEvent {
@@ -4478,9 +4480,9 @@ final class GestureEventSingleTap extends GestureEvent {
   final GestureTap value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventSingleTap && other.value == value;
+      other is GestureEventSingleTap && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventDragPending extends GestureEvent {
@@ -4488,9 +4490,9 @@ final class GestureEventDragPending extends GestureEvent {
   final GestureDragPending value;
   @override
   bool operator ==(Object other) =>
-      other is GestureEventDragPending && other.value == value;
+      other is GestureEventDragPending && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GestureEventUnknown extends GestureEvent {
@@ -5232,9 +5234,9 @@ final class GpuDeviceNativeContextVulkan extends GpuDeviceNativeContext {
   final VulkanContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceNativeContextVulkan && other.value == value;
+      other is GpuDeviceNativeContextVulkan && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceNativeContextD3d12 extends GpuDeviceNativeContext {
@@ -5242,9 +5244,9 @@ final class GpuDeviceNativeContextD3d12 extends GpuDeviceNativeContext {
   final D3d12DeviceDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceNativeContextD3d12 && other.value == value;
+      other is GpuDeviceNativeContextD3d12 && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceNativeContextUnknown extends GpuDeviceNativeContext {
@@ -5513,9 +5515,9 @@ final class GpuDeviceDescriptorVulkan extends GpuDeviceDescriptor {
   final VulkanDeviceDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorVulkan && other.value == value;
+      other is GpuDeviceDescriptorVulkan && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorMetal extends GpuDeviceDescriptor {
@@ -5523,9 +5525,9 @@ final class GpuDeviceDescriptorMetal extends GpuDeviceDescriptor {
   final MetalDeviceDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorMetal && other.value == value;
+      other is GpuDeviceDescriptorMetal && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorD3d12 extends GpuDeviceDescriptor {
@@ -5533,9 +5535,9 @@ final class GpuDeviceDescriptorD3d12 extends GpuDeviceDescriptor {
   final D3d12DeviceDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorD3d12 && other.value == value;
+      other is GpuDeviceDescriptorD3d12 && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorWgl extends GpuDeviceDescriptor {
@@ -5543,9 +5545,9 @@ final class GpuDeviceDescriptorWgl extends GpuDeviceDescriptor {
   final WglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorWgl && other.value == value;
+      other is GpuDeviceDescriptorWgl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorEgl extends GpuDeviceDescriptor {
@@ -5553,9 +5555,9 @@ final class GpuDeviceDescriptorEgl extends GpuDeviceDescriptor {
   final EglContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorEgl && other.value == value;
+      other is GpuDeviceDescriptorEgl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorWebGl extends GpuDeviceDescriptor {
@@ -5563,9 +5565,9 @@ final class GpuDeviceDescriptorWebGl extends GpuDeviceDescriptor {
   final WebGlContextDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorWebGl && other.value == value;
+      other is GpuDeviceDescriptorWebGl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuDeviceDescriptorWebGpu extends GpuDeviceDescriptor {
@@ -5573,9 +5575,9 @@ final class GpuDeviceDescriptorWebGpu extends GpuDeviceDescriptor {
   final WebGpuDeviceDescriptor value;
   @override
   bool operator ==(Object other) =>
-      other is GpuDeviceDescriptorWebGpu && other.value == value;
+      other is GpuDeviceDescriptorWebGpu && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Android hardware buffer export settings for
@@ -5671,9 +5673,10 @@ final class GpuTextureExportAndroidHardwareBuffer extends GpuTextureExport {
   final GpuTextureAndroidHardwareBufferExport value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureExportAndroidHardwareBuffer && other.value == value;
+      other is GpuTextureExportAndroidHardwareBuffer &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureExportDmaBuf extends GpuTextureExport {
@@ -5681,9 +5684,9 @@ final class GpuTextureExportDmaBuf extends GpuTextureExport {
   final GpuTextureDmaBufExport value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureExportDmaBuf && other.value == value;
+      other is GpuTextureExportDmaBuf && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureExportNone extends GpuTextureExport {
@@ -5923,9 +5926,9 @@ final class GpuTextureInfoMetal extends GpuTextureInfo {
   final MetalGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoMetal && other.value == value;
+      other is GpuTextureInfoMetal && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoVulkan extends GpuTextureInfo {
@@ -5933,9 +5936,9 @@ final class GpuTextureInfoVulkan extends GpuTextureInfo {
   final VulkanGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoVulkan && other.value == value;
+      other is GpuTextureInfoVulkan && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoD3d12 extends GpuTextureInfo {
@@ -5943,9 +5946,9 @@ final class GpuTextureInfoD3d12 extends GpuTextureInfo {
   final D3d12GpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoD3d12 && other.value == value;
+      other is GpuTextureInfoD3d12 && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoOpenGl extends GpuTextureInfo {
@@ -5953,9 +5956,9 @@ final class GpuTextureInfoOpenGl extends GpuTextureInfo {
   final OpenGlGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoOpenGl && other.value == value;
+      other is GpuTextureInfoOpenGl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoWebGl extends GpuTextureInfo {
@@ -5963,9 +5966,9 @@ final class GpuTextureInfoWebGl extends GpuTextureInfo {
   final WebGlGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoWebGl && other.value == value;
+      other is GpuTextureInfoWebGl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoWebGpu extends GpuTextureInfo {
@@ -5973,9 +5976,9 @@ final class GpuTextureInfoWebGpu extends GpuTextureInfo {
   final WebGpuGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoWebGpu && other.value == value;
+      other is GpuTextureInfoWebGpu && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoIoSurface extends GpuTextureInfo {
@@ -5983,9 +5986,9 @@ final class GpuTextureInfoIoSurface extends GpuTextureInfo {
   final IoSurfaceFrame value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoIoSurface && other.value == value;
+      other is GpuTextureInfoIoSurface && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoAndroidHardwareBuffer extends GpuTextureInfo {
@@ -5993,9 +5996,10 @@ final class GpuTextureInfoAndroidHardwareBuffer extends GpuTextureInfo {
   final AndroidHardwareBufferFrame value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoAndroidHardwareBuffer && other.value == value;
+      other is GpuTextureInfoAndroidHardwareBuffer &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoDmaBuf extends GpuTextureInfo {
@@ -6003,9 +6007,9 @@ final class GpuTextureInfoDmaBuf extends GpuTextureInfo {
   final DmaBufFrame value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoDmaBuf && other.value == value;
+      other is GpuTextureInfoDmaBuf && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoOpaqueFd extends GpuTextureInfo {
@@ -6013,9 +6017,9 @@ final class GpuTextureInfoOpaqueFd extends GpuTextureInfo {
   final OpaqueFdGpuTexture value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoOpaqueFd && other.value == value;
+      other is GpuTextureInfoOpaqueFd && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoDxgiSharedTexture extends GpuTextureInfo {
@@ -6023,9 +6027,10 @@ final class GpuTextureInfoDxgiSharedTexture extends GpuTextureInfo {
   final DxgiSharedTextureFrame value;
   @override
   bool operator ==(Object other) =>
-      other is GpuTextureInfoDxgiSharedTexture && other.value == value;
+      other is GpuTextureInfoDxgiSharedTexture &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class GpuTextureInfoUnknown extends GpuTextureInfo {
@@ -7345,9 +7350,9 @@ final class RenderTargetOffscreen extends RenderTarget {
   final OffscreenTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetOffscreen && other.value == value;
+      other is RenderTargetOffscreen && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetMetalLayer extends RenderTarget {
@@ -7355,9 +7360,9 @@ final class RenderTargetMetalLayer extends RenderTarget {
   final MetalLayerTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetMetalLayer && other.value == value;
+      other is RenderTargetMetalLayer && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetWin32Window extends RenderTarget {
@@ -7365,9 +7370,9 @@ final class RenderTargetWin32Window extends RenderTarget {
   final Win32WindowTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetWin32Window && other.value == value;
+      other is RenderTargetWin32Window && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetXlibWindow extends RenderTarget {
@@ -7375,9 +7380,9 @@ final class RenderTargetXlibWindow extends RenderTarget {
   final XlibWindowTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetXlibWindow && other.value == value;
+      other is RenderTargetXlibWindow && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetWaylandSurface extends RenderTarget {
@@ -7385,9 +7390,9 @@ final class RenderTargetWaylandSurface extends RenderTarget {
   final WaylandSurfaceTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetWaylandSurface && other.value == value;
+      other is RenderTargetWaylandSurface && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetAndroidWindow extends RenderTarget {
@@ -7395,9 +7400,9 @@ final class RenderTargetAndroidWindow extends RenderTarget {
   final AndroidWindowTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetAndroidWindow && other.value == value;
+      other is RenderTargetAndroidWindow && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetOhosWindow extends RenderTarget {
@@ -7405,9 +7410,9 @@ final class RenderTargetOhosWindow extends RenderTarget {
   final OhosWindowTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetOhosWindow && other.value == value;
+      other is RenderTargetOhosWindow && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetVulkanSurface extends RenderTarget {
@@ -7415,9 +7420,9 @@ final class RenderTargetVulkanSurface extends RenderTarget {
   final VulkanSurfaceTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetVulkanSurface && other.value == value;
+      other is RenderTargetVulkanSurface && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetOpenGlSurface extends RenderTarget {
@@ -7425,9 +7430,9 @@ final class RenderTargetOpenGlSurface extends RenderTarget {
   final OpenGlSurfaceTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetOpenGlSurface && other.value == value;
+      other is RenderTargetOpenGlSurface && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetMetalBorrowedTextures extends RenderTarget {
@@ -7435,9 +7440,10 @@ final class RenderTargetMetalBorrowedTextures extends RenderTarget {
   final MetalBorrowedTexturesTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetMetalBorrowedTextures && other.value == value;
+      other is RenderTargetMetalBorrowedTextures &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetVulkanBorrowedTextures extends RenderTarget {
@@ -7445,9 +7451,10 @@ final class RenderTargetVulkanBorrowedTextures extends RenderTarget {
   final VulkanBorrowedTexturesTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetVulkanBorrowedTextures && other.value == value;
+      other is RenderTargetVulkanBorrowedTextures &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetOpenGlBorrowedTextures extends RenderTarget {
@@ -7455,9 +7462,10 @@ final class RenderTargetOpenGlBorrowedTextures extends RenderTarget {
   final OpenGlBorrowedTexturesTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetOpenGlBorrowedTextures && other.value == value;
+      other is RenderTargetOpenGlBorrowedTextures &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetExportedRing extends RenderTarget {
@@ -7465,9 +7473,9 @@ final class RenderTargetExportedRing extends RenderTarget {
   final ExportedRingTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetExportedRing && other.value == value;
+      other is RenderTargetExportedRing && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetWebCanvas extends RenderTarget {
@@ -7475,9 +7483,9 @@ final class RenderTargetWebCanvas extends RenderTarget {
   final WebCanvasTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetWebCanvas && other.value == value;
+      other is RenderTargetWebCanvas && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetD3d12BorrowedTextures extends RenderTarget {
@@ -7485,9 +7493,10 @@ final class RenderTargetD3d12BorrowedTextures extends RenderTarget {
   final D3d12BorrowedTexturesTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetD3d12BorrowedTextures && other.value == value;
+      other is RenderTargetD3d12BorrowedTextures &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetD3d12Composition extends RenderTarget {
@@ -7495,9 +7504,9 @@ final class RenderTargetD3d12Composition extends RenderTarget {
   final D3d12CompositionTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetD3d12Composition && other.value == value;
+      other is RenderTargetD3d12Composition && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderTargetWebGlBorrowedTextures extends RenderTarget {
@@ -7505,9 +7514,10 @@ final class RenderTargetWebGlBorrowedTextures extends RenderTarget {
   final WebGlBorrowedTexturesTarget value;
   @override
   bool operator ==(Object other) =>
-      other is RenderTargetWebGlBorrowedTextures && other.value == value;
+      other is RenderTargetWebGlBorrowedTextures &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Tells the caller that work is ready for it.
@@ -7734,9 +7744,9 @@ final class CameraFitAreaBounds extends CameraFitArea {
   final LatLngBounds value;
   @override
   bool operator ==(Object other) =>
-      other is CameraFitAreaBounds && other.value == value;
+      other is CameraFitAreaBounds && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class CameraFitAreaCoordinates extends CameraFitArea {
@@ -7744,9 +7754,9 @@ final class CameraFitAreaCoordinates extends CameraFitArea {
   final CameraFitCoordinates value;
   @override
   bool operator ==(Object other) =>
-      other is CameraFitAreaCoordinates && other.value == value;
+      other is CameraFitAreaCoordinates && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class CameraFitAreaGeometryJson extends CameraFitArea {
@@ -7754,9 +7764,9 @@ final class CameraFitAreaGeometryJson extends CameraFitArea {
   final Object? value;
   @override
   bool operator ==(Object other) =>
-      other is CameraFitAreaGeometryJson && other.value == value;
+      other is CameraFitAreaGeometryJson && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Options for finding the camera that fits an area.
@@ -7993,9 +8003,10 @@ final class ClusterFeatureSelectionLeaves extends ClusterFeatureSelection {
   final ClusterLeafPage value;
   @override
   bool operator ==(Object other) =>
-      other is ClusterFeatureSelectionLeaves && other.value == value;
+      other is ClusterFeatureSelectionLeaves &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class ClusterFeatureSelectionChildren extends ClusterFeatureSelection {
@@ -8028,9 +8039,9 @@ final class FeatureIdStringValue extends FeatureId {
   final String value;
   @override
   bool operator ==(Object other) =>
-      other is FeatureIdStringValue && other.value == value;
+      other is FeatureIdStringValue && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class FeatureIdUintValue extends FeatureId {
@@ -8038,9 +8049,9 @@ final class FeatureIdUintValue extends FeatureId {
   final int value;
   @override
   bool operator ==(Object other) =>
-      other is FeatureIdUintValue && other.value == value;
+      other is FeatureIdUintValue && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class FeatureIdIntValue extends FeatureId {
@@ -8048,9 +8059,9 @@ final class FeatureIdIntValue extends FeatureId {
   final int value;
   @override
   bool operator ==(Object other) =>
-      other is FeatureIdIntValue && other.value == value;
+      other is FeatureIdIntValue && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class FeatureIdDoubleValue extends FeatureId {
@@ -8058,9 +8069,9 @@ final class FeatureIdDoubleValue extends FeatureId {
   final double value;
   @override
   bool operator ==(Object other) =>
-      other is FeatureIdDoubleValue && other.value == value;
+      other is FeatureIdDoubleValue && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// The features whose state to set, read, or remove.
@@ -8132,9 +8143,9 @@ final class NorthDirectionAngleDegrees extends NorthDirection {
   final double value;
   @override
   bool operator ==(Object other) =>
-      other is NorthDirectionAngleDegrees && other.value == value;
+      other is NorthDirectionAngleDegrees && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class NorthDirectionPole extends NorthDirection {
@@ -8142,9 +8153,9 @@ final class NorthDirectionPole extends NorthDirection {
   final Pole value;
   @override
   bool operator ==(Object other) =>
-      other is NorthDirectionPole && other.value == value;
+      other is NorthDirectionPole && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class NorthDirectionUnavailable extends NorthDirection {
@@ -8434,9 +8445,9 @@ final class PitchLimitFixed extends PitchLimit {
   final double value;
   @override
   bool operator ==(Object other) =>
-      other is PitchLimitFixed && other.value == value;
+      other is PitchLimitFixed && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PitchLimitCurveVariant extends PitchLimit {
@@ -8444,9 +8455,9 @@ final class PitchLimitCurveVariant extends PitchLimit {
   final PitchLimitCurve value;
   @override
   bool operator ==(Object other) =>
-      other is PitchLimitCurveVariant && other.value == value;
+      other is PitchLimitCurveVariant && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PitchLimitUnknown extends PitchLimit {
@@ -8506,9 +8517,9 @@ final class BearingLimitLocked extends BearingLimit {
   final double value;
   @override
   bool operator ==(Object other) =>
-      other is BearingLimitLocked && other.value == value;
+      other is BearingLimitLocked && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class BearingLimitLockedBelowVariant extends BearingLimit {
@@ -8516,9 +8527,10 @@ final class BearingLimitLockedBelowVariant extends BearingLimit {
   final BearingLimitLockedBelow value;
   @override
   bool operator ==(Object other) =>
-      other is BearingLimitLockedBelowVariant && other.value == value;
+      other is BearingLimitLockedBelowVariant &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class BearingLimitFree extends BearingLimit {
@@ -9470,9 +9482,9 @@ final class SourceTileSelectionTile extends SourceTileSelection {
   final CanonicalTileId value;
   @override
   bool operator ==(Object other) =>
-      other is SourceTileSelectionTile && other.value == value;
+      other is SourceTileSelectionTile && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class SourceTileSelectionRegion extends SourceTileSelection {
@@ -9480,9 +9492,9 @@ final class SourceTileSelectionRegion extends SourceTileSelection {
   final LatLngBounds value;
   @override
   bool operator ==(Object other) =>
-      other is SourceTileSelectionRegion && other.value == value;
+      other is SourceTileSelectionRegion && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class SourceTileSelectionAll extends SourceTileSelection {
@@ -9648,9 +9660,9 @@ final class RenderedQueryGeometryPoint extends RenderedQueryGeometry {
   final ScreenPoint value;
   @override
   bool operator ==(Object other) =>
-      other is RenderedQueryGeometryPoint && other.value == value;
+      other is RenderedQueryGeometryPoint && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderedQueryGeometryBox extends RenderedQueryGeometry {
@@ -9658,9 +9670,9 @@ final class RenderedQueryGeometryBox extends RenderedQueryGeometry {
   final ScreenBox value;
   @override
   bool operator ==(Object other) =>
-      other is RenderedQueryGeometryBox && other.value == value;
+      other is RenderedQueryGeometryBox && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class RenderedQueryGeometryLineString extends RenderedQueryGeometry {
@@ -9668,9 +9680,10 @@ final class RenderedQueryGeometryLineString extends RenderedQueryGeometry {
   final ScreenLineString value;
   @override
   bool operator ==(Object other) =>
-      other is RenderedQueryGeometryLineString && other.value == value;
+      other is RenderedQueryGeometryLineString &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Options for a rendered feature query.
@@ -10020,9 +10033,9 @@ final class JsonDocumentUrl extends JsonDocument {
   final String value;
   @override
   bool operator ==(Object other) =>
-      other is JsonDocumentUrl && other.value == value;
+      other is JsonDocumentUrl && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class JsonDocumentText extends JsonDocument {
@@ -10030,9 +10043,9 @@ final class JsonDocumentText extends JsonDocument {
   final Object? value;
   @override
   bool operator ==(Object other) =>
-      other is JsonDocumentText && other.value == value;
+      other is JsonDocumentText && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Settings of a map, for `MapHandle.setOptions()`: how it orients, limits, and
@@ -11091,9 +11104,9 @@ final class PluginModuleLibraryPath extends PluginModule {
   final PluginLibraryPathModule value;
   @override
   bool operator ==(Object other) =>
-      other is PluginModuleLibraryPath && other.value == value;
+      other is PluginModuleLibraryPath && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginModuleEntryPoint extends PluginModule {
@@ -11101,9 +11114,9 @@ final class PluginModuleEntryPoint extends PluginModule {
   final PluginEntryPointModule value;
   @override
   bool operator ==(Object other) =>
-      other is PluginModuleEntryPoint && other.value == value;
+      other is PluginModuleEntryPoint && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginModuleWebModule extends PluginModule {
@@ -11111,9 +11124,9 @@ final class PluginModuleWebModule extends PluginModule {
   final PluginWebModule value;
   @override
   bool operator ==(Object other) =>
-      other is PluginModuleWebModule && other.value == value;
+      other is PluginModuleWebModule && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 /// Default GeoJSON tiling options for a
@@ -13172,9 +13185,9 @@ final class PluginTileResponseGeojson extends PluginTileResponse {
   final PluginTileJson value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseGeojson && other.value == value;
+      other is PluginTileResponseGeojson && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseMvt extends PluginTileResponse {
@@ -13182,9 +13195,9 @@ final class PluginTileResponseMvt extends PluginTileResponse {
   final PluginTileBytes value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseMvt && other.value == value;
+      other is PluginTileResponseMvt && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseMlt extends PluginTileResponse {
@@ -13192,9 +13205,9 @@ final class PluginTileResponseMlt extends PluginTileResponse {
   final PluginTileBytes value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseMlt && other.value == value;
+      other is PluginTileResponseMlt && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseEncodedImage extends PluginTileResponse {
@@ -13202,9 +13215,10 @@ final class PluginTileResponseEncodedImage extends PluginTileResponse {
   final PluginTileBytes value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseEncodedImage && other.value == value;
+      other is PluginTileResponseEncodedImage &&
+      _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseEmpty extends PluginTileResponse {
@@ -13212,9 +13226,9 @@ final class PluginTileResponseEmpty extends PluginTileResponse {
   final PluginTileTimes value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseEmpty && other.value == value;
+      other is PluginTileResponseEmpty && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseError extends PluginTileResponse {
@@ -13222,9 +13236,9 @@ final class PluginTileResponseError extends PluginTileResponse {
   final PluginTileError value;
   @override
   bool operator ==(Object other) =>
-      other is PluginTileResponseError && other.value == value;
+      other is PluginTileResponseError && _valueEquals(other.value, value);
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => _valueHash(value);
 }
 
 final class PluginTileResponseMissing extends PluginTileResponse {

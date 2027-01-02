@@ -1142,7 +1142,7 @@ class Values:
                 + f"  const factory {public}.{name}({typ} value) = {variant};"
             )
             children.append(
-                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && other.value == value;\n  @override int get hashCode => value.hashCode;\n}}"
+                f"final class {variant} extends {public} {{\n  const {variant}(this.value) : super._();\n  final {typ} value;\n  @override bool operator ==(Object other) => other is {variant} && _valueEquals(other.value, value);\n  @override int get hashCode => _valueHash(value);\n}}"
             )
             tag = str(self.bound.enum_number(arm.presence.variant))
             writes.append(

@@ -76,6 +76,14 @@ void main() {
       ),
     );
 
+    // So does a variant that holds JSON.
+    JsonDocument point() => JsonDocument.text({
+      'type': 'Point',
+      'coordinates': [0, 0],
+    });
+    expect(point(), point());
+    expect(point().hashCode, point().hashCode);
+
     // A value that jsonEncode rejects throws before native code runs.
     expect(
       () => StyleExpressionHandle.create(Object()),
