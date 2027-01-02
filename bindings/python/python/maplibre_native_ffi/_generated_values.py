@@ -525,26 +525,6 @@ class GpuTextureInfoDxgiSharedTextureVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class JsonValueTextVariant:
-    value: Any
-    _tag = 1
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
-
-@dataclass(frozen=True, slots=True)
-class JsonValueWireVariant:
-    value: bytes
-    _tag = 2
-
-    @classmethod
-    def _from_native(cls, raw):
-        return cls(raw)
-
-
-@dataclass(frozen=True, slots=True)
 class RenderTargetOffscreenVariant:
     value: OffscreenTarget
     _tag = 1
@@ -662,7 +642,7 @@ class CameraFitAreaCoordinatesVariant:
 class CameraFitAreaGeometryJsonVariant:
     """A GeoJSON geometry object with at least one coordinate, not a feature."""
 
-    value: JsonValue
+    value: Any
     _tag = 3
 
 
@@ -862,12 +842,6 @@ class JsonDocumentTextVariant:
 
 
 @dataclass(frozen=True, slots=True)
-class JsonDocumentWireVariant:
-    value: bytes
-    _tag = 3
-
-
-@dataclass(frozen=True, slots=True)
 class GpuImageFrameTextureVariant:
     value: GpuTextureImageFrame
     _tag = 1
@@ -970,16 +944,12 @@ class OfflineRegionDefinitionBoundsVariant:
 class OfflineRegionDefinitionGeometryVariant:
     """A GeoJSON geometry object with at least one coordinate."""
 
-    value: JsonValue
+    value: Any
     _tag = 2
 
     @classmethod
     def _from_native(cls, raw):
-        return cls(
-            _copy_variant(
-                raw, {"text": JsonValueTextVariant, "wire": JsonValueWireVariant}
-            )
-        )
+        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
@@ -5199,22 +5169,12 @@ class IoSurfaceImageFrame:
     """The `IOSurfaceRef`, retained by the library for the frame's life."""
 
 
-type JsonDocument = (
-    JsonDocumentUrlVariant | JsonDocumentTextVariant | JsonDocumentWireVariant
-)
-"""A JSON document, such as a style or GeoJSON data: a URL to load it from,
-UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
+type JsonDocument = JsonDocumentUrlVariant | JsonDocumentTextVariant
+"""A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+its text.
 
 See `mln_json_document` in the
 [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-"""
-
-type JsonValue = JsonValueTextVariant | JsonValueWireVariant | UnknownVariant
-"""A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
-binary JSON.
-
-See `mln_json_value` in the
-[C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
 """
 
 
@@ -5336,7 +5296,7 @@ class MapCreateOptions:
     show again without loading. Without it, the map keeps them.
     """
 
-    fallback_font_faces: JsonValue | None = None
+    fallback_font_faces: Any = None
     """Fonts for the text that a style's own fonts don't draw. A JSON array of
     font files, each an object with a `url` and an optional `unicode-range`,
     as in a font face of a style's `font-faces`. They shape, in order, the
@@ -6774,7 +6734,7 @@ class PluginTileJson:
     [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
     """
 
-    json: JsonValue
+    json: Any
 
     times: PluginTileTimes = field(default_factory=lambda: PluginTileTimes())
 
@@ -7316,7 +7276,7 @@ class RenderedFeatureQueryOptions:
     layer_ids: Sequence[str] | None = None
     """The layers to query. Without them, the query covers every layer."""
 
-    filter: JsonValue | None = None
+    filter: Any = None
     """A \\[filter\\](https://maplibre.org/maplibre-style-spec/expressions/) that
     each feature must match. Without it, every feature matches.
     """
@@ -8109,7 +8069,7 @@ class SourceFeatureQueryOptions:
     source layers named here.
     """
 
-    filter: JsonValue | None = None
+    filter: Any = None
     """A \\[filter\\](https://maplibre.org/maplibre-style-spec/expressions/) that
     each feature must match. Without it, every feature matches.
     """
@@ -8208,13 +8168,13 @@ class StyleExpressionInputs:
     color_ramp_parameter: float | None = None
     """The value of `heatmap-density`, `line-progress`, and `elevation`."""
 
-    feature: JsonValue | None = None
+    feature: Any = None
     """The feature to evaluate against, as a GeoJSON feature."""
 
-    feature_state: JsonValue | None = None
+    feature_state: Any = None
     """The feature's state, as a JSON object."""
 
-    global_state: JsonValue | None = None
+    global_state: Any = None
     """The values that `global-state` reads, as a JSON object."""
 
     canonical_tile_id: CanonicalTileId | None = None

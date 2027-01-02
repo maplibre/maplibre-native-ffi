@@ -113,7 +113,7 @@ void main() {
           request.deliver(
             PluginTileResponse.geojson(
               PluginTileJson(
-                json: JsonValue.text({
+                json: {
                   'type': 'FeatureCollection',
                   'features': [
                     {
@@ -125,7 +125,7 @@ void main() {
                       },
                     },
                   ],
-                }),
+                },
               ),
             ),
           );

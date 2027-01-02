@@ -920,6 +920,8 @@ class Values:
             )
             if value.buffer_form == "view":
                 return f"  {target} = {view};\n"
+            if value.buffer_form == "json":
+                return f"  {target} = maplibre_native_ffi_json_value({place});\n"
             if self.inline_text(value):
                 field = f"{type_name(record.native)}.{member.name}"
                 return (
@@ -1017,6 +1019,8 @@ class Values:
                     if value.nullable
                     else f"maplibre_native_ffi_text_new({origin})"
                 )
+            elif value.buffer_form == "json":
+                copied = f"maplibre_native_ffi_text_new({origin}.data.text)"
             elif self.inline_text(value):
                 # The text ends at its first NUL, or fills the array.
                 copied = (

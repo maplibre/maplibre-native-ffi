@@ -1524,44 +1524,6 @@ RenderAbandonResult _readRenderAbandonResult(
   quarantinedResourceCount: source.quarantined_resource_count,
 );
 
-Pointer<raw.mln_json_value> _writeJsonValue(
-  JsonValue value,
-  Allocator arena, {
-  Pointer<raw.mln_json_value>? into,
-}) {
-  final result = into ?? arena<raw.mln_json_value>();
-  result.ref.size = sizeOf<raw.mln_json_value>();
-  switch (value) {
-    case JsonValueText():
-      result.ref.kind = 1;
-      result.ref.data.text = _nativeJsonView(value.value, arena);
-    case JsonValueWire():
-      result.ref.kind = 2;
-      result.ref.data.wire = nativeBufferView(value.value, arena);
-    case JsonValueUnknown():
-      throwInvalidArgument('unknown native union variant cannot be submitted');
-  }
-  return result;
-}
-
-JsonValue _readJsonValue(
-  raw.mln_json_value source, {
-  Uint8List Function()? rawRecord,
-}) => switch (source.kind) {
-  1 => JsonValue.text(_decodeJsonView(source.data.text)),
-  2 => JsonValue.wire(_copyBufferView(source.data.wire)),
-  final tag => JsonValueUnknown(
-    tag,
-    rawRecord?.call() ??
-        withNativeArena((arena) {
-          final copy = arena<raw.mln_json_value>()..ref = source;
-          return Uint8List.fromList(
-            copy.cast<Uint8>().asTypedList(sizeOf<raw.mln_json_value>()),
-          );
-        }),
-  ),
-};
-
 Pointer<raw.mln_unit_bezier> _writeUnitBezier(
   UnitBezier value,
   Allocator arena, {
@@ -2327,7 +2289,7 @@ Pointer<raw.mln_camera_fit_area> _writeCameraFitArea(
       ).ref;
     case CameraFitAreaGeometryJson():
       result.ref.kind = 3;
-      result.ref.data.geometry_json = _writeJsonValue(value.value, arena).ref;
+      result.ref.data.geometry_json = _nativeJsonValue(value.value, arena).ref;
   }
   return result;
 }
@@ -3241,7 +3203,7 @@ _writeRenderedFeatureQueryOptions(
   }
   if (value.filter != null) {
     result.ref.fields |= raw.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER;
-    result.ref.filter = _writeJsonValue(value.filter!, arena).ref;
+    result.ref.filter = _nativeJsonValue(value.filter!, arena).ref;
   }
   return result;
 }
@@ -3277,7 +3239,7 @@ Pointer<raw.mln_source_feature_query_options> _writeSourceFeatureQueryOptions(
   }
   if (value.filter != null) {
     result.ref.fields |= raw.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER;
-    result.ref.filter = _writeJsonValue(value.filter!, arena).ref;
+    result.ref.filter = _nativeJsonValue(value.filter!, arena).ref;
   }
   return result;
 }
@@ -3419,9 +3381,6 @@ Pointer<raw.mln_json_document> _writeJsonDocument(
     case JsonDocumentText():
       result.ref.kind = 2;
       result.ref.data.text = _nativeJsonView(value.value, arena);
-    case JsonDocumentWire():
-      result.ref.kind = 3;
-      result.ref.data.wire = nativeBufferView(value.value, arena);
   }
   return result;
 }
@@ -4349,7 +4308,7 @@ Pointer<raw.mln_map_create_options> _writeMapCreateOptions(
   }
   if (value.fallbackFontFaces != null) {
     result.ref.fields |= raw.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES;
-    result.ref.fallback_font_faces = _writeJsonValue(
+    result.ref.fallback_font_faces = _nativeJsonValue(
       value.fallbackFontFaces!,
       arena,
     ).ref;
@@ -4400,7 +4359,7 @@ Pointer<raw.mln_offline_region_definition> _writeOfflineRegionDefinition(
       result.ref.shape.bounds = _writeLatLngBounds(value, arena).ref;
     case OfflineRegionDefinitionShapeGeometry(:final value):
       result.ref.type = 2;
-      result.ref.shape.geometry = _writeJsonValue(value, arena).ref;
+      result.ref.shape.geometry = _nativeJsonValue(value, arena).ref;
     case OfflineRegionDefinitionShapeUnknown():
       throwInvalidArgument('unknown native union variant cannot be submitted');
   }
@@ -4421,7 +4380,7 @@ OfflineRegionDefinition _readOfflineRegionDefinition(
       _readLatLngBounds(source.shape.bounds),
     ),
     2 => OfflineRegionDefinitionShapeGeometry(
-      _readJsonValue(source.shape.geometry),
+      _decodeJsonView(source.shape.geometry.data.text),
     ),
     final tag => OfflineRegionDefinitionShapeUnknown(
       tag,
@@ -4979,15 +4938,15 @@ Pointer<raw.mln_style_expression_inputs> _writeStyleExpressionInputs(
   }
   if (value.feature != null) {
     result.ref.fields |= raw.MLN_STYLE_EXPRESSION_INPUT_FEATURE;
-    result.ref.feature = _writeJsonValue(value.feature!, arena).ref;
+    result.ref.feature = _nativeJsonValue(value.feature!, arena).ref;
   }
   if (value.featureState != null) {
     result.ref.fields |= raw.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE;
-    result.ref.feature_state = _writeJsonValue(value.featureState!, arena).ref;
+    result.ref.feature_state = _nativeJsonValue(value.featureState!, arena).ref;
   }
   if (value.globalState != null) {
     result.ref.fields |= raw.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE;
-    result.ref.global_state = _writeJsonValue(value.globalState!, arena).ref;
+    result.ref.global_state = _nativeJsonValue(value.globalState!, arena).ref;
   }
   if (value.canonicalTileId != null) {
     result.ref.fields |= raw.MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID;
@@ -5043,7 +5002,7 @@ Pointer<raw.mln_plugin_tile_json> _writePluginTileJson(
   Pointer<raw.mln_plugin_tile_json>? into,
 }) {
   final result = into ?? arena<raw.mln_plugin_tile_json>();
-  result.ref.json = _writeJsonValue(value.json, arena).ref;
+  result.ref.json = _nativeJsonValue(value.json, arena).ref;
   result.ref.times = _writePluginTileTimes(value.times, arena).ref;
   return result;
 }
@@ -5909,11 +5868,11 @@ final class GpuTextureHandle implements Finalizable {
 extension type MapHandleDiscarding._(MapHandle _owner) {
   _NativeMap get _handle => _owner._handle;
   _CallbackRoots get _callbackRoots => _owner._callbackRoots;
-  void addStyleLayerJson(JsonValue layerJson, {String? beforeLayerId}) =>
+  void addStyleLayerJson(Object? layerJson, {String? beforeLayerId}) =>
       _discard(
         (arena, completion) => raw.mln_map_add_style_layer_json(
           _handle.raw,
-          _writeJsonValue(layerJson, arena),
+          _nativeJsonValue(layerJson, arena),
           beforeLayerId == null
               ? arena<raw.mln_buffer_view>().ref
               : nativeStringView(beforeLayerId, arena).value,
@@ -5921,11 +5880,11 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
           nativeDiagnostic,
         ),
       );
-  void addStyleSourceJson(String sourceId, JsonValue sourceJson) => _discard(
+  void addStyleSourceJson(String sourceId, Object? sourceJson) => _discard(
     (arena, completion) => raw.mln_map_add_style_source_json(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      _writeJsonValue(sourceJson, arena),
+      _nativeJsonValue(sourceJson, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -6082,12 +6041,12 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setFeatureState(FeatureStateSelector selector, JsonValue state) =>
+  void setFeatureState(FeatureStateSelector selector, Object? state) =>
       _discard(
         (arena, completion) => raw.mln_map_set_feature_state(
           _handle.raw,
           _writeFeatureStateSelector(selector, arena),
-          _writeJsonValue(state, arena),
+          _nativeJsonValue(state, arena),
           completion,
           nativeDiagnostic,
         ),
@@ -6109,11 +6068,11 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
       nativeDiagnostic,
     ),
   );
-  void setGlobalStateProperty(String propertyName, JsonValue value) => _discard(
+  void setGlobalStateProperty(String propertyName, Object? value) => _discard(
     (arena, completion) => raw.mln_map_set_global_state_property(
       _handle.raw,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -6154,22 +6113,22 @@ extension type MapHandleDiscarding._(MapHandle _owner) {
   void setStyleLayerProperty(
     String layerId,
     String propertyName,
-    JsonValue value,
+    Object? value,
   ) => _discard(
     (arena, completion) => raw.mln_map_set_style_layer_property(
       _handle.raw,
       nativeStringView(layerId, arena).value,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
   );
-  void setStyleRootProperty(String propertyName, JsonValue value) => _discard(
+  void setStyleRootProperty(String propertyName, Object? value) => _discard(
     (arena, completion) => raw.mln_map_set_style_root_property(
       _handle.raw,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -6442,12 +6401,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// - `Status.invalidState` while the style isn't loaded, as
   ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> addStyleLayerJson(
-    JsonValue layerJson, {
+    Object? layerJson, {
     String? beforeLayerId,
   }) => _command(
     (arena, completion) => raw.mln_map_add_style_layer_json(
       _handle.raw,
-      _writeJsonValue(layerJson, arena),
+      _nativeJsonValue(layerJson, arena),
       beforeLayerId == null
           ? arena<raw.mln_buffer_view>().ref
           : nativeStringView(beforeLayerId, arena).value,
@@ -6476,12 +6435,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> addStyleSourceJson(
     String sourceId,
-    JsonValue sourceJson,
+    Object? sourceJson,
   ) => _command(
     (arena, completion) => raw.mln_map_add_style_source_json(
       _handle.raw,
       nativeStringView(sourceId, arena).value,
-      _writeJsonValue(sourceJson, arena),
+      _nativeJsonValue(sourceJson, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -7853,12 +7812,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
   Future<CommandCompletion> setFeatureState(
     FeatureStateSelector selector,
-    JsonValue state,
+    Object? state,
   ) => _command(
     (arena, completion) => raw.mln_map_set_feature_state(
       _handle.raw,
       _writeFeatureStateSelector(selector, arena),
-      _writeJsonValue(state, arena),
+      _nativeJsonValue(state, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -7938,9 +7897,8 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
         ),
       );
 
-  /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
-  /// text or `mln_wire` binary JSON), or a URL that the source loads its data
-  /// from.
+  /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a
+  /// URL that the source loads its data from.
   ///
   /// Inline GeoJSON is a feature collection, feature, or geometry. The library
   /// prepares it for the source with the source's options, off the threads that
@@ -7960,7 +7918,7 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidArgument` when `data` has an unknown kind, or an empty
-  ///   URL, text, or wire buffer.
+  ///   URL or text.
   /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidArgument` when the source named `sourceId` isn't a
   ///   GeoJSON source, when the text isn't valid GeoJSON, or when the source
@@ -7997,12 +7955,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setGlobalStateProperty(
     String propertyName,
-    JsonValue value,
+    Object? value,
   ) => _command(
     (arena, completion) => raw.mln_map_set_global_state_property(
       _handle.raw,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -8054,11 +8012,11 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   /// Errors:
   ///
   /// - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-  ///   URL, text, or wire buffer.
+  ///   URL or text.
   /// - `Status.nativeError` when the style document at a URL fails to load or
   ///   isn't a valid style.
-  /// - `Status.invalidArgument` when inline style JSON (text or wire) isn't a
-  ///   valid style. The map keeps its current style.
+  /// - `Status.invalidArgument` when inline style JSON isn't a valid style. The
+  ///   map keeps its current style.
   /// - `Status.cancelled` when the map is released, or another call to this
   ///   function loads another style, before the style document parses.
   Future<CommandCompletion> setStyle(JsonDocument style) => _command(
@@ -8114,13 +8072,13 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   Future<CommandCompletion> setStyleLayerProperty(
     String layerId,
     String propertyName,
-    JsonValue value,
+    Object? value,
   ) => _command(
     (arena, completion) => raw.mln_map_set_style_layer_property(
       _handle.raw,
       nativeStringView(layerId, arena).value,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -8148,12 +8106,12 @@ final class MapHandle implements Finalizable, _CallbackRootOwner {
   ///   `MapHandle.setStyle()` describes.
   Future<CommandCompletion> setStyleRootProperty(
     String propertyName,
-    JsonValue value,
+    Object? value,
   ) => _command(
     (arena, completion) => raw.mln_map_set_style_root_property(
       _handle.raw,
       nativeStringView(propertyName, arena).value,
-      _writeJsonValue(value, arena),
+      _nativeJsonValue(value, arena),
       completion,
       nativeDiagnostic,
     ),
@@ -9487,14 +9445,14 @@ final class StyleExpressionHandle implements Finalizable {
   /// - `Status.invalidArgument` when `expression` isn't a valid expression, or
   ///   its result can't have the expected type.
   static StyleExpressionHandle create(
-    JsonValue expression, {
+    Object? expression, {
     StyleExpressionOptions? options,
   }) => withNativeArena((arena) {
     ensureAbiVersion();
     final outExpression = arena<Uint64>();
     _check(
       raw.mln_style_expression_create(
-        _writeJsonValue(expression, arena),
+        _nativeJsonValue(expression, arena),
         options == null
             ? nullptr
             : _writeStyleExpressionOptions(options, arena),

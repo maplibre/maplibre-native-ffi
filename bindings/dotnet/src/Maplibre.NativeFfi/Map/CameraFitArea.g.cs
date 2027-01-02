@@ -21,5 +21,5 @@ public abstract record CameraFitArea
     /// <param name="Value">
     /// A GeoJSON geometry object with at least one coordinate, not a feature.
     /// </param>
-    public sealed record GeometryJson(JsonValue Value) : CameraFitArea;
+    public sealed record GeometryJson(string Value) : CameraFitArea;
 }

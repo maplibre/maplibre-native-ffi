@@ -290,12 +290,6 @@ G_GNUC_INTERNAL MaplibreNativeFfiCameraFitCoordinates*
 maplibre_native_ffi_camera_fit_coordinates_copy(
   const MaplibreNativeFfiCameraFitCoordinates* self
 );
-G_GNUC_INTERNAL void maplibre_native_ffi_json_value_to_native(
-  const MaplibreNativeFfiJsonValue* self, mln_json_value* out,
-  MaplibreNativeFfiCall* call
-);
-G_GNUC_INTERNAL MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_json_value_from_native(const mln_json_value* in);
 G_GNUC_INTERNAL void maplibre_native_ffi_camera_fit_area_to_native(
   const MaplibreNativeFfiCameraFitArea* self, mln_camera_fit_area* out,
   MaplibreNativeFfiCall* call

@@ -752,7 +752,7 @@ static napi_value mln_ts_export_mln_map_add_style_layer_json(
   mln_ts_call call_state;
   mln_ts_call* call = &call_state;
   mln_map arg_map = 0;
-  mln_json_value arg_layer_json;
+  mln_json_value arg_layer_json = {0};
   mln_buffer_view arg_before_layer_id = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
@@ -764,10 +764,7 @@ static napi_value mln_ts_export_mln_map_add_style_layer_json(
     if (!mln_ts_read_u64(call, call->argv[0], &number, "map")) goto done;
     arg_map = (mln_map)number;
   }
-  memset(&arg_layer_json, 0, sizeof arg_layer_json);
-  arg_layer_json.size = sizeof arg_layer_json;
-  if (!mln_ts_read_record(call, call->argv[1], "layerJson")) goto done;
-  if (!mln_ts_write_json_value(
+  if (!mln_ts_read_json_value(
         call, call->argv[1], &arg_layer_json, "layerJson"
       ))
     goto done;
@@ -800,7 +797,7 @@ static napi_value mln_ts_export_mln_map_add_style_source_json(
   mln_ts_call* call = &call_state;
   mln_map arg_map = 0;
   mln_buffer_view arg_source_id = {0};
-  mln_json_value arg_source_json;
+  mln_json_value arg_source_json = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -813,10 +810,7 @@ static napi_value mln_ts_export_mln_map_add_style_source_json(
   }
   if (!mln_ts_read_text_view(call, call->argv[1], &arg_source_id, "sourceId"))
     goto done;
-  memset(&arg_source_json, 0, sizeof arg_source_json);
-  arg_source_json.size = sizeof arg_source_json;
-  if (!mln_ts_read_record(call, call->argv[2], "sourceJson")) goto done;
-  if (!mln_ts_write_json_value(
+  if (!mln_ts_read_json_value(
         call, call->argv[2], &arg_source_json, "sourceJson"
       ))
     goto done;
@@ -2412,7 +2406,6 @@ static napi_value mln_ts_export_mln_map_query_rendered_features(
   if (!mln_ts_is_absent(call, call->argv[2])) {
     memset(&arg_options, 0, sizeof arg_options);
     arg_options.size = sizeof arg_options;
-    arg_options.filter.size = sizeof arg_options.filter;
     if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
     if (!mln_ts_write_rendered_feature_query_options(
           call, call->argv[2], &arg_options, "options"
@@ -2460,7 +2453,6 @@ static napi_value mln_ts_export_mln_map_query_source_features(
   if (!mln_ts_is_absent(call, call->argv[2])) {
     memset(&arg_options, 0, sizeof arg_options);
     arg_options.size = sizeof arg_options;
-    arg_options.filter.size = sizeof arg_options.filter;
     if (!mln_ts_read_record(call, call->argv[2], "options")) goto done;
     if (!mln_ts_write_source_feature_query_options(
           call, call->argv[2], &arg_options, "options"
@@ -2963,7 +2955,7 @@ static napi_value mln_ts_export_mln_map_set_feature_state(
   mln_ts_call* call = &call_state;
   mln_map arg_map = 0;
   mln_feature_state_selector arg_selector;
-  mln_json_value arg_state;
+  mln_json_value arg_state = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -2981,10 +2973,7 @@ static napi_value mln_ts_export_mln_map_set_feature_state(
         call, call->argv[1], &arg_selector, "selector"
       ))
     goto done;
-  memset(&arg_state, 0, sizeof arg_state);
-  arg_state.size = sizeof arg_state;
-  if (!mln_ts_read_record(call, call->argv[2], "state")) goto done;
-  if (!mln_ts_write_json_value(call, call->argv[2], &arg_state, "state"))
+  if (!mln_ts_read_json_value(call, call->argv[2], &arg_state, "state"))
     goto done;
   if (!mln_ts_read_completion(
         call, call->argv[3], true, NULL, &arg_completion, &present_completion
@@ -3121,7 +3110,7 @@ static napi_value mln_ts_export_mln_map_set_global_state_property(
   mln_ts_call* call = &call_state;
   mln_map arg_map = 0;
   mln_buffer_view arg_property_name = {0};
-  mln_json_value arg_value;
+  mln_json_value arg_value = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -3136,10 +3125,7 @@ static napi_value mln_ts_export_mln_map_set_global_state_property(
         call, call->argv[1], &arg_property_name, "propertyName"
       ))
     goto done;
-  memset(&arg_value, 0, sizeof arg_value);
-  arg_value.size = sizeof arg_value;
-  if (!mln_ts_read_record(call, call->argv[2], "value")) goto done;
-  if (!mln_ts_write_json_value(call, call->argv[2], &arg_value, "value"))
+  if (!mln_ts_read_json_value(call, call->argv[2], &arg_value, "value"))
     goto done;
   if (!mln_ts_read_completion(
         call, call->argv[3], true, NULL, &arg_completion, &present_completion
@@ -3291,7 +3277,7 @@ static napi_value mln_ts_export_mln_map_set_style_layer_property(
   mln_map arg_map = 0;
   mln_buffer_view arg_layer_id = {0};
   mln_buffer_view arg_property_name = {0};
-  mln_json_value arg_value;
+  mln_json_value arg_value = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -3308,10 +3294,7 @@ static napi_value mln_ts_export_mln_map_set_style_layer_property(
         call, call->argv[2], &arg_property_name, "propertyName"
       ))
     goto done;
-  memset(&arg_value, 0, sizeof arg_value);
-  arg_value.size = sizeof arg_value;
-  if (!mln_ts_read_record(call, call->argv[3], "value")) goto done;
-  if (!mln_ts_write_json_value(call, call->argv[3], &arg_value, "value"))
+  if (!mln_ts_read_json_value(call, call->argv[3], &arg_value, "value"))
     goto done;
   if (!mln_ts_read_completion(
         call, call->argv[4], true, NULL, &arg_completion, &present_completion
@@ -3336,7 +3319,7 @@ static napi_value mln_ts_export_mln_map_set_style_root_property(
   mln_ts_call* call = &call_state;
   mln_map arg_map = 0;
   mln_buffer_view arg_property_name = {0};
-  mln_json_value arg_value;
+  mln_json_value arg_value = {0};
   mln_completion arg_completion;
   const mln_completion* present_completion = NULL;
   mln_diagnostic diagnostic;
@@ -3351,10 +3334,7 @@ static napi_value mln_ts_export_mln_map_set_style_root_property(
         call, call->argv[1], &arg_property_name, "propertyName"
       ))
     goto done;
-  memset(&arg_value, 0, sizeof arg_value);
-  arg_value.size = sizeof arg_value;
-  if (!mln_ts_read_record(call, call->argv[2], "value")) goto done;
-  if (!mln_ts_write_json_value(call, call->argv[2], &arg_value, "value"))
+  if (!mln_ts_read_json_value(call, call->argv[2], &arg_value, "value"))
     goto done;
   if (!mln_ts_read_completion(
         call, call->argv[3], true, NULL, &arg_completion, &present_completion
@@ -4228,7 +4208,6 @@ static napi_value mln_ts_export_mln_runtime_create_map(
   }
   memset(&arg_options, 0, sizeof arg_options);
   arg_options.size = sizeof arg_options;
-  arg_options.fallback_font_faces.size = sizeof arg_options.fallback_font_faces;
   if (!mln_ts_read_record(call, call->argv[1], "options")) goto done;
   if (!mln_ts_write_map_create_options(
         call, call->argv[1], &arg_options, "options"
@@ -4841,17 +4820,14 @@ static napi_value mln_ts_export_mln_style_expression_create(
 ) {
   mln_ts_call call_state;
   mln_ts_call* call = &call_state;
-  mln_json_value arg_expression;
+  mln_json_value arg_expression = {0};
   mln_style_expression_options arg_options;
   const void* present_options = NULL;
   mln_style_expression arg_out_expression = MLN_HANDLE_NULL;
   mln_diagnostic diagnostic;
   mln_status status;
   if (!mln_ts_begin(call, env, info, 2)) return NULL;
-  memset(&arg_expression, 0, sizeof arg_expression);
-  arg_expression.size = sizeof arg_expression;
-  if (!mln_ts_read_record(call, call->argv[0], "expression")) goto done;
-  if (!mln_ts_write_json_value(
+  if (!mln_ts_read_json_value(
         call, call->argv[0], &arg_expression, "expression"
       ))
     goto done;
@@ -4922,9 +4898,6 @@ static napi_value mln_ts_export_mln_style_expression_evaluate(
   if (!mln_ts_is_absent(call, call->argv[1])) {
     memset(&arg_inputs, 0, sizeof arg_inputs);
     arg_inputs.size = sizeof arg_inputs;
-    arg_inputs.feature.size = sizeof arg_inputs.feature;
-    arg_inputs.feature_state.size = sizeof arg_inputs.feature_state;
-    arg_inputs.global_state.size = sizeof arg_inputs.global_state;
     if (!mln_ts_read_record(call, call->argv[1], "inputs")) goto done;
     if (!mln_ts_write_style_expression_inputs(
           call, call->argv[1], &arg_inputs, "inputs"

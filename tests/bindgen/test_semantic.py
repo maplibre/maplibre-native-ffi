@@ -207,6 +207,31 @@ mln_status write_value(const value *input, mln_diagnostic *out_diagnostic);
         )
         self.assertIsNone(widened.values["value"].union_member)
 
+    def test_json_hides_its_encoding(self):
+        source = """
+typedef enum source : unsigned { SOURCE_URL = 1, SOURCE_TEXT = 2, SOURCE_WIRE = 3 } source;
+typedef struct document {
+  source kind;
+  union {
+    mln_buffer_view url BIND("variant=SOURCE_URL");
+    mln_buffer_view text BIND("variant=SOURCE_TEXT;encoding=json");
+    mln_buffer_view wire BIND("variant=SOURCE_WIRE;encoding=bytes");
+  } data BIND("tag=kind");
+} document;
+mln_status load(const document *input, const mln_json_value *value, mln_diagnostic *out_diagnostic);
+"""
+        api = bind(parse(source), require_complete=True)
+        document = api.values["document"].union_member
+        self.assertEqual(
+            [variant.name for variant in document.value.fields], ["url", "text"]
+        )
+        value = api.operations_by_name["load"].inputs[1].value
+        self.assertEqual(
+            (value.kind, value.buffer_form, value.encoding), ("buffer", "json", "json")
+        )
+        self.assertNotIn("mln_json_value", api.public_values)
+        self.assertNotIn("mln_json_value_kind", api.public_values)
+
     def test_nested_count_and_union_are_resolved_once(self):
         source = """
 typedef enum choice : unsigned { TEXT = 1, NUMBER = 2 } choice;
@@ -286,7 +311,7 @@ typedef struct options {
 mln_status write_options(const options *value, mln_diagnostic *out_diagnostic);
 """
         api = bind(parse(source), require_complete=True)
-        self.assertEqual(api.control_enums, {"field", "tag"})
+        self.assertEqual(api.control_enums, {"field", "tag", "mln_json_value_kind"})
         self.assertNotIn("field", api.public_values)
         self.assertNotIn("tag", api.public_values)
         # A value field that also uses the enum keeps it public.

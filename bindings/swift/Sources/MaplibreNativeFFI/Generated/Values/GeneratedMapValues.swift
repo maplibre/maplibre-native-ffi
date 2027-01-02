@@ -668,7 +668,7 @@ public enum CameraFitArea: Equatable, Hashable, Sendable {
   case bounds(LatLngBounds)
   case coordinates(CameraFitCoordinates)
   /// A GeoJSON geometry object with at least one coordinate, not a feature.
-  case geometryJson(JsonValue)
+  case geometryJson(String)
   func nativeValue(arena: NativeInputArena) throws -> mln_camera_fit_area {
     var raw = mln_camera_fit_area()
     raw.size = UInt32(MemoryLayout<mln_camera_fit_area>.size)
@@ -680,7 +680,7 @@ public enum CameraFitArea: Equatable, Hashable, Sendable {
       .coordinates = try item.nativeValue(arena: arena)
     case let .geometryJson(item): raw
       .kind = MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON; raw.data
-      .geometry_json = try item.nativeValue(arena: arena)
+      .geometry_json = arena.json(item)
     }
     return raw
   }
@@ -1761,15 +1761,14 @@ public struct GlobePanMode: RawRepresentable, CustomStringConvertible,
   }
 }
 
-/// A JSON document, such as a style or GeoJSON data: a URL to load it from,
-/// UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
+/// A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+/// its text.
 ///
 /// See `mln_json_document` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 public enum JsonDocument: Equatable, Hashable, Sendable {
   case url(String)
   case text(String)
-  case wire(Data)
   func nativeValue(arena: NativeInputArena) throws -> mln_json_document {
     var raw = mln_json_document()
     raw.size = UInt32(MemoryLayout<mln_json_document>.size)
@@ -1778,8 +1777,6 @@ public enum JsonDocument: Equatable, Hashable, Sendable {
       .url = arena.view(item)
     case let .text(item): raw.kind = MLN_JSON_DOCUMENT_KIND_TEXT; raw.data
       .text = arena.view(item)
-    case let .wire(item): raw.kind = MLN_JSON_DOCUMENT_KIND_WIRE; raw.data
-      .wire = arena.view(item)
     }
     return raw
   }
@@ -1910,7 +1907,7 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
   /// the text of a style without glyph PBFs, and draw the glyphs that come from
   /// local fonts: those a style's PBFs lack, and CJK with
   /// `local_ideographs_enabled`.
-  public var fallbackFontFaces: JsonValue?
+  public var fallbackFontFaces: String?
   /// Whether the map draws from the system's fonts what the style's fonts and
   /// `fallback_font_faces` don't: fonts that the platform's font matcher picks
   /// for the font stack's names, or for the character and the user's preferred
@@ -1949,7 +1946,7 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
     mapMode: MapMode = .init(rawValue: 0),
     eventMask: RuntimeEventFlag? = nil,
     tileCacheEnabled: Bool? = nil,
-    fallbackFontFaces: JsonValue? = nil,
+    fallbackFontFaces: String? = nil,
     systemFontsEnabled: Bool? = nil,
     localIdeographsEnabled: Bool? = nil,
     terrainSkirtLength: TerrainSkirtLength? = nil,
@@ -1986,7 +1983,7 @@ public struct MapCreateOptions: Equatable, Hashable, Sendable {
     }
     if let item = fallbackFontFaces {
       raw.fields |= MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES.rawValue; raw
-        .fallback_font_faces = try item.nativeValue(arena: arena)
+        .fallback_font_faces = arena.json(item)
     }
     if let item = systemFontsEnabled {
       raw.fields |= MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED.rawValue; raw
@@ -2786,8 +2783,10 @@ public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
       case MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID
         .rawValue: return .bounds(LatLngBounds(raw: raw.shape
             .bounds)) case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
-                  .rawValue: return try .geometry(JsonValue(raw: raw.shape
-            .geometry)) default: return .unknown(
+                  .rawValue: return try .geometry(NativeString.copyUTF8(
+          data: raw.shape.geometry.data.text.data,
+          size: raw.shape.geometry.data.text.size
+        )) default: return .unknown(
           raw.type.rawValue,
           recordBytes
             .map {
@@ -2815,8 +2814,8 @@ public struct OfflineRegionDefinition: Equatable, Hashable, Sendable {
       .type = MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID; raw.shape
       .bounds = item.nativeValue()
     case let .geometry(item): raw
-      .type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY; raw.shape
-      .geometry = try item.nativeValue(arena: arena)
+      .type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY; raw.shape.geometry = arena
+      .json(item)
     case .unknown: throw MaplibreError
       .invalidArgument("unknown union variant cannot be submitted")
     }
@@ -2904,7 +2903,7 @@ public struct OfflineRegionInfo: Equatable, Hashable, Sendable {
 public enum OfflineRegionShape: Equatable, Hashable, Sendable {
   case bounds(LatLngBounds)
   /// A GeoJSON geometry object with at least one coordinate.
-  case geometry(JsonValue)
+  case geometry(String)
   case unknown(UInt32, Data)
 }
 

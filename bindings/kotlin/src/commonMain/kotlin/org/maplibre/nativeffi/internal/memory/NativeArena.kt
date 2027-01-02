@@ -131,6 +131,18 @@ internal open class NativeArena : AutoCloseable {
   fun view(value: String?): Long =
     allocate(2 * NativeMemory.addressSize, NativeMemory.addressSize).also { putView(it, value) }
 
+  /** Writes JSON text as the `mln_json_value` at [address]. */
+  fun putJson(address: Long, value: String) {
+    writeU32(address, (JSON_VIEW_OFFSET + 2 * NativeMemory.addressSize).toUInt())
+    writeU32(address + 4, 1u) // MLN_JSON_VALUE_KIND_TEXT
+    putView(address + JSON_VIEW_OFFSET, value)
+  }
+
+  fun json(value: String): Long =
+    allocate(JSON_VIEW_OFFSET + 2 * NativeMemory.addressSize, NativeMemory.addressSize).also {
+      putJson(it, value)
+    }
+
   inline fun <T> array(items: List<T>, size: Int, alignment: Int, write: (Long, T) -> Unit): Long {
     // Two Int factors cannot overflow a Long product.
     val result = allocate(maxOf(items.size, 1).toLong() * size, alignment)

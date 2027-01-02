@@ -89,6 +89,17 @@ typedef struct mln_buffer_view {
   const void* data;
   MLN_PROTOCOL_SIZE size;
 } mln_buffer_view;
+typedef enum mln_json_value_kind : unsigned int {
+  MLN_JSON_VALUE_KIND_TEXT = 1,
+} mln_json_value_kind;
+typedef union mln_json_value_data {
+  mln_buffer_view text BIND("variant=MLN_JSON_VALUE_KIND_TEXT;encoding=json");
+} mln_json_value_data;
+typedef struct mln_json_value {
+  unsigned int size;
+  mln_json_value_kind kind BIND("required=true");
+  mln_json_value_data data BIND("tag=kind");
+} mln_json_value;
 
 #if defined(MLN_PROTOCOL_QUEUE) || defined(MLN_PROTOCOL_COMPLETION_RUNTIME) || \
   defined(MLN_PROTOCOL_NESTED_REGISTRATION)

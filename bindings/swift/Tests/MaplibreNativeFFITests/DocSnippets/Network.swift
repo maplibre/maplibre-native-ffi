@@ -29,7 +29,7 @@ private func networkPluginSource() throws -> RuntimeHandle {
     handler: PluginSourceHandler(fetchTile: { info, request in
       // This call ends the request, whatever it returns.
       try? request.deliver(response: .geojson(PluginTileJson(
-        json: .text(geojsonForTile(info.tileId))
+        json: geojsonForTile(info.tileId)
       )))
     })
   )

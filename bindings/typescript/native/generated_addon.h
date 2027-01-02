@@ -321,12 +321,6 @@ napi_value mln_ts_read_items_projected_point(
 napi_value mln_ts_read_items_world_point(
   napi_env env, mln_world_point const* items, size_t count
 );
-napi_value mln_ts_read_json_value(
-  napi_env env, const mln_json_value* source, size_t size
-);
-napi_value mln_ts_read_json_value_data(
-  napi_env env, const mln_json_value* source, size_t size
-);
 napi_value mln_ts_read_lat_lng(
   napi_env env, const mln_lat_lng* source, size_t size
 );
@@ -856,9 +850,6 @@ bool mln_ts_write_io_surface_image_frame(
 );
 bool mln_ts_write_json_document(
   mln_ts_call* call, napi_value value, mln_json_document* out, const char* path
-);
-bool mln_ts_write_json_value(
-  mln_ts_call* call, napi_value value, mln_json_value* out, const char* path
 );
 bool mln_ts_write_lat_lng(
   mln_ts_call* call, napi_value value, mln_lat_lng* out, const char* path

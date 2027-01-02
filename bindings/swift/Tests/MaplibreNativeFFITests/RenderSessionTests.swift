@@ -218,7 +218,7 @@ private func attachBorrowedTexture(
     ),
     handler: PluginSourceHandler(fetchTile: { info, request in
       let delivered = (try? request.deliver(response: .geojson(PluginTileJson(
-        json: .text(#"{"type": "FeatureCollection", "features": []}"#)
+        json: #"{"type": "FeatureCollection", "features": []}"#
       )))) != nil
       fetches.update { $0.append((info.sourceId, delivered)) }
     })

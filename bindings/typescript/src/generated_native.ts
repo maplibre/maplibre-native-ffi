@@ -32,7 +32,6 @@ import type {
   GpuTextureOptions,
   ImageSourceOptions,
   JsonDocument,
-  JsonValue,
   LatLng,
   LibraryCapabilities,
   LogicalExtent,
@@ -143,14 +142,14 @@ export interface NativeOperations {
   mln_map_acquire_frame(map: bigint): bigint | undefined;
   mln_map_add_style_layer_json(
     map: bigint,
-    layerJson: JsonValue,
+    layerJson: unknown,
     beforeLayerId: string | undefined,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_add_style_source_json(
     map: bigint,
     sourceId: string,
-    sourceJson: JsonValue,
+    sourceJson: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_apply_camera_delta(
@@ -369,7 +368,7 @@ export interface NativeOperations {
   mln_map_set_feature_state(
     map: bigint,
     selector: FeatureStateSelector,
-    state: JsonValue,
+    state: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_frame_pacing(
@@ -390,7 +389,7 @@ export interface NativeOperations {
   mln_map_set_global_state_property(
     map: bigint,
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_options(
@@ -414,13 +413,13 @@ export interface NativeOperations {
     map: bigint,
     layerId: string,
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_root_property(
     map: bigint,
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
     completion: NativeCompletion | undefined,
   ): void;
   mln_map_set_style_source_options(
@@ -585,7 +584,7 @@ export interface NativeOperations {
     completion: NativeCompletion,
   ): void;
   mln_style_expression_create(
-    expression: JsonValue,
+    expression: unknown,
     options: StyleExpressionOptions | undefined,
   ): bigint;
   mln_style_expression_dispose(handle: bigint, token: object | undefined): void;

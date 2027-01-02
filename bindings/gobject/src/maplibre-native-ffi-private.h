@@ -38,6 +38,9 @@ G_GNUC_INTERNAL char* maplibre_native_ffi_text_new_sized(
 /** The view of `text`, which is empty when `text` is null. */
 G_GNUC_INTERNAL mln_buffer_view maplibre_native_ffi_text_view(const char* text);
 
+/** JSON text as the value that native code takes. */
+G_GNUC_INTERNAL mln_json_value maplibre_native_ffi_json_value(const char* text);
+
 /** A copy of native bytes, or null when `data` is. */
 G_GNUC_INTERNAL GBytes* maplibre_native_ffi_bytes_new(
   const void* data, size_t size

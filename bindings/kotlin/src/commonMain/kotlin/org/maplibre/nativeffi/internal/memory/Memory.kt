@@ -145,6 +145,12 @@ internal fun readViewString(address: Long): String {
   return NativeMemory.getUtf8(pointer, length)
 }
 
+/** Where an `mln_json_value` holds its text view, after its size and kind. */
+internal const val JSON_VIEW_OFFSET = 8
+
+/** The text of the `mln_json_value` at [address], which native code always returns as text. */
+internal fun readJson(address: Long): String = readViewString(address + JSON_VIEW_OFFSET)
+
 internal fun readViewStringOrNull(address: Long): String? =
   if (readAddress(address) == 0L) null else readViewString(address)
 

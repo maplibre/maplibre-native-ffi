@@ -22,22 +22,17 @@ private func style(map: MapHandle, pixels: Data) async throws {
   // #endregion load
 
   // #region add
-  try map.discarding.addStyleSourceJson(
-    "satellite",
-    sourceJson: .text("""
-    {
-      "type": "raster",
-      "tileSize": 256,
-      "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
-    }
-    """)
-  )
+  try map.discarding.addStyleSourceJson("satellite", sourceJson: """
+  {
+    "type": "raster",
+    "tileSize": 256,
+    "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
+  }
+  """)
 
   // Draw the layer under the "countries-label" layer.
   try map.discarding.addStyleLayerJson(
-    .text(
-      #"{"id": "satellite", "type": "raster", "source": "satellite"}"#
-    ),
+    #"{"id": "satellite", "type": "raster", "source": "satellite"}"#,
     beforeLayerId: "countries-label"
   )
   // #endregion add
@@ -45,9 +40,7 @@ private func style(map: MapHandle, pixels: Data) async throws {
   // #region geojson
   try map.discarding.addStyleSourceJson(
     "points",
-    sourceJson: .text(
-      #"{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}"#
-    )
+    sourceJson: #"{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}"#
   )
   try map.discarding.setGeoJsonSourceData(
     "points",
@@ -61,14 +54,14 @@ private func style(map: MapHandle, pixels: Data) async throws {
   try map.discarding.setStyleLayerProperty(
     "satellite",
     propertyName: "visibility",
-    value: .text(#""none""#)
+    value: #""none""#
   )
   try map.discarding.setStyleLayerProperty(
     "countries-boundary",
     propertyName: "line-color",
-    value: .text("""
+    value: """
     ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]
-    """)
+    """
   )
   try map.discarding.endCommandGroup()
   // #endregion set-property
@@ -85,14 +78,14 @@ private func style(map: MapHandle, pixels: Data) async throws {
   )
 
   // An empty layer ID draws the layer on top.
-  try map.discarding.addStyleLayerJson(.text("""
+  try map.discarding.addStyleLayerJson("""
   {
     "id": "markers",
     "type": "symbol",
     "source": "points",
     "layout": {"icon-image": "marker"}
   }
-  """))
+  """)
   // #endregion image
 }
 

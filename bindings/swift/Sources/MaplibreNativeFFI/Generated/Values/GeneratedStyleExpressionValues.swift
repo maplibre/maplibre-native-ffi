@@ -116,11 +116,11 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
   /// The value of `heatmap-density`, `line-progress`, and `elevation`.
   public var colorRampParameter: Double?
   /// The feature to evaluate against, as a GeoJSON feature.
-  public var feature: JsonValue?
+  public var feature: String?
   /// The feature's state, as a JSON object.
-  public var featureState: JsonValue?
+  public var featureState: String?
   /// The values that `global-state` reads, as a JSON object.
-  public var globalState: JsonValue?
+  public var globalState: String?
   /// The tile that holds the feature. `within` and `distance` need it to read
   /// the feature's geometry.
   public var canonicalTileId: CanonicalTileId?
@@ -131,9 +131,9 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
   public init(
     zoom: Double? = nil,
     colorRampParameter: Double? = nil,
-    feature: JsonValue? = nil,
-    featureState: JsonValue? = nil,
-    globalState: JsonValue? = nil,
+    feature: String? = nil,
+    featureState: String? = nil,
+    globalState: String? = nil,
     canonicalTileId: CanonicalTileId? = nil,
     availableImages: [String] = [],
     camera: StyleExpressionCamera? = nil
@@ -163,15 +163,15 @@ public struct StyleExpressionInputs: Equatable, Hashable, Sendable {
     }
     if let item = feature {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE.rawValue; raw
-        .feature = try item.nativeValue(arena: arena)
+        .feature = arena.json(item)
     }
     if let item = featureState {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE.rawValue; raw
-        .feature_state = try item.nativeValue(arena: arena)
+        .feature_state = arena.json(item)
     }
     if let item = globalState {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE.rawValue; raw
-        .global_state = try item.nativeValue(arena: arena)
+        .global_state = arena.json(item)
     }
     if let item = canonicalTileId {
       raw.fields |= MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID.rawValue; raw

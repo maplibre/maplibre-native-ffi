@@ -366,6 +366,8 @@ class Values:
         if value.kind == "buffer":
             if value.encoding not in {"utf8", "json", "bytes"}:
                 raise Unsupported(f"{value.native}: unsupported buffer encoding")
+            if value.buffer_form == "json":
+                return
             if value.encoding == "json" and value.buffer_form != "view":
                 raise Unsupported(f"{value.native}: JSON outside a view")
             if value.buffer_form == "inline":
@@ -548,14 +550,14 @@ class Values:
 
         One interface serves both directions, and native fills every member of
         a record that it returns, so an input may leave out only a masked or
-        nullable member of such a record, or JSON, which this binding reads and
-        writes as undefined when it is empty.
+        nullable member of such a record, or a JSON view, which this binding
+        reads and writes as undefined when it is empty.
         """
         if field.presence and field.presence.mask:
             return True
         if self.absent(field.value):
             return True
-        if field.value.kind == "buffer" and field.value.encoding == "json":
+        if field.value.encoding == "json" and field.value.buffer_form == "view":
             return True
         return record.native not in self.bound.returned and not required_member(field)
 

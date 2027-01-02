@@ -663,7 +663,7 @@ pub const Map = struct {
     ///   layer's ID.
     /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
     ///   describes.
-    pub fn addStyleLayerJson(self: Map, layer_json: JsonValue, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn addStyleLayerJson(self: Map, layer_json: []const u8, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_add_style_layer_json", .handle, self, call.command, null, diagnostic, .{ layer_json, before_layer_id });
     }
 
@@ -684,7 +684,7 @@ pub const Map = struct {
     ///   `source_id`.
     /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
     ///   describes.
-    pub fn addStyleSourceJson(self: Map, source_id: []const u8, source_json: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn addStyleSourceJson(self: Map, source_id: []const u8, source_json: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_add_style_source_json", .handle, self, call.command, null, diagnostic, .{ source_id, source_json });
     }
 
@@ -1615,7 +1615,7 @@ pub const Map = struct {
     ///
     /// See `mln_map_set_feature_state` in the
     /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
-    pub fn setFeatureState(self: Map, selector: FeatureStateSelector, state: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn setFeatureState(self: Map, selector: FeatureStateSelector, state: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_set_feature_state", .handle, self, call.command, null, diagnostic, .{ selector, state });
     }
 
@@ -1678,9 +1678,8 @@ pub const Map = struct {
         return call.submit("mln_map_set_free_camera_options", .handle, self, call.command, null, diagnostic, .{options});
     }
 
-    /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
-    /// text or `mln_wire` binary JSON), or a URL that the source loads its data
-    /// from.
+    /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a URL
+    /// that the source loads its data from.
     ///
     /// Inline GeoJSON is a feature collection, feature, or geometry. The library
     /// prepares it for the source with the source's options, off the threads that
@@ -1699,8 +1698,8 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when `data` has an unknown kind, or an empty URL,
-    ///   text, or wire buffer.
+    /// - `error.InvalidArgument` when `data` has an unknown kind, or an empty URL
+    ///   or text.
     /// - `error.NotFound` when the style has no source named `source_id`.
     /// - `error.InvalidArgument` when the source named `source_id` isn't a GeoJSON
     ///   source, when the text isn't valid GeoJSON, or when the source clusters and
@@ -1724,7 +1723,7 @@ pub const Map = struct {
     ///
     /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
     ///   describes.
-    pub fn setGlobalStateProperty(self: Map, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn setGlobalStateProperty(self: Map, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_set_global_state_property", .handle, self, call.command, null, diagnostic, .{ property_name, value });
     }
 
@@ -1763,12 +1762,12 @@ pub const Map = struct {
     ///
     /// Errors:
     ///
-    /// - `error.InvalidArgument` when `style` has an unknown kind, or an empty URL,
-    ///   text, or wire buffer.
+    /// - `error.InvalidArgument` when `style` has an unknown kind, or an empty URL
+    ///   or text.
     /// - `error.NativeError` when the style document at a URL fails to load or
     ///   isn't a valid style.
-    /// - `error.InvalidArgument` when inline style JSON (text or wire) isn't a
-    ///   valid style. The map keeps its current style.
+    /// - `error.InvalidArgument` when inline style JSON isn't a valid style. The
+    ///   map keeps its current style.
     /// - `error.Cancelled` when the map is released, or another call to this
     ///   function loads another style, before the style document parses.
     pub fn setStyle(self: Map, style: JsonDocument, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
@@ -1804,7 +1803,7 @@ pub const Map = struct {
     /// - `error.NotFound` when the style has no layer named `layer_id`.
     /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
     ///   describes.
-    pub fn setStyleLayerProperty(self: Map, layer_id: []const u8, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn setStyleLayerProperty(self: Map, layer_id: []const u8, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_set_style_layer_property", .handle, self, call.command, null, diagnostic, .{ layer_id, property_name, value });
     }
 
@@ -1828,7 +1827,7 @@ pub const Map = struct {
     ///   style is loaded. Load a style that sets it instead.
     /// - `error.InvalidState` while the style isn't loaded, as `Map.setStyle()`
     ///   describes.
-    pub fn setStyleRootProperty(self: Map, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
+    pub fn setStyleRootProperty(self: Map, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!completion.Future(completion.CommandCompletion) {
         return call.submit("mln_map_set_style_root_property", .handle, self, call.command, null, diagnostic, .{ property_name, value });
     }
 
@@ -2715,7 +2714,7 @@ pub const StyleExpression = struct {
     ///
     /// - `error.InvalidArgument` when `expression` isn't a valid expression, or its
     ///   result can't have the expected type.
-    pub fn create(expression: JsonValue, options: ?StyleExpressionOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!StyleExpression {
+    pub fn create(expression: []const u8, options: ?StyleExpressionOptions, diagnostic: ?*diagnostics.Diagnostic) status.Error!StyleExpression {
         return call.invoke("mln_style_expression_create", .none, {}, null, diagnostic, .{ expression, options, call.adopt(StyleExpression) });
     }
 
@@ -3530,7 +3529,7 @@ pub const CameraFitArea = union(enum) {
     bounds: LatLngBounds,
     coordinates: CameraFitCoordinates,
     /// A GeoJSON geometry object with at least one coordinate, not a feature.
-    geometry_json: JsonValue,
+    geometry_json: []const u8,
 
     pub fn toNative(self: CameraFitArea, allocator: std.mem.Allocator) status.Error!c.mln_camera_fit_area {
         var raw = std.mem.zeroes(c.mln_camera_fit_area);
@@ -3546,7 +3545,7 @@ pub const CameraFitArea = union(enum) {
             },
             .geometry_json => |item| {
                 raw.kind = c.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
-                raw.data.geometry_json = try item.toNative();
+                raw.data.geometry_json = marshal.json(item);
             },
         }
         return raw;
@@ -3556,7 +3555,7 @@ pub const CameraFitArea = union(enum) {
         return switch (raw.kind) {
             c.MLN_CAMERA_FIT_AREA_KIND_BOUNDS => .{ .bounds = LatLngBounds.fromNative(raw.data.bounds) },
             c.MLN_CAMERA_FIT_AREA_KIND_COORDINATES => .{ .coordinates = try CameraFitCoordinates.fromNative(allocator, raw.data.coordinates) },
-            c.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON => .{ .geometry_json = try JsonValue.fromNative(allocator, raw.data.geometry_json) },
+            c.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON => .{ .geometry_json = try marshal.copyView(allocator, raw.data.geometry_json.data.text) },
             else => return error.NativeError,
         };
     }
@@ -7056,15 +7055,14 @@ pub const IoSurfaceImageFrame = struct {
     }
 };
 
-/// A JSON document, such as a style or GeoJSON data: a URL to load it from,
-/// UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
+/// A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+/// its text.
 ///
 /// See `mln_json_document` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
 pub const JsonDocument = union(enum) {
     url: []const u8,
     text: []const u8,
-    wire: []const u8,
 
     pub fn toNative(self: JsonDocument) status.Error!c.mln_json_document {
         var raw = std.mem.zeroes(c.mln_json_document);
@@ -7078,10 +7076,6 @@ pub const JsonDocument = union(enum) {
                 raw.kind = c.MLN_JSON_DOCUMENT_KIND_TEXT;
                 raw.data.text = marshal.view(item);
             },
-            .wire => |item| {
-                raw.kind = c.MLN_JSON_DOCUMENT_KIND_WIRE;
-                raw.data.wire = marshal.view(item);
-            },
         }
         return raw;
     }
@@ -7090,44 +7084,7 @@ pub const JsonDocument = union(enum) {
         return switch (raw.kind) {
             c.MLN_JSON_DOCUMENT_KIND_URL => .{ .url = try marshal.copyView(allocator, raw.data.url) },
             c.MLN_JSON_DOCUMENT_KIND_TEXT => .{ .text = try marshal.copyView(allocator, raw.data.text) },
-            c.MLN_JSON_DOCUMENT_KIND_WIRE => .{ .wire = try marshal.copyView(allocator, raw.data.wire) },
             else => return error.NativeError,
-        };
-    }
-};
-
-/// A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
-/// binary JSON.
-///
-/// See `mln_json_value` in the
-/// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
-pub const JsonValue = union(enum) {
-    text: []const u8,
-    wire: []const u8,
-    unknown: u32,
-
-    pub fn toNative(self: JsonValue) status.Error!c.mln_json_value {
-        var raw = std.mem.zeroes(c.mln_json_value);
-        raw.size = @sizeOf(c.mln_json_value);
-        switch (self) {
-            .text => |item| {
-                raw.kind = c.MLN_JSON_VALUE_KIND_TEXT;
-                raw.data.text = marshal.view(item);
-            },
-            .wire => |item| {
-                raw.kind = c.MLN_JSON_VALUE_KIND_WIRE;
-                raw.data.wire = marshal.view(item);
-            },
-            .unknown => return error.InvalidArgument,
-        }
-        return raw;
-    }
-
-    pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_json_value) status.Error!JsonValue {
-        return switch (raw.kind) {
-            c.MLN_JSON_VALUE_KIND_TEXT => .{ .text = try marshal.copyView(allocator, raw.data.text) },
-            c.MLN_JSON_VALUE_KIND_WIRE => .{ .wire = try marshal.copyView(allocator, raw.data.wire) },
-            else => |tag| .{ .unknown = @intCast(tag) },
         };
     }
 };
@@ -7257,7 +7214,7 @@ pub const MapCreateOptions = struct {
     /// the text of a style without glyph PBFs, and draw the glyphs that come
     /// from local fonts: those a style's PBFs lack, and CJK with
     /// `local_ideographs_enabled`.
-    fallback_font_faces: ?JsonValue = null,
+    fallback_font_faces: ?[]const u8 = null,
     /// Whether the map draws from the system's fonts what the style's fonts and
     /// `fallback_font_faces` don't: fonts that the platform's font matcher
     /// picks for the font stack's names, or for the character and the user's
@@ -7302,7 +7259,7 @@ pub const MapCreateOptions = struct {
         marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED, &raw.tile_cache_enabled, self.tile_cache_enabled);
         if (self.fallback_font_faces) |item| {
             raw.fields |= c.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES;
-            raw.fallback_font_faces = try item.toNative();
+            raw.fallback_font_faces = marshal.json(item);
         }
         marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED, &raw.system_fonts_enabled, self.system_fonts_enabled);
         marshal.present(&raw.fields, c.MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED, &raw.local_ideographs_enabled, self.local_ideographs_enabled);
@@ -7319,7 +7276,7 @@ pub const MapCreateOptions = struct {
             .map_mode = MapMode.fromNative(raw.map_mode),
             .event_mask = if (raw.fields & c.MLN_MAP_CREATE_OPTION_EVENT_MASK != 0) RuntimeEventFlag.fromNative(raw.event_mask) else null,
             .tile_cache_enabled = if (raw.fields & c.MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED != 0) raw.tile_cache_enabled else null,
-            .fallback_font_faces = if (raw.fields & c.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES != 0) try JsonValue.fromNative(allocator, raw.fallback_font_faces) else null,
+            .fallback_font_faces = if (raw.fields & c.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES != 0) try marshal.copyView(allocator, raw.fallback_font_faces.data.text) else null,
             .system_fonts_enabled = if (raw.fields & c.MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED != 0) raw.system_fonts_enabled else null,
             .local_ideographs_enabled = if (raw.fields & c.MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED != 0) raw.local_ideographs_enabled else null,
             .terrain_skirt_length = if (raw.fields & c.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH != 0) TerrainSkirtLength.fromNative(raw.terrain_skirt_length) else null,
@@ -8063,7 +8020,7 @@ pub const OfflineRegionDefinition = struct {
             },
             .geometry => |item| {
                 raw.type = c.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
-                raw.shape.geometry = try item.toNative();
+                raw.shape.geometry = marshal.json(item);
             },
             .unknown => return error.InvalidArgument,
         }
@@ -8079,7 +8036,7 @@ pub const OfflineRegionDefinition = struct {
             .include_ideographs = raw.include_ideographs,
             .shape = switch (raw.type) {
                 c.MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID => .{ .bounds = LatLngBounds.fromNative(raw.shape.bounds) },
-                c.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY => .{ .geometry = try JsonValue.fromNative(allocator, raw.shape.geometry) },
+                c.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY => .{ .geometry = try marshal.copyView(allocator, raw.shape.geometry.data.text) },
                 else => |tag| .{ .unknown = @intCast(tag) },
             },
         };
@@ -8152,7 +8109,7 @@ pub const OfflineRegionInfo = struct {
 pub const OfflineRegionShape = union(enum) {
     bounds: LatLngBounds,
     /// A GeoJSON geometry object with at least one coordinate.
-    geometry: JsonValue,
+    geometry: []const u8,
     unknown: u32,
 };
 
@@ -9076,18 +9033,18 @@ pub const PluginTileFetchInfo = struct {
 /// See `mln_plugin_tile_json` in the
 /// [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
 pub const PluginTileJson = struct {
-    json: JsonValue,
+    json: []const u8,
     times: PluginTileTimes = .{},
     pub fn toNative(self: PluginTileJson) status.Error!c.mln_plugin_tile_json {
         var raw = std.mem.zeroes(c.mln_plugin_tile_json);
-        raw.json = try self.json.toNative();
+        raw.json = marshal.json(self.json);
         raw.times = self.times.toNative();
         return raw;
     }
 
     pub fn fromNative(allocator: std.mem.Allocator, raw: c.mln_plugin_tile_json) status.Error!PluginTileJson {
         return .{
-            .json = try JsonValue.fromNative(allocator, raw.json),
+            .json = try marshal.copyView(allocator, raw.json.data.text),
             .times = PluginTileTimes.fromNative(raw.times),
         };
     }
@@ -9968,7 +9925,7 @@ pub const RenderedFeatureQueryOptions = struct {
     layer_ids: ?[]const []const u8 = null,
     /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
     /// each feature must match. Without it, every feature matches.
-    filter: ?JsonValue = null,
+    filter: ?[]const u8 = null,
     pub fn toNative(self: RenderedFeatureQueryOptions, allocator: std.mem.Allocator) status.Error!c.mln_rendered_feature_query_options {
         var raw = std.mem.zeroes(c.mln_rendered_feature_query_options);
         raw.fields = 0;
@@ -9984,7 +9941,7 @@ pub const RenderedFeatureQueryOptions = struct {
         raw.layer_id_count = std.math.cast(@TypeOf(raw.layer_id_count), if (self.layer_ids) |items| items.len else 0) orelse return error.InvalidArgument;
         if (self.filter) |item| {
             raw.fields |= c.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER;
-            raw.filter = try item.toNative();
+            raw.filter = marshal.json(item);
         }
         return raw;
     }
@@ -9996,7 +9953,7 @@ pub const RenderedFeatureQueryOptions = struct {
                 for (try marshal.nativeSlice(c.mln_buffer_view, raw.layer_ids, raw.layer_id_count), 0..) |item, index| copied[index] = try marshal.copyView(allocator, item);
                 break :blk copied;
             } else null,
-            .filter = if (raw.fields & c.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER != 0) try JsonValue.fromNative(allocator, raw.filter) else null,
+            .filter = if (raw.fields & c.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER != 0) try marshal.copyView(allocator, raw.filter.data.text) else null,
         };
     }
 };
@@ -11216,7 +11173,7 @@ pub const SourceFeatureQueryOptions = struct {
     source_layer_ids: ?[]const []const u8 = null,
     /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
     /// each feature must match. Without it, every feature matches.
-    filter: ?JsonValue = null,
+    filter: ?[]const u8 = null,
     pub fn toNative(self: SourceFeatureQueryOptions, allocator: std.mem.Allocator) status.Error!c.mln_source_feature_query_options {
         var raw = std.mem.zeroes(c.mln_source_feature_query_options);
         raw.fields = 0;
@@ -11232,7 +11189,7 @@ pub const SourceFeatureQueryOptions = struct {
         raw.source_layer_id_count = std.math.cast(@TypeOf(raw.source_layer_id_count), if (self.source_layer_ids) |items| items.len else 0) orelse return error.InvalidArgument;
         if (self.filter) |item| {
             raw.fields |= c.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER;
-            raw.filter = try item.toNative();
+            raw.filter = marshal.json(item);
         }
         return raw;
     }
@@ -11244,7 +11201,7 @@ pub const SourceFeatureQueryOptions = struct {
                 for (try marshal.nativeSlice(c.mln_buffer_view, raw.source_layer_ids, raw.source_layer_id_count), 0..) |item, index| copied[index] = try marshal.copyView(allocator, item);
                 break :blk copied;
             } else null,
-            .filter = if (raw.fields & c.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER != 0) try JsonValue.fromNative(allocator, raw.filter) else null,
+            .filter = if (raw.fields & c.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER != 0) try marshal.copyView(allocator, raw.filter.data.text) else null,
         };
     }
 };
@@ -11406,11 +11363,11 @@ pub const StyleExpressionInputs = struct {
     /// The value of `heatmap-density`, `line-progress`, and `elevation`.
     color_ramp_parameter: ?f64 = null,
     /// The feature to evaluate against, as a GeoJSON feature.
-    feature: ?JsonValue = null,
+    feature: ?[]const u8 = null,
     /// The feature's state, as a JSON object.
-    feature_state: ?JsonValue = null,
+    feature_state: ?[]const u8 = null,
     /// The values that `global-state` reads, as a JSON object.
-    global_state: ?JsonValue = null,
+    global_state: ?[]const u8 = null,
     /// The tile that holds the feature. `within` and `distance` need it to read
     /// the feature's geometry.
     canonical_tile_id: ?CanonicalTileId = null,
@@ -11426,15 +11383,15 @@ pub const StyleExpressionInputs = struct {
         marshal.present(&raw.fields, c.MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER, &raw.color_ramp_parameter, self.color_ramp_parameter);
         if (self.feature) |item| {
             raw.fields |= c.MLN_STYLE_EXPRESSION_INPUT_FEATURE;
-            raw.feature = try item.toNative();
+            raw.feature = marshal.json(item);
         }
         if (self.feature_state) |item| {
             raw.fields |= c.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE;
-            raw.feature_state = try item.toNative();
+            raw.feature_state = marshal.json(item);
         }
         if (self.global_state) |item| {
             raw.fields |= c.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE;
-            raw.global_state = try item.toNative();
+            raw.global_state = marshal.json(item);
         }
         marshal.present(&raw.fields, c.MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID, &raw.canonical_tile_id, self.canonical_tile_id);
         raw.available_images = blk: {
@@ -11451,9 +11408,9 @@ pub const StyleExpressionInputs = struct {
         return .{
             .zoom = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_ZOOM != 0) raw.zoom else null,
             .color_ramp_parameter = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER != 0) raw.color_ramp_parameter else null,
-            .feature = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_FEATURE != 0) try JsonValue.fromNative(allocator, raw.feature) else null,
-            .feature_state = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE != 0) try JsonValue.fromNative(allocator, raw.feature_state) else null,
-            .global_state = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE != 0) try JsonValue.fromNative(allocator, raw.global_state) else null,
+            .feature = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_FEATURE != 0) try marshal.copyView(allocator, raw.feature.data.text) else null,
+            .feature_state = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE != 0) try marshal.copyView(allocator, raw.feature_state.data.text) else null,
+            .global_state = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE != 0) try marshal.copyView(allocator, raw.global_state.data.text) else null,
             .canonical_tile_id = if (raw.fields & c.MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID != 0) CanonicalTileId.fromNative(raw.canonical_tile_id) else null,
             .available_images = blk: {
                 const copied = try allocator.alloc([]const u8, raw.available_image_count);
@@ -12921,12 +12878,12 @@ pub fn setNetworkMode(mode: NetworkMode, diagnostic: ?*diagnostics.Diagnostic) s
 
 pub const MapDiscarding = struct {
     receiver: Map,
-    pub fn addStyleLayerJson(self: MapDiscarding, layer_json: JsonValue, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn addStyleLayerJson(self: MapDiscarding, layer_json: []const u8, before_layer_id: ?[]const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_add_style_layer_json", .handle, map, null, diagnostic, .{ layer_json, before_layer_id });
     }
 
-    pub fn addStyleSourceJson(self: MapDiscarding, source_id: []const u8, source_json: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn addStyleSourceJson(self: MapDiscarding, source_id: []const u8, source_json: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_add_style_source_json", .handle, map, null, diagnostic, .{ source_id, source_json });
     }
@@ -13006,7 +12963,7 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_set_dynamic_style_image", .handle, map, allocator, diagnostic, .{ image_id, width, height, options });
     }
 
-    pub fn setFeatureState(self: MapDiscarding, selector: FeatureStateSelector, state: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn setFeatureState(self: MapDiscarding, selector: FeatureStateSelector, state: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_feature_state", .handle, map, null, diagnostic, .{ selector, state });
     }
@@ -13021,7 +12978,7 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_set_geo_json_source_data", .handle, map, null, diagnostic, .{ source_id, data });
     }
 
-    pub fn setGlobalStateProperty(self: MapDiscarding, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn setGlobalStateProperty(self: MapDiscarding, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_global_state_property", .handle, map, null, diagnostic, .{ property_name, value });
     }
@@ -13041,12 +12998,12 @@ pub const MapDiscarding = struct {
         return call.discard("mln_map_set_style_image", .handle, map, allocator, diagnostic, .{ image_id, image, options });
     }
 
-    pub fn setStyleLayerProperty(self: MapDiscarding, layer_id: []const u8, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn setStyleLayerProperty(self: MapDiscarding, layer_id: []const u8, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_style_layer_property", .handle, map, null, diagnostic, .{ layer_id, property_name, value });
     }
 
-    pub fn setStyleRootProperty(self: MapDiscarding, property_name: []const u8, value: JsonValue, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
+    pub fn setStyleRootProperty(self: MapDiscarding, property_name: []const u8, value: []const u8, diagnostic: ?*diagnostics.Diagnostic) status.Error!void {
         const map = self.receiver;
         return call.discard("mln_map_set_style_root_property", .handle, map, null, diagnostic, .{ property_name, value });
     }

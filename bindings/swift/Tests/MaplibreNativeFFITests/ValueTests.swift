@@ -77,7 +77,6 @@ import Testing
 @Test func aNativeCopyRejectsANullPointerWithANonzeroSize() {
   var definition = mln_offline_region_definition()
   definition.type = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY
-  definition.shape.geometry.kind = MLN_JSON_VALUE_KIND_TEXT
   definition.shape.geometry.data.text = mln_buffer_view(data: nil, size: 1)
   #expect(throws: MaplibreError.self) {
     try OfflineRegionDefinition(raw: definition)
@@ -154,7 +153,7 @@ import Testing
 /// JSON goes in and comes back as a String, transcoded through UTF-8.
 @Test func callerSizedTextReturnsResultsLongerThanItsFirstStorage() throws {
   let zoom = try StyleExpressionHandle.create(expression:
-    .text(#"["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]"#))
+    #"["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]"#)
   #expect(try zoom.evaluate(inputs: StyleExpressionInputs(zoom: 5)) ==
     "50.0")
   try zoom.dispose()
@@ -162,7 +161,7 @@ import Testing
   // The result outgrows the runtime's first storage, so the call runs again,
   // and its multibyte characters decode whole.
   let text = "\"" + String(repeating: "aé", count: 500) + "\""
-  let long = try StyleExpressionHandle.create(expression: .text(text))
+  let long = try StyleExpressionHandle.create(expression: text)
   #expect(try long.evaluate() == text)
   try long.dispose()
 }

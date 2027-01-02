@@ -3,8 +3,8 @@
 namespace Maplibre.NativeFfi;
 
 /// <summary>
-/// A JSON document, such as a style or GeoJSON data: a URL to load it from,
-/// UTF-8 JSON text, or <c>mln_wire</c>-encoded binary JSON.
+/// A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+/// its text.
 /// </summary>
 /// <remarks>
 /// See <c>mln_json_document</c> in the <see
@@ -17,6 +17,4 @@ public abstract record JsonDocument
     public sealed record Url(string Value) : JsonDocument;
 
     public sealed record Text(string Value) : JsonDocument;
-
-    public sealed record Wire(byte[] Value) : JsonDocument;
 }

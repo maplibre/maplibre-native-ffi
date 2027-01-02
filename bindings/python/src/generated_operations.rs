@@ -1068,21 +1068,6 @@ fn generated_copy_mln_io_surface_frame(
     Ok(dict.into_any().unbind())
 }
 
-fn generated_copy_mln_json_value(
-    py: Python<'_>,
-    value: &sys::mln_json_value,
-) -> PyResult<Py<PyAny>> {
-    Ok(match value.kind {
-        sys::MLN_JSON_VALUE_KIND_TEXT => {
-            generated_variant(py, "text", generated_json(py, unsafe { value.data.text })?)?
-        }
-        sys::MLN_JSON_VALUE_KIND_WIRE => generated_variant(py, "wire", unsafe {
-            generated_bytes(py, unsafe { value.data.wire })
-        }?)?,
-        tag => generated_unknown_variant(py, tag)?,
-    })
-}
-
 fn generated_copy_mln_lat_lng(py: Python<'_>, value: &sys::mln_lat_lng) -> PyResult<Py<PyAny>> {
     let dict = PyDict::new(py);
     dict.set_item("latitude", generated_value(py, value.latitude)?)?;
@@ -1393,7 +1378,7 @@ fn generated_copy_mln_offline_region_definition(
             sys::MLN_OFFLINE_REGION_DEFINITION_GEOMETRY => generated_variant(
                 py,
                 "geometry",
-                generated_copy_mln_json_value(py, &(unsafe { value.shape.geometry }))?,
+                generated_json_value(py, (unsafe { value.shape.geometry }))?,
             )?,
             tag => generated_unknown_variant(py, tag)?,
         },
@@ -2906,8 +2891,7 @@ fn generated_input_mln_camera_fit_area<'py>(
                 generated_input_mln_camera_fit_coordinates(&field.getattr("value")?, storage)?;
         }
         sys::MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON => {
-            raw.data.geometry_json =
-                generated_input_mln_json_value(&field.getattr("value")?, storage)?;
+            raw.data.geometry_json = storage.json_value(field.getattr("value")?)?;
         }
         _ => {}
     }
@@ -4131,30 +4115,6 @@ fn generated_input_mln_json_document<'py>(
         sys::MLN_JSON_DOCUMENT_KIND_TEXT => {
             raw.data.text = storage.json(field.getattr("value")?, false)?;
         }
-        sys::MLN_JSON_DOCUMENT_KIND_WIRE => {
-            raw.data.wire = storage.buffer(field.getattr("value")?, false)?;
-        }
-        _ => {}
-    }
-    raw.kind = tag;
-    Ok(raw)
-}
-
-fn generated_input_mln_json_value<'py>(
-    value: &Bound<'py, PyAny>,
-    storage: &mut GeneratedInputStorage<'py>,
-) -> PyResult<sys::mln_json_value> {
-    let mut raw: sys::mln_json_value = unsafe { std::mem::zeroed() };
-    raw.size = std::mem::size_of::<sys::mln_json_value>() as _;
-    let field = value;
-    let tag = field.getattr("_tag")?.extract::<u32>()?;
-    match tag {
-        sys::MLN_JSON_VALUE_KIND_TEXT => {
-            raw.data.text = storage.json(field.getattr("value")?, false)?;
-        }
-        sys::MLN_JSON_VALUE_KIND_WIRE => {
-            raw.data.wire = storage.buffer(field.getattr("value")?, false)?;
-        }
         _ => {}
     }
     raw.kind = tag;
@@ -4224,7 +4184,7 @@ fn generated_input_mln_map_create_options<'py>(
         raw.fields |= sys::MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED;
     }
     if let Some(field) = generated_present(value, "fallback_font_faces")? {
-        raw.fallback_font_faces = generated_input_mln_json_value(&field, storage)?;
+        raw.fallback_font_faces = storage.json_value(field)?;
         raw.fields |= sys::MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES;
     }
     if let Some(field) = generated_present(value, "system_fonts_enabled")? {
@@ -4514,7 +4474,7 @@ fn generated_input_mln_offline_region_definition<'py>(
                 generated_input_mln_lat_lng_bounds(&field.getattr("value")?, storage)?;
         }
         sys::MLN_OFFLINE_REGION_DEFINITION_GEOMETRY => {
-            raw.shape.geometry = generated_input_mln_json_value(&field.getattr("value")?, storage)?;
+            raw.shape.geometry = storage.json_value(field.getattr("value")?)?;
         }
         _ => {}
     }
@@ -4847,7 +4807,7 @@ fn generated_input_mln_plugin_tile_json<'py>(
     storage: &mut GeneratedInputStorage<'py>,
 ) -> PyResult<sys::mln_plugin_tile_json> {
     let mut raw: sys::mln_plugin_tile_json = unsafe { std::mem::zeroed() };
-    raw.json = generated_input_mln_json_value(&value.getattr("json")?, storage)?;
+    raw.json = storage.json_value(value.getattr("json")?)?;
     raw.times = generated_input_mln_plugin_tile_times(&value.getattr("times")?, storage)?;
     Ok(raw)
 }
@@ -5107,7 +5067,7 @@ fn generated_input_mln_rendered_feature_query_options<'py>(
         raw.fields |= sys::MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS;
     }
     if let Some(field) = generated_present(value, "filter")? {
-        raw.filter = generated_input_mln_json_value(&field, storage)?;
+        raw.filter = storage.json_value(field)?;
         raw.fields |= sys::MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER;
     }
     Ok(raw)
@@ -5392,7 +5352,7 @@ fn generated_input_mln_source_feature_query_options<'py>(
         raw.fields |= sys::MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS;
     }
     if let Some(field) = generated_present(value, "filter")? {
-        raw.filter = generated_input_mln_json_value(&field, storage)?;
+        raw.filter = storage.json_value(field)?;
         raw.fields |= sys::MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER;
     }
     Ok(raw)
@@ -5456,15 +5416,15 @@ fn generated_input_mln_style_expression_inputs<'py>(
         raw.fields |= sys::MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER;
     }
     if let Some(field) = generated_present(value, "feature")? {
-        raw.feature = generated_input_mln_json_value(&field, storage)?;
+        raw.feature = storage.json_value(field)?;
         raw.fields |= sys::MLN_STYLE_EXPRESSION_INPUT_FEATURE;
     }
     if let Some(field) = generated_present(value, "feature_state")? {
-        raw.feature_state = generated_input_mln_json_value(&field, storage)?;
+        raw.feature_state = storage.json_value(field)?;
         raw.fields |= sys::MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE;
     }
     if let Some(field) = generated_present(value, "global_state")? {
-        raw.global_state = generated_input_mln_json_value(&field, storage)?;
+        raw.global_state = storage.json_value(field)?;
         raw.fields |= sys::MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE;
     }
     if let Some(field) = generated_present(value, "canonical_tile_id")? {
@@ -6349,7 +6309,7 @@ impl MapHandle {
     ) -> PyResult<Py<PyAny>> {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
-        let layer_json_value = generated_input_mln_json_value(&layer_json.clone(), storage)?;
+        let layer_json_value = storage.json_value(layer_json.clone())?;
         let before_layer_id = before_layer_id.unwrap_or_else(|| py.None().into_bound(py));
         let before_layer_id_value = storage.buffer(before_layer_id.clone(), true)?;
         let handle = self.input();
@@ -6374,7 +6334,7 @@ impl MapHandle {
     ) -> PyResult<Py<PyAny>> {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
-        let layer_json_value = generated_input_mln_json_value(&layer_json.clone(), storage)?;
+        let layer_json_value = storage.json_value(layer_json.clone())?;
         let before_layer_id = before_layer_id.unwrap_or_else(|| py.None().into_bound(py));
         let before_layer_id_value = storage.buffer(before_layer_id.clone(), true)?;
         let handle = self.input();
@@ -6400,7 +6360,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let source_json_value = generated_input_mln_json_value(&source_json.clone(), storage)?;
+        let source_json_value = storage.json_value(source_json.clone())?;
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
@@ -6424,7 +6384,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let source_id_value = storage.buffer(source_id.clone(), true)?;
-        let source_json_value = generated_input_mln_json_value(&source_json.clone(), storage)?;
+        let source_json_value = storage.json_value(source_json.clone())?;
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
@@ -7927,7 +7887,7 @@ impl MapHandle {
         let storage = &mut call.storage;
         let selector_value =
             generated_input_mln_feature_state_selector(&selector.clone(), storage)?;
-        let input_state_value = generated_input_mln_json_value(&input_state.clone(), storage)?;
+        let input_state_value = storage.json_value(input_state.clone())?;
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
@@ -7952,7 +7912,7 @@ impl MapHandle {
         let storage = &mut call.storage;
         let selector_value =
             generated_input_mln_feature_state_selector(&selector.clone(), storage)?;
-        let input_state_value = generated_input_mln_json_value(&input_state.clone(), storage)?;
+        let input_state_value = storage.json_value(input_state.clone())?;
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
@@ -8076,7 +8036,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
@@ -8100,7 +8060,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
@@ -8244,7 +8204,7 @@ impl MapHandle {
         let storage = &mut call.storage;
         let layer_id_value = storage.buffer(layer_id.clone(), true)?;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
@@ -8271,7 +8231,7 @@ impl MapHandle {
         let storage = &mut call.storage;
         let layer_id_value = storage.buffer(layer_id.clone(), true)?;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
@@ -8296,7 +8256,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.command(|completion, diagnostic| {
@@ -8320,7 +8280,7 @@ impl MapHandle {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
         let property_name_value = storage.buffer(property_name.clone(), true)?;
-        let value_value = generated_input_mln_json_value(&value.clone(), storage)?;
+        let value_value = storage.json_value(value.clone())?;
         let handle = self.input();
         unsafe {
             call.discard(|completion, diagnostic| {
@@ -9402,7 +9362,7 @@ impl StyleExpressionHandle {
     ) -> PyResult<Py<PyAny>> {
         let mut call = GeneratedCall::new(py);
         let storage = &mut call.storage;
-        let expression_value = generated_input_mln_json_value(&expression.clone(), storage)?;
+        let expression_value = storage.json_value(expression.clone())?;
         let options = options.unwrap_or_else(|| py.None().into_bound(py));
         let options_value = generated_maybe(&options, |options| {
             generated_input_mln_style_expression_options(&options, storage)

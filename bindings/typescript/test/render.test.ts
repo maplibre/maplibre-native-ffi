@@ -99,12 +99,7 @@ test("a plugin source draws the tiles that its requests deliver after the callba
     void Promise.resolve().then(() =>
       request.deliver({
         kind: "geojson",
-        value: {
-          json: {
-            kind: "text",
-            value: { type: "FeatureCollection", features: [point] },
-          },
-        },
+        value: { json: { type: "FeatureCollection", features: [point] } },
       }),
     );
   });

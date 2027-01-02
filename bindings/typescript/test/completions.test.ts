@@ -52,11 +52,8 @@ test("discarded commands are fenced and synchronous rejection throws", async () 
   // A discarded command returns once native accepts it, and a later
   // completion on the same map follows it.
   map.discarding.addStyleSourceJson("discarded", {
-    kind: "text",
-    value: {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    },
+    type: "geojson",
+    data: { type: "FeatureCollection", features: [] },
   });
   const source = await bounded(
     map.getStyleSourceJson("discarded"),

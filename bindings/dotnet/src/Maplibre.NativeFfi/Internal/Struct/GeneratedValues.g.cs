@@ -372,7 +372,7 @@ internal static unsafe class GeneratedValues
                 break;
             case CameraFitArea.GeometryJson selected:
                 native.kind = mln_camera_fit_area_kind.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
-                native.data.geometry_json = NativeJsonValue(selected.Value, scope);
+                native.data.geometry_json = scope.Json(selected.Value);
                 break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
@@ -1988,45 +1988,6 @@ internal static unsafe class GeneratedValues
                 native.kind = mln_json_document_kind.MLN_JSON_DOCUMENT_KIND_TEXT;
                 native.data.text = scope.Utf8(selected.Value);
                 break;
-            case JsonDocument.Wire selected:
-                native.kind = mln_json_document_kind.MLN_JSON_DOCUMENT_KIND_WIRE;
-                native.data.wire = scope.Buffer(selected.Value);
-                break;
-            default:
-                throw new ArgumentException("A union variant is required.", nameof(value));
-        }
-        return native;
-    }
-
-    internal static JsonValue CopyJsonValue(mln_json_value value) =>
-        value.kind switch
-        {
-            mln_json_value_kind.MLN_JSON_VALUE_KIND_TEXT => new JsonValue.Text(
-                RuntimeStructs.CopyUtf8((sbyte*)value.data.text.data, value.data.text.size)
-            ),
-            mln_json_value_kind.MLN_JSON_VALUE_KIND_WIRE => new JsonValue.Wire(
-                ValueStructs.CopyBufferView(value.data.wire)
-            ),
-            _ => new JsonValue.Unknown(
-                (uint)value.kind,
-                NativeCallScope.CopyValueBytes(value.data)
-            ),
-        };
-
-    internal static mln_json_value NativeJsonValue(JsonValue value, NativeCallScope scope)
-    {
-        var native = new mln_json_value();
-        native.size = (uint)sizeof(mln_json_value);
-        switch (value)
-        {
-            case JsonValue.Text selected:
-                native.kind = mln_json_value_kind.MLN_JSON_VALUE_KIND_TEXT;
-                native.data.text = scope.Utf8(selected.Value);
-                break;
-            case JsonValue.Wire selected:
-                native.kind = mln_json_value_kind.MLN_JSON_VALUE_KIND_WIRE;
-                native.data.wire = scope.Buffer(selected.Value);
-                break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
         }
@@ -2108,7 +2069,7 @@ internal static unsafe class GeneratedValues
             ref native.fallback_font_faces,
             MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         native.fields |= Put(
             value.SystemFontsEnabled,
@@ -2509,7 +2470,10 @@ internal static unsafe class GeneratedValues
                     ),
                 mln_offline_region_definition_type.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY =>
                     new OfflineRegionDefinition.ShapeValue.Geometry(
-                        CopyJsonValue(value.shape.geometry)
+                        RuntimeStructs.CopyUtf8(
+                            (sbyte*)value.shape.geometry.data.text.data,
+                            value.shape.geometry.data.text.size
+                        )
                     ),
                 _ => new OfflineRegionDefinition.ShapeValue.Unknown(
                     (uint)value.type,
@@ -2541,7 +2505,7 @@ internal static unsafe class GeneratedValues
             case OfflineRegionDefinition.ShapeValue.Geometry selected:
                 native.type =
                     mln_offline_region_definition_type.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
-                native.shape.geometry = NativeJsonValue(selected.Value, scope);
+                native.shape.geometry = scope.Json(selected.Value);
                 break;
             default:
                 throw new ArgumentException("A union variant is required.", nameof(value));
@@ -3023,7 +2987,7 @@ internal static unsafe class GeneratedValues
         Required(value.Json, "PluginTileJson.Json must not be null.");
         Required(value.Times, "PluginTileJson.Times must not be null.");
         var native = new mln_plugin_tile_json();
-        native.json = NativeJsonValue(value.Json, scope);
+        native.json = scope.Json(value.Json);
         native.times = NativePluginTileTimes(value.Times);
         return native;
     }
@@ -3413,7 +3377,7 @@ internal static unsafe class GeneratedValues
             ref native.filter,
             MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         return native;
     }
@@ -4003,7 +3967,7 @@ internal static unsafe class GeneratedValues
             ref native.filter,
             MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         return native;
     }
@@ -4072,21 +4036,21 @@ internal static unsafe class GeneratedValues
             ref native.feature,
             MLN_STYLE_EXPRESSION_INPUT_FEATURE,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         native.fields |= Put(
             value.FeatureState,
             ref native.feature_state,
             MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         native.fields |= Put(
             value.GlobalState,
             ref native.global_state,
             MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE,
             scope,
-            static (present, scope) => NativeJsonValue(present, scope)
+            static (present, scope) => scope.Json(present)
         );
         native.fields |= Put(
             value.CanonicalTileId,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from .. import async_hosts, docs
 from ..compiler import compile_api
@@ -371,6 +372,9 @@ class Values:
                 f"{expression}.{member(array.value.length)}",
             )
         if plan.kind == "buffer":
+            if plan.buffer_form == "json":
+                text = replace(plan, buffer_form="view")
+                return self.copy(text, f"{expression}.data.text")
             if plan.buffer_form == "inline":
                 # The record's fixed array converts to a span in place.
                 return f"RuntimeStructs.CopyInlineUtf8({expression})"
@@ -431,6 +435,9 @@ class Values:
             scope = ", scope" if self.needs_scope(plan) else ""
             return f"Native{public_name(plan.native)}({expression}{scope})"
         if plan.kind == "buffer":
+            if plan.buffer_form == "json":
+                converted = f"scope.Json({expression})"
+                return f"scope.Value({converted})" if plan.ctype.pointee else converted
             if plan.buffer_form == "inline":
                 raise Unsupported(
                     f"{plan.native}: inline text is written in place by its record"
@@ -475,6 +482,8 @@ class Values:
             return self.native_type(plan)
         if plan.kind == "handle":
             return raw_handle(plan.handle)
+        if plan.buffer_form == "json":
+            return plan.native + ("*" if plan.ctype.pointee else "")
         if plan.kind == "buffer" and plan.ctype.pointee:
             return "sbyte*" if plan.encoding == "utf8" else "byte*"
         if plan.kind == "native_pointer":

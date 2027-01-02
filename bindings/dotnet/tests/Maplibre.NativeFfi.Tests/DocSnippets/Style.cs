@@ -28,24 +28,20 @@ internal static class Style
         // #region add
         map.Discarding.AddStyleSourceJson(
             "satellite",
-            new JsonValue.Text(
-                """
-                {
-                  "type": "raster",
-                  "tileSize": 256,
-                  "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
-                }
-                """
-            )
+            """
+            {
+              "type": "raster",
+              "tileSize": 256,
+              "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
+            }
+            """
         );
 
         // Draw the layer under the "countries-label" layer.
         map.Discarding.AddStyleLayerJson(
-            new JsonValue.Text(
-                """
-                {"id":"satellite","type":"raster","source":"satellite"}
-                """
-            ),
+            """
+            {"id":"satellite","type":"raster","source":"satellite"}
+            """,
             "countries-label"
         );
         // #endregion add
@@ -53,7 +49,7 @@ internal static class Style
         // #region geojson
         map.Discarding.AddStyleSourceJson(
             "points",
-            new JsonValue.Text("""{"type":"geojson"}""")
+            """{"type":"geojson"}"""
         );
         map.Discarding.SetGeoJsonSourceData(
             "points",
@@ -69,16 +65,14 @@ internal static class Style
         map.Discarding.SetStyleLayerProperty(
             "satellite",
             "visibility",
-            new JsonValue.Text("\"none\"")
+            "\"none\""
         );
         map.Discarding.SetStyleLayerProperty(
             "countries-boundary",
             "line-color",
-            new JsonValue.Text(
-                """
-                ["interpolate",["linear"],["zoom"],5,"#9cf",12,"#06c"]
-                """
-            )
+            """
+            ["interpolate",["linear"],["zoom"],5,"#9cf",12,"#06c"]
+            """
         );
         map.Discarding.EndCommandGroup();
         // #endregion set-property
@@ -91,16 +85,14 @@ internal static class Style
 
         // An empty layer ID draws the layer on top.
         map.Discarding.AddStyleLayerJson(
-            new JsonValue.Text(
-                """
-                {
-                  "id": "markers",
-                  "type": "symbol",
-                  "source": "points",
-                  "layout": {"icon-image": "marker"}
-                }
-                """
-            )
+            """
+            {
+              "id": "markers",
+              "type": "symbol",
+              "source": "points",
+              "layout": {"icon-image": "marker"}
+            }
+            """
         );
         // #endregion image
     }

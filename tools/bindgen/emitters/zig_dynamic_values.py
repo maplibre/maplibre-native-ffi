@@ -74,6 +74,8 @@ def encode(values, value, source, depth=0):
             else "null"
         )
         return f"if ({source}) |{item}| {encode(values, replace(value, nullable=False), item, depth + 1)} else {fallback}"
+    if value.buffer_form == "json":
+        return f"marshal.json({source})"
     if value.kind == "buffer":
         if value.buffer_form == "inline":
             return f"try marshal.inlineText({value.extent}, {source})"
@@ -214,6 +216,9 @@ def decode(values, value, source, context="raw", borrowed=False):
             else f"{source} == null"
         )
         return f"if ({absent}) null else {decode(values, replace(value, nullable=False), source, context, borrowed)}"
+    if value.buffer_form == "json":
+        text = replace(value, buffer_form="view")
+        return decode(values, text, f"{source}.data.text", context, borrowed)
     if value.kind == "buffer":
         if value.buffer_form == "inline":
             # The text ends at the first NUL, or fills the array without one.

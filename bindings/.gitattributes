@@ -4,7 +4,6 @@
 /dart/lib/src/internal/c/maplibre_native_c.g.dart linguist-generated=true
 /dart/lib/src/runtime/generated_operations.dart linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Android/MaplibreNative.Operations.g.cs linguist-generated=true
-/dotnet/src/Maplibre.NativeFfi/Base/JsonValue.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Base/LibraryCapabilities.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Base/MaplibreNative.Constants.g.cs linguist-generated=true
 /dotnet/src/Maplibre.NativeFfi/Base/MaplibreNative.Operations.g.cs linguist-generated=true

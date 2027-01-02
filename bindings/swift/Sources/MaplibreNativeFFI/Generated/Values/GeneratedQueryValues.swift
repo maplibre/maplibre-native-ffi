@@ -116,8 +116,8 @@ public struct RenderedFeatureQueryOptions: Equatable, Hashable, Sendable {
   public var layerIds: [String]?
   /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
   /// each feature must match. Without it, every feature matches.
-  public var filter: JsonValue?
-  public init(layerIds: [String]? = nil, filter: JsonValue? = nil) {
+  public var filter: String?
+  public init(layerIds: [String]? = nil, filter: String? = nil) {
     self.layerIds = layerIds
     self.filter = filter
   }
@@ -135,7 +135,7 @@ public struct RenderedFeatureQueryOptions: Equatable, Hashable, Sendable {
     raw.layer_id_count = try NativeInputArena.count(layerIds?.count ?? 0)
     if let item = filter {
       raw.fields |= MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER.rawValue; raw
-        .filter = try item.nativeValue(arena: arena)
+        .filter = arena.json(item)
     }
     return raw
   }
@@ -250,8 +250,8 @@ public struct SourceFeatureQueryOptions: Equatable, Hashable, Sendable {
   public var sourceLayerIds: [String]?
   /// A \[filter\](https://maplibre.org/maplibre-style-spec/expressions/) that
   /// each feature must match. Without it, every feature matches.
-  public var filter: JsonValue?
-  public init(sourceLayerIds: [String]? = nil, filter: JsonValue? = nil) {
+  public var filter: String?
+  public init(sourceLayerIds: [String]? = nil, filter: String? = nil) {
     self.sourceLayerIds = sourceLayerIds
     self.filter = filter
   }
@@ -271,7 +271,7 @@ public struct SourceFeatureQueryOptions: Equatable, Hashable, Sendable {
       .count(sourceLayerIds?.count ?? 0)
     if let item = filter {
       raw.fields |= MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER.rawValue; raw
-        .filter = try item.nativeValue(arena: arena)
+        .filter = arena.json(item)
     }
     return raw
   }

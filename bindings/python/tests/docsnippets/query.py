@@ -32,9 +32,7 @@ def query(map_handle: mln.MapHandle, point: mln.ScreenPoint) -> None:
         mln.SourceFeatureQueryOptions(
             source_layer_ids=["transportation"],
             # A filter from the MapLibre style spec.
-            filter=mln.JsonValueTextVariant(
-                ["==", ["get", "class"], "motorway"]
-            ),
+            filter=["==", ["get", "class"], "motorway"],
         ),
     ).result()
     for feature in features:

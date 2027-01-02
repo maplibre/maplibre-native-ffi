@@ -94,19 +94,18 @@ public sealed unsafe partial class StyleExpressionHandle
     /// </list>
     /// </remarks>
     public static StyleExpressionHandle Create(
-        JsonValue expression,
+        string expression,
         StyleExpressionOptions? options = null
     )
     {
         using var scope = new NativeCallScope(null);
-        var nativeExpression = NativeJsonValue(expression, scope);
         var nativeOptions = options is null
             ? default(mln_style_expression_options)
             : NativeStyleExpressionOptions(options, scope);
         MlnStyleExpression outExpression = default;
         Check(
             NativeMethods.mln_style_expression_create(
-                &nativeExpression,
+                scope.Value(scope.Json(expression)),
                 options is null ? null : &nativeOptions,
                 &outExpression,
                 Diagnostic

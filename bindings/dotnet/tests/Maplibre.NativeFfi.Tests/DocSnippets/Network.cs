@@ -129,9 +129,7 @@ internal static class Network
                         new PluginTileResponse.Geojson(
                             new PluginTileJson
                             {
-                                Json = new JsonValue.Text(
-                                    GeoJsonForTile(info.TileId)
-                                ),
+                                Json = GeoJsonForTile(info.TileId),
                             }
                         )
                     ),

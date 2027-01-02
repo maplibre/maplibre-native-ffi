@@ -3769,134 +3769,11 @@ void maplibre_native_ffi_camera_fit_coordinates_to_native(
   }
 }
 
-struct _MaplibreNativeFfiJsonValue {
-  gint64 tag;
-  char* text;
-  GBytes* wire;
-};
-
-G_DEFINE_BOXED_TYPE(
-  MaplibreNativeFfiJsonValue, maplibre_native_ffi_json_value,
-  maplibre_native_ffi_json_value_copy, maplibre_native_ffi_json_value_free
-)
-
-MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_copy(
-  const MaplibreNativeFfiJsonValue* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  MaplibreNativeFfiJsonValue* copy = g_memdup2(self, sizeof *self);
-  copy->text = g_strdup(self->text);
-  copy->wire = self->wire != NULL ? g_bytes_ref(self->wire) : NULL;
-  return copy;
-}
-
-void maplibre_native_ffi_json_value_free(MaplibreNativeFfiJsonValue* self) {
-  if (self == NULL) return;
-  g_free(self->text);
-  g_clear_pointer(&self->wire, g_bytes_unref);
-  g_free(self);
-}
-
-MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_new_text(
-  const char* value
-) {
-  MaplibreNativeFfiJsonValue* self = g_new0(MaplibreNativeFfiJsonValue, 1);
-  self->tag = MLN_JSON_VALUE_KIND_TEXT;
-  self->text = g_strdup("");
-  char* previous = self->text;
-  self->text = g_strdup(value != NULL ? value : "");
-  g_free(previous);
-  return self;
-}
-
-gboolean maplibre_native_ffi_json_value_is_text(
-  const MaplibreNativeFfiJsonValue* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_JSON_VALUE_KIND_TEXT;
-}
-
-const char* maplibre_native_ffi_json_value_get_text(
-  const MaplibreNativeFfiJsonValue* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_JSON_VALUE_KIND_TEXT, NULL);
-  return self->text;
-}
-
-MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_new_wire(
-  GBytes* value
-) {
-  MaplibreNativeFfiJsonValue* self = g_new0(MaplibreNativeFfiJsonValue, 1);
-  self->tag = MLN_JSON_VALUE_KIND_WIRE;
-  GBytes* previous = self->wire;
-  self->wire = value != NULL ? g_bytes_ref(value) : NULL;
-  if (previous != NULL) g_bytes_unref(previous);
-  return self;
-}
-
-gboolean maplibre_native_ffi_json_value_is_wire(
-  const MaplibreNativeFfiJsonValue* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_JSON_VALUE_KIND_WIRE;
-}
-
-GBytes* maplibre_native_ffi_json_value_get_wire(
-  const MaplibreNativeFfiJsonValue* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_JSON_VALUE_KIND_WIRE, NULL);
-  return self->wire;
-}
-
-void maplibre_native_ffi_json_value_to_native(
-  const MaplibreNativeFfiJsonValue* self, mln_json_value* out,
-  MaplibreNativeFfiCall* call
-) {
-  (void)call;
-  memset(out, 0, sizeof *out);
-  out->size = sizeof *out;
-  out->kind = (mln_json_value_kind)self->tag;
-  mln_json_value_data* data = &out->data;
-  switch (self->tag) {
-    case MLN_JSON_VALUE_KIND_TEXT:
-      data->text = maplibre_native_ffi_text_view(self->text);
-      break;
-    case MLN_JSON_VALUE_KIND_WIRE:
-      data->wire = maplibre_native_ffi_bytes_view(self->wire);
-      break;
-    default:
-      break;
-  }
-}
-
-MaplibreNativeFfiJsonValue* maplibre_native_ffi_json_value_from_native(
-  const mln_json_value* in
-) {
-  gint64 tag = (gint64)in->kind;
-  const mln_json_value_data* data = &in->data;
-  MaplibreNativeFfiJsonValue* self = g_new0(MaplibreNativeFfiJsonValue, 1);
-  self->tag = tag;
-  switch (tag) {
-    case MLN_JSON_VALUE_KIND_TEXT:
-      self->text = maplibre_native_ffi_text_new(data->text);
-      break;
-    case MLN_JSON_VALUE_KIND_WIRE:
-      self->wire =
-        maplibre_native_ffi_bytes_new(data->wire.data, data->wire.size);
-      break;
-    default:
-      break;
-  }
-  return self;
-}
-
 struct _MaplibreNativeFfiCameraFitArea {
   gint64 tag;
   MaplibreNativeFfiLatLngBounds bounds;
   MaplibreNativeFfiCameraFitCoordinates* coordinates;
-  MaplibreNativeFfiJsonValue* geometry_json;
+  char* geometry_json;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -3914,10 +3791,7 @@ MaplibreNativeFfiCameraFitArea* maplibre_native_ffi_camera_fit_area_copy(
     self->coordinates != NULL
       ? maplibre_native_ffi_camera_fit_coordinates_copy(self->coordinates)
       : NULL;
-  copy->geometry_json =
-    self->geometry_json != NULL
-      ? maplibre_native_ffi_json_value_copy(self->geometry_json)
-      : NULL;
+  copy->geometry_json = g_strdup(self->geometry_json);
   return copy;
 }
 
@@ -3926,7 +3800,7 @@ void maplibre_native_ffi_camera_fit_area_free(
 ) {
   if (self == NULL) return;
   g_clear_object(&self->coordinates);
-  g_clear_pointer(&self->geometry_json, maplibre_native_ffi_json_value_free);
+  g_free(self->geometry_json);
   g_free(self);
 }
 
@@ -3990,16 +3864,14 @@ maplibre_native_ffi_camera_fit_area_get_coordinates(
 }
 
 MaplibreNativeFfiCameraFitArea*
-maplibre_native_ffi_camera_fit_area_new_geometry_json(
-  const MaplibreNativeFfiJsonValue* value
-) {
-  g_return_val_if_fail(value != NULL, NULL);
+maplibre_native_ffi_camera_fit_area_new_geometry_json(const char* value) {
   MaplibreNativeFfiCameraFitArea* self =
     g_new0(MaplibreNativeFfiCameraFitArea, 1);
   self->tag = MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
-  MaplibreNativeFfiJsonValue* previous = self->geometry_json;
-  self->geometry_json = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  self->geometry_json = g_strdup("");
+  char* previous = self->geometry_json;
+  self->geometry_json = g_strdup(value != NULL ? value : "");
+  g_free(previous);
   return self;
 }
 
@@ -4010,8 +3882,7 @@ gboolean maplibre_native_ffi_camera_fit_area_is_geometry_json(
   return self->tag == MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON;
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_camera_fit_area_get_geometry_json(
+const char* maplibre_native_ffi_camera_fit_area_get_geometry_json(
   const MaplibreNativeFfiCameraFitArea* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
@@ -4042,10 +3913,7 @@ void maplibre_native_ffi_camera_fit_area_to_native(
         );
       break;
     case MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON:
-      if (self->geometry_json != NULL)
-        maplibre_native_ffi_json_value_to_native(
-          self->geometry_json, &data->geometry_json, call
-        );
+      data->geometry_json = maplibre_native_ffi_json_value(self->geometry_json);
       break;
     default:
       break;
@@ -19467,7 +19335,6 @@ struct _MaplibreNativeFfiJsonDocument {
   gint64 tag;
   char* url;
   char* text;
-  GBytes* wire;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -19482,7 +19349,6 @@ MaplibreNativeFfiJsonDocument* maplibre_native_ffi_json_document_copy(
   MaplibreNativeFfiJsonDocument* copy = g_memdup2(self, sizeof *self);
   copy->url = g_strdup(self->url);
   copy->text = g_strdup(self->text);
-  copy->wire = self->wire != NULL ? g_bytes_ref(self->wire) : NULL;
   return copy;
 }
 
@@ -19492,7 +19358,6 @@ void maplibre_native_ffi_json_document_free(
   if (self == NULL) return;
   g_free(self->url);
   g_free(self->text);
-  g_clear_pointer(&self->wire, g_bytes_unref);
   g_free(self);
 }
 
@@ -19552,33 +19417,6 @@ const char* maplibre_native_ffi_json_document_get_text(
   return self->text;
 }
 
-MaplibreNativeFfiJsonDocument* maplibre_native_ffi_json_document_new_wire(
-  GBytes* value
-) {
-  MaplibreNativeFfiJsonDocument* self =
-    g_new0(MaplibreNativeFfiJsonDocument, 1);
-  self->tag = MLN_JSON_DOCUMENT_KIND_WIRE;
-  GBytes* previous = self->wire;
-  self->wire = value != NULL ? g_bytes_ref(value) : NULL;
-  if (previous != NULL) g_bytes_unref(previous);
-  return self;
-}
-
-gboolean maplibre_native_ffi_json_document_is_wire(
-  const MaplibreNativeFfiJsonDocument* self
-) {
-  g_return_val_if_fail(self != NULL, FALSE);
-  return self->tag == MLN_JSON_DOCUMENT_KIND_WIRE;
-}
-
-GBytes* maplibre_native_ffi_json_document_get_wire(
-  const MaplibreNativeFfiJsonDocument* self
-) {
-  g_return_val_if_fail(self != NULL, NULL);
-  g_return_val_if_fail(self->tag == MLN_JSON_DOCUMENT_KIND_WIRE, NULL);
-  return self->wire;
-}
-
 void maplibre_native_ffi_json_document_to_native(
   const MaplibreNativeFfiJsonDocument* self, mln_json_document* out,
   MaplibreNativeFfiCall* call
@@ -19594,9 +19432,6 @@ void maplibre_native_ffi_json_document_to_native(
       break;
     case MLN_JSON_DOCUMENT_KIND_TEXT:
       data->text = maplibre_native_ffi_text_view(self->text);
-      break;
-    case MLN_JSON_DOCUMENT_KIND_WIRE:
-      data->wire = maplibre_native_ffi_bytes_view(self->wire);
       break;
     default:
       break;
@@ -19699,7 +19534,7 @@ struct _MaplibreNativeFfiMapCreateOptions {
   MaplibreNativeFfiMapMode map_mode;
   MaplibreNativeFfiRuntimeEventFlag event_mask;
   gboolean tile_cache_enabled;
-  MaplibreNativeFfiJsonValue* fallback_font_faces;
+  char* fallback_font_faces;
   gboolean system_fonts_enabled;
   gboolean local_ideographs_enabled;
   MaplibreNativeFfiTerrainSkirtLength terrain_skirt_length;
@@ -19735,9 +19570,7 @@ G_DEFINE_FINAL_TYPE(
 static void maplibre_native_ffi_map_create_options_finalize(GObject* object) {
   MaplibreNativeFfiMapCreateOptions* self =
     MAPLIBRE_NATIVE_FFI_MAP_CREATE_OPTIONS(object);
-  g_clear_pointer(
-    &self->fallback_font_faces, maplibre_native_ffi_json_value_free
-  );
+  g_free(self->fallback_font_faces);
   g_free(self->text_language);
   G_OBJECT_CLASS(maplibre_native_ffi_map_create_options_parent_class)
     ->finalize(object);
@@ -19762,7 +19595,7 @@ static void maplibre_native_ffi_map_create_options_get_property(
       g_value_set_boolean(value, self->tile_cache_enabled);
       break;
     case MAP_CREATE_OPTIONS_PROP_FALLBACK_FONT_FACES:
-      g_value_set_boxed(value, self->fallback_font_faces);
+      g_value_set_string(value, self->fallback_font_faces);
       break;
     case MAP_CREATE_OPTIONS_PROP_SYSTEM_FONTS_ENABLED:
       g_value_set_boolean(value, self->system_fonts_enabled);
@@ -19815,7 +19648,7 @@ static void maplibre_native_ffi_map_create_options_set_property(
       break;
     case MAP_CREATE_OPTIONS_PROP_FALLBACK_FONT_FACES:
       maplibre_native_ffi_map_create_options_set_fallback_font_faces(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     case MAP_CREATE_OPTIONS_PROP_SYSTEM_FONTS_ENABLED:
@@ -19882,10 +19715,7 @@ static void maplibre_native_ffi_map_create_options_class_init(
       "tile-cache-enabled", NULL, NULL, FALSE, PROPERTY_FLAGS
     );
   map_create_options_properties[MAP_CREATE_OPTIONS_PROP_FALLBACK_FONT_FACES] =
-    g_param_spec_boxed(
-      "fallback-font-faces", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE,
-      PROPERTY_FLAGS
-    );
+    g_param_spec_string("fallback-font-faces", NULL, NULL, "", PROPERTY_FLAGS);
   map_create_options_properties[MAP_CREATE_OPTIONS_PROP_SYSTEM_FONTS_ENABLED] =
     g_param_spec_boolean(
       "system-fonts-enabled", NULL, NULL, FALSE, PROPERTY_FLAGS
@@ -19918,6 +19748,7 @@ static void maplibre_native_ffi_map_create_options_class_init(
 static void maplibre_native_ffi_map_create_options_init(
   MaplibreNativeFfiMapCreateOptions* self
 ) {
+  self->fallback_font_faces = g_strdup("");
   self->text_language = g_strdup("");
 }
 
@@ -20037,8 +19868,7 @@ void maplibre_native_ffi_map_create_options_set_tile_cache_enabled(
     );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_map_create_options_get_fallback_font_faces(
+const char* maplibre_native_ffi_map_create_options_get_fallback_font_faces(
   MaplibreNativeFfiMapCreateOptions* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_CREATE_OPTIONS(self), NULL);
@@ -20053,19 +19883,21 @@ gboolean maplibre_native_ffi_map_create_options_has_fallback_font_faces(
 }
 
 void maplibre_native_ffi_map_create_options_set_fallback_font_faces(
-  MaplibreNativeFfiMapCreateOptions* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiMapCreateOptions* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_MAP_CREATE_OPTIONS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->fallback_font_faces;
-  self->fallback_font_faces = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set =
+    (self->fields & MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES) != 0;
+  char* previous = self->fallback_font_faces;
+  self->fallback_font_faces = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->fallback_font_faces) != 0;
+  g_free(previous);
   self->fields |= MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES;
-  g_object_notify_by_pspec(
-    G_OBJECT(self),
-    map_create_options_properties[MAP_CREATE_OPTIONS_PROP_FALLBACK_FONT_FACES]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      map_create_options_properties[MAP_CREATE_OPTIONS_PROP_FALLBACK_FONT_FACES]
+    );
 }
 
 gboolean maplibre_native_ffi_map_create_options_get_system_fonts_enabled(
@@ -20258,10 +20090,8 @@ void maplibre_native_ffi_map_create_options_to_native(
   out->map_mode = (mln_map_mode)(self->map_mode);
   out->event_mask = (mln_runtime_event_flags)(self->event_mask);
   out->tile_cache_enabled = (self->tile_cache_enabled) != FALSE;
-  if (self->fallback_font_faces != NULL)
-    maplibre_native_ffi_json_value_to_native(
-      self->fallback_font_faces, &out->fallback_font_faces, call
-    );
+  out->fallback_font_faces =
+    maplibre_native_ffi_json_value(self->fallback_font_faces);
   out->system_fonts_enabled = (self->system_fonts_enabled) != FALSE;
   out->local_ideographs_enabled = (self->local_ideographs_enabled) != FALSE;
   out->terrain_skirt_length =
@@ -23222,7 +23052,7 @@ MaplibreNativeFfiNetworkState* maplibre_native_ffi_network_state_from_native(
 struct _MaplibreNativeFfiOfflineRegionShape {
   gint64 tag;
   MaplibreNativeFfiLatLngBounds bounds;
-  MaplibreNativeFfiJsonValue* geometry;
+  char* geometry;
 };
 
 G_DEFINE_BOXED_TYPE(
@@ -23237,9 +23067,7 @@ maplibre_native_ffi_offline_region_shape_copy(
 ) {
   g_return_val_if_fail(self != NULL, NULL);
   MaplibreNativeFfiOfflineRegionShape* copy = g_memdup2(self, sizeof *self);
-  copy->geometry = self->geometry != NULL
-                     ? maplibre_native_ffi_json_value_copy(self->geometry)
-                     : NULL;
+  copy->geometry = g_strdup(self->geometry);
   return copy;
 }
 
@@ -23247,7 +23075,7 @@ void maplibre_native_ffi_offline_region_shape_free(
   MaplibreNativeFfiOfflineRegionShape* self
 ) {
   if (self == NULL) return;
-  g_clear_pointer(&self->geometry, maplibre_native_ffi_json_value_free);
+  g_free(self->geometry);
   g_free(self);
 }
 
@@ -23282,16 +23110,14 @@ maplibre_native_ffi_offline_region_shape_get_bounds(
 }
 
 MaplibreNativeFfiOfflineRegionShape*
-maplibre_native_ffi_offline_region_shape_new_geometry(
-  const MaplibreNativeFfiJsonValue* value
-) {
-  g_return_val_if_fail(value != NULL, NULL);
+maplibre_native_ffi_offline_region_shape_new_geometry(const char* value) {
   MaplibreNativeFfiOfflineRegionShape* self =
     g_new0(MaplibreNativeFfiOfflineRegionShape, 1);
   self->tag = MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
-  MaplibreNativeFfiJsonValue* previous = self->geometry;
-  self->geometry = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  self->geometry = g_strdup("");
+  char* previous = self->geometry;
+  self->geometry = g_strdup(value != NULL ? value : "");
+  g_free(previous);
   return self;
 }
 
@@ -23302,8 +23128,7 @@ gboolean maplibre_native_ffi_offline_region_shape_is_geometry(
   return self->tag == MLN_OFFLINE_REGION_DEFINITION_GEOMETRY;
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_offline_region_shape_get_geometry(
+const char* maplibre_native_ffi_offline_region_shape_get_geometry(
   const MaplibreNativeFfiOfflineRegionShape* self
 ) {
   g_return_val_if_fail(self != NULL, NULL);
@@ -23328,10 +23153,7 @@ void maplibre_native_ffi_offline_region_shape_to_native(
       );
       break;
     case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY:
-      if (self->geometry != NULL)
-        maplibre_native_ffi_json_value_to_native(
-          self->geometry, &data->geometry, call
-        );
+      data->geometry = maplibre_native_ffi_json_value(self->geometry);
       break;
     default:
       break;
@@ -23351,8 +23173,7 @@ maplibre_native_ffi_offline_region_shape_from_native(
       maplibre_native_ffi_lat_lng_bounds_read(&self->bounds, &data->bounds);
       break;
     case MLN_OFFLINE_REGION_DEFINITION_GEOMETRY:
-      self->geometry =
-        maplibre_native_ffi_json_value_from_native(&data->geometry);
+      self->geometry = maplibre_native_ffi_text_new(data->geometry.data.text);
       break;
     default:
       break;
@@ -27543,7 +27364,7 @@ maplibre_native_ffi_plugin_tile_fetch_info_from_native(
 
 struct _MaplibreNativeFfiPluginTileJson {
   GObject parent_instance;
-  MaplibreNativeFfiJsonValue* json;
+  char* json;
   MaplibreNativeFfiPluginTileTimes* times;
 };
 
@@ -27564,7 +27385,7 @@ G_DEFINE_FINAL_TYPE(
 static void maplibre_native_ffi_plugin_tile_json_finalize(GObject* object) {
   MaplibreNativeFfiPluginTileJson* self =
     MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_JSON(object);
-  g_clear_pointer(&self->json, maplibre_native_ffi_json_value_free);
+  g_free(self->json);
   g_clear_object(&self->times);
   G_OBJECT_CLASS(maplibre_native_ffi_plugin_tile_json_parent_class)
     ->finalize(object);
@@ -27577,7 +27398,7 @@ static void maplibre_native_ffi_plugin_tile_json_get_property(
     MAPLIBRE_NATIVE_FFI_PLUGIN_TILE_JSON(object);
   switch (id) {
     case PLUGIN_TILE_JSON_PROP_JSON:
-      g_value_set_boxed(value, self->json);
+      g_value_set_string(value, self->json);
       break;
     case PLUGIN_TILE_JSON_PROP_TIMES:
       g_value_set_object(value, self->times);
@@ -27595,7 +27416,7 @@ static void maplibre_native_ffi_plugin_tile_json_set_property(
   switch (id) {
     case PLUGIN_TILE_JSON_PROP_JSON:
       maplibre_native_ffi_plugin_tile_json_set_json(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     case PLUGIN_TILE_JSON_PROP_TIMES:
@@ -27617,9 +27438,8 @@ static void maplibre_native_ffi_plugin_tile_json_class_init(
     maplibre_native_ffi_plugin_tile_json_get_property;
   object_class->set_property =
     maplibre_native_ffi_plugin_tile_json_set_property;
-  plugin_tile_json_properties[PLUGIN_TILE_JSON_PROP_JSON] = g_param_spec_boxed(
-    "json", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE, PROPERTY_FLAGS
-  );
+  plugin_tile_json_properties[PLUGIN_TILE_JSON_PROP_JSON] =
+    g_param_spec_string("json", NULL, NULL, "", PROPERTY_FLAGS);
   plugin_tile_json_properties[PLUGIN_TILE_JSON_PROP_TIMES] =
     g_param_spec_object(
       "times", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_TIMES,
@@ -27633,6 +27453,7 @@ static void maplibre_native_ffi_plugin_tile_json_class_init(
 static void maplibre_native_ffi_plugin_tile_json_init(
   MaplibreNativeFfiPluginTileJson* self
 ) {
+  self->json = g_strdup("");
   self->times = maplibre_native_ffi_plugin_tile_times_new();
 }
 
@@ -27642,7 +27463,7 @@ MaplibreNativeFfiPluginTileJson* maplibre_native_ffi_plugin_tile_json_new(
   return g_object_new(MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_JSON, NULL);
 }
 
-MaplibreNativeFfiJsonValue* maplibre_native_ffi_plugin_tile_json_get_json(
+const char* maplibre_native_ffi_plugin_tile_json_get_json(
   MaplibreNativeFfiPluginTileJson* self
 ) {
   g_return_val_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_TILE_JSON(self), NULL);
@@ -27650,16 +27471,17 @@ MaplibreNativeFfiJsonValue* maplibre_native_ffi_plugin_tile_json_get_json(
 }
 
 void maplibre_native_ffi_plugin_tile_json_set_json(
-  MaplibreNativeFfiPluginTileJson* self, const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiPluginTileJson* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_PLUGIN_TILE_JSON(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->json;
-  self->json = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
-  g_object_notify_by_pspec(
-    G_OBJECT(self), plugin_tile_json_properties[PLUGIN_TILE_JSON_PROP_JSON]
-  );
+  char* previous = self->json;
+  self->json = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->json) != 0;
+  g_free(previous);
+  if (changed)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), plugin_tile_json_properties[PLUGIN_TILE_JSON_PROP_JSON]
+    );
 }
 
 MaplibreNativeFfiPluginTileTimes*
@@ -27688,8 +27510,8 @@ MaplibreNativeFfiPluginTileJson* maplibre_native_ffi_plugin_tile_json_copy(
 ) {
   MaplibreNativeFfiPluginTileJson* copy =
     maplibre_native_ffi_plugin_tile_json_new();
-  copy->json =
-    self->json != NULL ? maplibre_native_ffi_json_value_copy(self->json) : NULL;
+  g_free(copy->json);
+  copy->json = g_strdup(self->json);
   g_clear_object(&copy->times);
   copy->times = self->times != NULL
                   ? maplibre_native_ffi_plugin_tile_times_copy(self->times)
@@ -27702,8 +27524,7 @@ void maplibre_native_ffi_plugin_tile_json_to_native(
   MaplibreNativeFfiCall* call
 ) {
   memset(out, 0, sizeof *out);
-  if (self->json != NULL)
-    maplibre_native_ffi_json_value_to_native(self->json, &out->json, call);
+  out->json = maplibre_native_ffi_json_value(self->json);
   if (self->times != NULL)
     maplibre_native_ffi_plugin_tile_times_to_native(
       self->times, &out->times, call
@@ -31317,7 +31138,7 @@ struct _MaplibreNativeFfiRenderedFeatureQueryOptions {
   GObject parent_instance;
   guint64 fields;
   char** layer_ids;
-  MaplibreNativeFfiJsonValue* filter;
+  char* filter;
 };
 
 enum {
@@ -31341,7 +31162,7 @@ static void maplibre_native_ffi_rendered_feature_query_options_finalize(
   MaplibreNativeFfiRenderedFeatureQueryOptions* self =
     MAPLIBRE_NATIVE_FFI_RENDERED_FEATURE_QUERY_OPTIONS(object);
   g_strfreev(self->layer_ids);
-  g_clear_pointer(&self->filter, maplibre_native_ffi_json_value_free);
+  g_free(self->filter);
   G_OBJECT_CLASS(
     maplibre_native_ffi_rendered_feature_query_options_parent_class
   )
@@ -31358,7 +31179,7 @@ static void maplibre_native_ffi_rendered_feature_query_options_get_property(
       g_value_set_boxed(value, self->layer_ids);
       break;
     case RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER:
-      g_value_set_boxed(value, self->filter);
+      g_value_set_string(value, self->filter);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -31378,7 +31199,7 @@ static void maplibre_native_ffi_rendered_feature_query_options_set_property(
       break;
     case RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER:
       maplibre_native_ffi_rendered_feature_query_options_set_filter(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     default:
@@ -31400,9 +31221,8 @@ static void maplibre_native_ffi_rendered_feature_query_options_class_init(
     [RENDERED_FEATURE_QUERY_OPTIONS_PROP_LAYER_IDS] =
       g_param_spec_boxed("layer-ids", NULL, NULL, G_TYPE_STRV, PROPERTY_FLAGS);
   rendered_feature_query_options_properties
-    [RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER] = g_param_spec_boxed(
-      "filter", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE, PROPERTY_FLAGS
-    );
+    [RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER] =
+      g_param_spec_string("filter", NULL, NULL, "", PROPERTY_FLAGS);
   g_object_class_install_properties(
     object_class, RENDERED_FEATURE_QUERY_OPTIONS_N_PROPERTIES,
     rendered_feature_query_options_properties
@@ -31413,6 +31233,7 @@ static void maplibre_native_ffi_rendered_feature_query_options_init(
   MaplibreNativeFfiRenderedFeatureQueryOptions* self
 ) {
   self->layer_ids = g_new0(char*, 1);
+  self->filter = g_strdup("");
 }
 
 MaplibreNativeFfiRenderedFeatureQueryOptions*
@@ -31459,8 +31280,7 @@ void maplibre_native_ffi_rendered_feature_query_options_set_layer_ids(
     );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_rendered_feature_query_options_get_filter(
+const char* maplibre_native_ffi_rendered_feature_query_options_get_filter(
   MaplibreNativeFfiRenderedFeatureQueryOptions* self
 ) {
   g_return_val_if_fail(
@@ -31479,19 +31299,21 @@ gboolean maplibre_native_ffi_rendered_feature_query_options_has_filter(
 }
 
 void maplibre_native_ffi_rendered_feature_query_options_set_filter(
-  MaplibreNativeFfiRenderedFeatureQueryOptions* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiRenderedFeatureQueryOptions* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_RENDERED_FEATURE_QUERY_OPTIONS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->filter;
-  self->filter = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set =
+    (self->fields & MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER) != 0;
+  char* previous = self->filter;
+  self->filter = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->filter) != 0;
+  g_free(previous);
   self->fields |= MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER;
-  g_object_notify_by_pspec(
-    G_OBJECT(self), rendered_feature_query_options_properties
-                      [RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), rendered_feature_query_options_properties
+                        [RENDERED_FEATURE_QUERY_OPTIONS_PROP_FILTER]
+    );
 }
 
 void maplibre_native_ffi_rendered_feature_query_options_to_native(
@@ -31511,8 +31333,7 @@ void maplibre_native_ffi_rendered_feature_query_options_to_native(
     out->layer_ids = items;
     out->layer_id_count = count;
   }
-  if (self->filter != NULL)
-    maplibre_native_ffi_json_value_to_native(self->filter, &out->filter, call);
+  out->filter = maplibre_native_ffi_json_value(self->filter);
 }
 
 struct _MaplibreNativeFfiScreenLineString {
@@ -35050,7 +34871,7 @@ struct _MaplibreNativeFfiSourceFeatureQueryOptions {
   GObject parent_instance;
   guint64 fields;
   char** source_layer_ids;
-  MaplibreNativeFfiJsonValue* filter;
+  char* filter;
 };
 
 enum {
@@ -35074,7 +34895,7 @@ static void maplibre_native_ffi_source_feature_query_options_finalize(
   MaplibreNativeFfiSourceFeatureQueryOptions* self =
     MAPLIBRE_NATIVE_FFI_SOURCE_FEATURE_QUERY_OPTIONS(object);
   g_strfreev(self->source_layer_ids);
-  g_clear_pointer(&self->filter, maplibre_native_ffi_json_value_free);
+  g_free(self->filter);
   G_OBJECT_CLASS(maplibre_native_ffi_source_feature_query_options_parent_class)
     ->finalize(object);
 }
@@ -35089,7 +34910,7 @@ static void maplibre_native_ffi_source_feature_query_options_get_property(
       g_value_set_boxed(value, self->source_layer_ids);
       break;
     case SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER:
-      g_value_set_boxed(value, self->filter);
+      g_value_set_string(value, self->filter);
       break;
     default:
       G_OBJECT_WARN_INVALID_PROPERTY_ID(object, id, pspec);
@@ -35109,7 +34930,7 @@ static void maplibre_native_ffi_source_feature_query_options_set_property(
       break;
     case SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER:
       maplibre_native_ffi_source_feature_query_options_set_filter(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     default:
@@ -35132,9 +34953,8 @@ static void maplibre_native_ffi_source_feature_query_options_class_init(
       "source-layer-ids", NULL, NULL, G_TYPE_STRV, PROPERTY_FLAGS
     );
   source_feature_query_options_properties
-    [SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER] = g_param_spec_boxed(
-      "filter", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE, PROPERTY_FLAGS
-    );
+    [SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER] =
+      g_param_spec_string("filter", NULL, NULL, "", PROPERTY_FLAGS);
   g_object_class_install_properties(
     object_class, SOURCE_FEATURE_QUERY_OPTIONS_N_PROPERTIES,
     source_feature_query_options_properties
@@ -35145,6 +34965,7 @@ static void maplibre_native_ffi_source_feature_query_options_init(
   MaplibreNativeFfiSourceFeatureQueryOptions* self
 ) {
   self->source_layer_ids = g_new0(char*, 1);
+  self->filter = g_strdup("");
 }
 
 MaplibreNativeFfiSourceFeatureQueryOptions*
@@ -35193,8 +35014,7 @@ void maplibre_native_ffi_source_feature_query_options_set_source_layer_ids(
     );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_source_feature_query_options_get_filter(
+const char* maplibre_native_ffi_source_feature_query_options_get_filter(
   MaplibreNativeFfiSourceFeatureQueryOptions* self
 ) {
   g_return_val_if_fail(
@@ -35213,19 +35033,21 @@ gboolean maplibre_native_ffi_source_feature_query_options_has_filter(
 }
 
 void maplibre_native_ffi_source_feature_query_options_set_filter(
-  MaplibreNativeFfiSourceFeatureQueryOptions* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiSourceFeatureQueryOptions* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_SOURCE_FEATURE_QUERY_OPTIONS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->filter;
-  self->filter = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set =
+    (self->fields & MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER) != 0;
+  char* previous = self->filter;
+  self->filter = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->filter) != 0;
+  g_free(previous);
   self->fields |= MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER;
-  g_object_notify_by_pspec(
-    G_OBJECT(self), source_feature_query_options_properties
-                      [SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), source_feature_query_options_properties
+                        [SOURCE_FEATURE_QUERY_OPTIONS_PROP_FILTER]
+    );
 }
 
 void maplibre_native_ffi_source_feature_query_options_to_native(
@@ -35246,8 +35068,7 @@ void maplibre_native_ffi_source_feature_query_options_to_native(
     out->source_layer_ids = items;
     out->source_layer_id_count = count;
   }
-  if (self->filter != NULL)
-    maplibre_native_ffi_json_value_to_native(self->filter, &out->filter, call);
+  out->filter = maplibre_native_ffi_json_value(self->filter);
 }
 
 struct _MaplibreNativeFfiSourceTileSelection {
@@ -35459,9 +35280,9 @@ struct _MaplibreNativeFfiStyleExpressionInputs {
   guint64 fields;
   gdouble zoom;
   gdouble color_ramp_parameter;
-  MaplibreNativeFfiJsonValue* feature;
-  MaplibreNativeFfiJsonValue* feature_state;
-  MaplibreNativeFfiJsonValue* global_state;
+  char* feature;
+  char* feature_state;
+  char* global_state;
   MaplibreNativeFfiCanonicalTileId canonical_tile_id;
   char** available_images;
   MaplibreNativeFfiStyleExpressionCamera camera;
@@ -35493,9 +35314,9 @@ static void maplibre_native_ffi_style_expression_inputs_finalize(
 ) {
   MaplibreNativeFfiStyleExpressionInputs* self =
     MAPLIBRE_NATIVE_FFI_STYLE_EXPRESSION_INPUTS(object);
-  g_clear_pointer(&self->feature, maplibre_native_ffi_json_value_free);
-  g_clear_pointer(&self->feature_state, maplibre_native_ffi_json_value_free);
-  g_clear_pointer(&self->global_state, maplibre_native_ffi_json_value_free);
+  g_free(self->feature);
+  g_free(self->feature_state);
+  g_free(self->global_state);
   g_strfreev(self->available_images);
   G_OBJECT_CLASS(maplibre_native_ffi_style_expression_inputs_parent_class)
     ->finalize(object);
@@ -35514,13 +35335,13 @@ static void maplibre_native_ffi_style_expression_inputs_get_property(
       g_value_set_double(value, self->color_ramp_parameter);
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_FEATURE:
-      g_value_set_boxed(value, self->feature);
+      g_value_set_string(value, self->feature);
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE:
-      g_value_set_boxed(value, self->feature_state);
+      g_value_set_string(value, self->feature_state);
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE:
-      g_value_set_boxed(value, self->global_state);
+      g_value_set_string(value, self->global_state);
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_CANONICAL_TILE_ID:
       g_value_set_boxed(value, &self->canonical_tile_id);
@@ -35554,17 +35375,17 @@ static void maplibre_native_ffi_style_expression_inputs_set_property(
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_FEATURE:
       maplibre_native_ffi_style_expression_inputs_set_feature(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE:
       maplibre_native_ffi_style_expression_inputs_set_feature_state(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE:
       maplibre_native_ffi_style_expression_inputs_set_global_state(
-        self, g_value_get_boxed(value)
+        self, g_value_get_string(value)
       );
       break;
     case STYLE_EXPRESSION_INPUTS_PROP_CANONICAL_TILE_ID:
@@ -35605,19 +35426,13 @@ static void maplibre_native_ffi_style_expression_inputs_class_init(
       "color-ramp-parameter", NULL, NULL, -INFINITY, INFINITY, 0, PROPERTY_FLAGS
     );
   style_expression_inputs_properties[STYLE_EXPRESSION_INPUTS_PROP_FEATURE] =
-    g_param_spec_boxed(
-      "feature", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE, PROPERTY_FLAGS
-    );
+    g_param_spec_string("feature", NULL, NULL, "", PROPERTY_FLAGS);
   style_expression_inputs_properties
-    [STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE] = g_param_spec_boxed(
-      "feature-state", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE,
-      PROPERTY_FLAGS
-    );
+    [STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE] =
+      g_param_spec_string("feature-state", NULL, NULL, "", PROPERTY_FLAGS);
   style_expression_inputs_properties
-    [STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE] = g_param_spec_boxed(
-      "global-state", NULL, NULL, MAPLIBRE_NATIVE_FFI_TYPE_JSON_VALUE,
-      PROPERTY_FLAGS
-    );
+    [STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE] =
+      g_param_spec_string("global-state", NULL, NULL, "", PROPERTY_FLAGS);
   style_expression_inputs_properties
     [STYLE_EXPRESSION_INPUTS_PROP_CANONICAL_TILE_ID] = g_param_spec_boxed(
       "canonical-tile-id", NULL, NULL,
@@ -35641,6 +35456,9 @@ static void maplibre_native_ffi_style_expression_inputs_class_init(
 static void maplibre_native_ffi_style_expression_inputs_init(
   MaplibreNativeFfiStyleExpressionInputs* self
 ) {
+  self->feature = g_strdup("");
+  self->feature_state = g_strdup("");
+  self->global_state = g_strdup("");
   self->available_images = g_new0(char*, 1);
 }
 
@@ -35712,8 +35530,7 @@ void maplibre_native_ffi_style_expression_inputs_set_color_ramp_parameter(
     );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_style_expression_inputs_get_feature(
+const char* maplibre_native_ffi_style_expression_inputs_get_feature(
   MaplibreNativeFfiStyleExpressionInputs* self
 ) {
   g_return_val_if_fail(
@@ -35732,23 +35549,23 @@ gboolean maplibre_native_ffi_style_expression_inputs_has_feature(
 }
 
 void maplibre_native_ffi_style_expression_inputs_set_feature(
-  MaplibreNativeFfiStyleExpressionInputs* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_STYLE_EXPRESSION_INPUTS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->feature;
-  self->feature = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set = (self->fields & MLN_STYLE_EXPRESSION_INPUT_FEATURE) != 0;
+  char* previous = self->feature;
+  self->feature = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->feature) != 0;
+  g_free(previous);
   self->fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE;
-  g_object_notify_by_pspec(
-    G_OBJECT(self),
-    style_expression_inputs_properties[STYLE_EXPRESSION_INPUTS_PROP_FEATURE]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self),
+      style_expression_inputs_properties[STYLE_EXPRESSION_INPUTS_PROP_FEATURE]
+    );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_style_expression_inputs_get_feature_state(
+const char* maplibre_native_ffi_style_expression_inputs_get_feature_state(
   MaplibreNativeFfiStyleExpressionInputs* self
 ) {
   g_return_val_if_fail(
@@ -35767,23 +35584,24 @@ gboolean maplibre_native_ffi_style_expression_inputs_has_feature_state(
 }
 
 void maplibre_native_ffi_style_expression_inputs_set_feature_state(
-  MaplibreNativeFfiStyleExpressionInputs* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_STYLE_EXPRESSION_INPUTS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->feature_state;
-  self->feature_state = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set =
+    (self->fields & MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE) != 0;
+  char* previous = self->feature_state;
+  self->feature_state = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->feature_state) != 0;
+  g_free(previous);
   self->fields |= MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE;
-  g_object_notify_by_pspec(
-    G_OBJECT(self), style_expression_inputs_properties
-                      [STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), style_expression_inputs_properties
+                        [STYLE_EXPRESSION_INPUTS_PROP_FEATURE_STATE]
+    );
 }
 
-MaplibreNativeFfiJsonValue*
-maplibre_native_ffi_style_expression_inputs_get_global_state(
+const char* maplibre_native_ffi_style_expression_inputs_get_global_state(
   MaplibreNativeFfiStyleExpressionInputs* self
 ) {
   g_return_val_if_fail(
@@ -35802,19 +35620,21 @@ gboolean maplibre_native_ffi_style_expression_inputs_has_global_state(
 }
 
 void maplibre_native_ffi_style_expression_inputs_set_global_state(
-  MaplibreNativeFfiStyleExpressionInputs* self,
-  const MaplibreNativeFfiJsonValue* value
+  MaplibreNativeFfiStyleExpressionInputs* self, const char* value
 ) {
   g_return_if_fail(MAPLIBRE_NATIVE_FFI_IS_STYLE_EXPRESSION_INPUTS(self));
-  g_return_if_fail(value != NULL);
-  MaplibreNativeFfiJsonValue* previous = self->global_state;
-  self->global_state = maplibre_native_ffi_json_value_copy(value);
-  if (previous != NULL) maplibre_native_ffi_json_value_free(previous);
+  gboolean was_set =
+    (self->fields & MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE) != 0;
+  char* previous = self->global_state;
+  self->global_state = g_strdup(value != NULL ? value : "");
+  gboolean changed = g_strcmp0(previous, self->global_state) != 0;
+  g_free(previous);
   self->fields |= MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE;
-  g_object_notify_by_pspec(
-    G_OBJECT(self), style_expression_inputs_properties
-                      [STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE]
-  );
+  if (changed || !was_set)
+    g_object_notify_by_pspec(
+      G_OBJECT(self), style_expression_inputs_properties
+                        [STYLE_EXPRESSION_INPUTS_PROP_GLOBAL_STATE]
+    );
 }
 
 MaplibreNativeFfiCanonicalTileId*
@@ -35928,18 +35748,9 @@ void maplibre_native_ffi_style_expression_inputs_to_native(
   out->fields = (mln_style_expression_input_fields)self->fields;
   out->zoom = (double)(self->zoom);
   out->color_ramp_parameter = (double)(self->color_ramp_parameter);
-  if (self->feature != NULL)
-    maplibre_native_ffi_json_value_to_native(
-      self->feature, &out->feature, call
-    );
-  if (self->feature_state != NULL)
-    maplibre_native_ffi_json_value_to_native(
-      self->feature_state, &out->feature_state, call
-    );
-  if (self->global_state != NULL)
-    maplibre_native_ffi_json_value_to_native(
-      self->global_state, &out->global_state, call
-    );
+  out->feature = maplibre_native_ffi_json_value(self->feature);
+  out->feature_state = maplibre_native_ffi_json_value(self->feature_state);
+  out->global_state = maplibre_native_ffi_json_value(self->global_state);
   maplibre_native_ffi_canonical_tile_id_to_native(
     &self->canonical_tile_id, &out->canonical_tile_id, call
   );

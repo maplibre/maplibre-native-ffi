@@ -134,27 +134,6 @@ internal fun NativeCall.writeRuntimeOptions(value: RuntimeOptions): Long =
   allocate(w(48, 72, 44), w(8, 8, 4)).also { putRuntimeOptions(it, value) }
 
 @JvmSynthetic
-internal fun NativeArena.putJsonValue(target: Long, value: JsonValue) {
-  writeU32(target, w(16, 24).toUInt())
-  when (val variant = value) {
-    is JsonValue.Text -> {
-      writeU32(target + 4, 1u)
-      putView(target + 8, variant.value)
-    }
-    is JsonValue.Wire -> {
-      writeU32(target + 4, 2u)
-      putView(target + 8, variant.value)
-    }
-    is JsonValue.Unknown ->
-      throw IllegalArgumentException("unknown native union variants cannot be submitted")
-  }
-}
-
-@JvmSynthetic
-internal fun NativeArena.writeJsonValue(value: JsonValue): Long =
-  allocate(w(16, 24), w(4, 8)).also { putJsonValue(it, value) }
-
-@JvmSynthetic
 internal fun NativeCall.putStyleExpressionOptions(target: Long, value: StyleExpressionOptions) {
   writeU32(target, w(32, 32, 28).toUInt())
   var fields = 0u
@@ -313,7 +292,7 @@ internal fun NativeArena.putCameraFitArea(target: Long, value: CameraFitArea) {
     }
     is CameraFitArea.GeometryJson -> {
       writeU32(target + 4, 3u)
-      putJsonValue(target + 8, variant.value)
+      putJson(target + 8, variant.value)
     }
   }
 }
@@ -566,7 +545,7 @@ internal fun NativeArena.putRenderedFeatureQueryOptions(
   }
   value.filter?.let {
     fields = fields or 2u
-    putJsonValue(target + w(16, 24), it)
+    putJson(target + w(16, 24), it)
   }
   writeU32(target + 4, fields)
 }
@@ -595,7 +574,7 @@ internal fun NativeArena.putSourceFeatureQueryOptions(
   }
   value.filter?.let {
     fields = fields or 2u
-    putJsonValue(target + w(16, 24), it)
+    putJson(target + w(16, 24), it)
   }
   writeU32(target + 4, fields)
 }
@@ -708,10 +687,6 @@ internal fun NativeArena.putJsonDocument(target: Long, value: JsonDocument) {
     }
     is JsonDocument.Text -> {
       writeU32(target + 4, 2u)
-      putView(target + 8, variant.value)
-    }
-    is JsonDocument.Wire -> {
-      writeU32(target + 4, 3u)
       putView(target + 8, variant.value)
     }
   }
@@ -1251,7 +1226,7 @@ internal fun NativeArena.putMapCreateOptions(target: Long, value: MapCreateOptio
   }
   value.fallbackFontFaces?.let {
     fields = fields or 128u
-    putJsonValue(target + w(44, 48, 40), it)
+    putJson(target + w(44, 48, 40), it)
   }
   value.systemFontsEnabled?.let {
     fields = fields or 4u
@@ -1296,7 +1271,7 @@ internal fun NativeArena.putOfflineRegionDefinition(target: Long, value: Offline
     }
     is OfflineRegionDefinitionShape.Geometry -> {
       writeU32(target + w(40, 48, 36), 2u)
-      putJsonValue(target + w(48, 56, 40), variant.value)
+      putJson(target + w(48, 56, 40), variant.value)
     }
     is OfflineRegionDefinitionShape.Unknown ->
       throw IllegalArgumentException("unknown native union variants cannot be submitted")
@@ -1389,15 +1364,15 @@ internal fun NativeArena.putStyleExpressionInputs(target: Long, value: StyleExpr
   }
   value.feature?.let {
     fields = fields or 4u
-    putJsonValue(target + 24, it)
+    putJson(target + 24, it)
   }
   value.featureState?.let {
     fields = fields or 32u
-    putJsonValue(target + w(40, 48), it)
+    putJson(target + w(40, 48), it)
   }
   value.globalState?.let {
     fields = fields or 64u
-    putJsonValue(target + w(56, 72), it)
+    putJson(target + w(56, 72), it)
   }
   value.canonicalTileId?.let {
     fields = fields or 8u
@@ -2979,7 +2954,7 @@ internal fun NativeArena.writeStyleExpressionCamera(value: StyleExpressionCamera
 
 @JvmSynthetic
 internal fun NativeArena.putPluginTileJson(target: Long, value: PluginTileJson) {
-  putJsonValue(target, value.json)
+  putJson(target, value.json)
   putPluginTileTimes(target + w(16, 24), value.times)
 }
 
@@ -3483,7 +3458,7 @@ internal fun readOfflineRegionDefinition(source: Long): OfflineRegionDefinition 
       readU32(source + w(40, 48, 36)).let { tag ->
         when (tag) {
           1u -> OfflineRegionDefinitionShape.Bounds(readLatLngBounds(source + w(48, 56, 40)))
-          2u -> OfflineRegionDefinitionShape.Geometry(readJsonValue(source + w(48, 56, 40)))
+          2u -> OfflineRegionDefinitionShape.Geometry(readJson(source + w(48, 56, 40)))
           else ->
             OfflineRegionDefinitionShape.Unknown(
               tag,
@@ -4067,16 +4042,6 @@ internal fun readGestureDragPending(source: Long): GestureDragPending =
     origin = readScreenPoint(source + w(8, 8, 4)),
     position = readScreenPoint(source + w(24, 24, 20)),
   )
-
-@JvmSynthetic
-internal fun readJsonValue(source: Long): JsonValue =
-  readU32(source + 4).let { tag ->
-    when (tag) {
-      1u -> JsonValue.Text(readViewString(source + 8))
-      2u -> JsonValue.Wire(readView(source + 8))
-      else -> JsonValue.Unknown(tag, NativeMemory.getBytes(source + 8, w(8, 16)))
-    }
-  }
 
 @JvmSynthetic
 internal fun NativeArena.putAxisNotch(target: Long, value: AxisNotch) {

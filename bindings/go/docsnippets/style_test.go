@@ -33,20 +33,18 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	// #endregion load
 
 	// #region add
-	err = m.Discarding().AddStyleSourceJSON("satellite", maplibre.JSONValueTextVariant{Value: `{
+	err = m.Discarding().AddStyleSourceJSON("satellite", `{
 		"type": "raster",
 		"tileSize": 256,
 		"tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
-	}`})
+	}`)
 	if err != nil {
 		return err
 	}
 
 	// Draw the layer under the "countries-label" layer.
 	err = m.Discarding().AddStyleLayerJSON(
-		maplibre.JSONValueTextVariant{
-			Value: `{"id": "satellite", "type": "raster", "source": "satellite"}`,
-		},
+		`{"id": "satellite", "type": "raster", "source": "satellite"}`,
 		"countries-label",
 	)
 	if err != nil {
@@ -55,10 +53,10 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	// #endregion add
 
 	// #region geojson
-	err = m.Discarding().AddStyleSourceJSON("points", maplibre.JSONValueTextVariant{Value: `{
+	err = m.Discarding().AddStyleSourceJSON("points", `{
 		"type": "geojson",
 		"data": {"type": "FeatureCollection", "features": []}
-	}`})
+	}`)
 	if err != nil {
 		return err
 	}
@@ -79,9 +77,7 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 		return err
 	}
 	err = m.Discarding().SetStyleLayerProperty(
-		"satellite",
-		"visibility",
-		maplibre.JSONValueTextVariant{Value: `"none"`},
+		"satellite", "visibility", `"none"`,
 	)
 	if err != nil {
 		return err
@@ -89,9 +85,7 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	err = m.Discarding().SetStyleLayerProperty(
 		"countries-boundary",
 		"line-color",
-		maplibre.JSONValueTextVariant{
-			Value: `["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]`,
-		},
+		`["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]`,
 	)
 	if err != nil {
 		return err
@@ -111,12 +105,12 @@ func style(ctx context.Context, m *maplibre.MapHandle, pixels []byte) error {
 	}
 
 	// An empty layer ID draws the layer on top.
-	err = m.Discarding().AddStyleLayerJSON(maplibre.JSONValueTextVariant{Value: `{
+	err = m.Discarding().AddStyleLayerJSON(`{
 		"id": "markers",
 		"type": "symbol",
 		"source": "points",
 		"layout": {"icon-image": "marker"}
-	}`}, "")
+	}`, "")
 	if err != nil {
 		return err
 	}

@@ -175,14 +175,14 @@ private constructor(
    * - `Status.INVALID_STATE` while the style isn't loaded, as `MapHandle.setStyle()` describes.
    */
   public fun addStyleLayerJson(
-    layerJson: JsonValue,
+    layerJson: String,
     beforeLayerId: String? = null,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_add_style_layer_json(
           handle,
-          writeJsonValue(layerJson),
+          json(layerJson),
           view(beforeLayerId),
           completion,
           diagnostic,
@@ -208,14 +208,14 @@ private constructor(
    */
   public fun addStyleSourceJson(
     sourceId: String,
-    sourceJson: JsonValue,
+    sourceJson: String,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_add_style_source_json(
           handle,
           view(sourceId),
-          writeJsonValue(sourceJson),
+          json(sourceJson),
           completion,
           diagnostic,
         ),
@@ -1613,14 +1613,14 @@ private constructor(
    */
   public fun setFeatureState(
     selector: FeatureStateSelector,
-    state: JsonValue,
+    state: String,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_feature_state(
           handle,
           writeFeatureStateSelector(selector),
-          writeJsonValue(state),
+          json(state),
           completion,
           diagnostic,
         ),
@@ -1701,8 +1701,8 @@ private constructor(
     }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8 text or `mln_wire`
-   * binary JSON), or a URL that the source loads its data from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a URL that the source
+   * loads its data from.
    *
    * Inline GeoJSON is a feature collection, feature, or geometry. The library prepares it for the
    * source with the source's options, off the threads that the caller and the runtime use, and the
@@ -1719,8 +1719,7 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an empty URL, text, or wire
-   *   buffer.
+   * - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an empty URL or text.
    * - `Status.NOT_FOUND` when the style has no source named `sourceId`.
    * - `Status.INVALID_ARGUMENT` when the source named `sourceId` isn't a GeoJSON source, when the
    *   text isn't valid GeoJSON, or when the source clusters and the text isn't a feature collection
@@ -1759,14 +1758,14 @@ private constructor(
    */
   public fun setGlobalStateProperty(
     propertyName: String,
-    value: JsonValue,
+    value: String,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_global_state_property(
           handle,
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),
@@ -1810,11 +1809,10 @@ private constructor(
    *
    * Errors:
    *
-   * - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an empty URL, text, or wire
-   *   buffer.
+   * - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an empty URL or text.
    * - `Status.NATIVE_ERROR` when the style document at a URL fails to load or isn't a valid style.
-   * - `Status.INVALID_ARGUMENT` when inline style JSON (text or wire) isn't a valid style. The map
-   *   keeps its current style.
+   * - `Status.INVALID_ARGUMENT` when inline style JSON isn't a valid style. The map keeps its
+   *   current style.
    * - `Status.CANCELLED` when the map is released, or another call to this function loads another
    *   style, before the style document parses.
    */
@@ -1871,7 +1869,7 @@ private constructor(
   public fun setStyleLayerProperty(
     layerId: String,
     propertyName: String,
-    value: JsonValue,
+    value: String,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
@@ -1879,7 +1877,7 @@ private constructor(
           handle,
           view(layerId),
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),
@@ -1907,14 +1905,14 @@ private constructor(
    */
   public fun setStyleRootProperty(
     propertyName: String,
-    value: JsonValue,
+    value: String,
   ): Completion<CommandCompletion> =
     nativeCommand(this, binding) {
       check(
         C.mln_map_set_style_root_property(
           handle,
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),
@@ -2227,12 +2225,12 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     get() = owner.bindingCallbacks
 
   /** [MapHandle.addStyleLayerJson] without its completion. */
-  public fun addStyleLayerJson(layerJson: JsonValue, beforeLayerId: String? = null): Unit =
+  public fun addStyleLayerJson(layerJson: String, beforeLayerId: String? = null): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_add_style_layer_json(
           handle,
-          writeJsonValue(layerJson),
+          json(layerJson),
           view(beforeLayerId),
           completion,
           diagnostic,
@@ -2241,13 +2239,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.addStyleSourceJson] without its completion. */
-  public fun addStyleSourceJson(sourceId: String, sourceJson: JsonValue): Unit =
+  public fun addStyleSourceJson(sourceId: String, sourceJson: String): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_add_style_source_json(
           handle,
           view(sourceId),
-          writeJsonValue(sourceJson),
+          json(sourceJson),
           completion,
           diagnostic,
         ),
@@ -2415,13 +2413,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setFeatureState] without its completion. */
-  public fun setFeatureState(selector: FeatureStateSelector, state: JsonValue): Unit =
+  public fun setFeatureState(selector: FeatureStateSelector, state: String): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_feature_state(
           handle,
           writeFeatureStateSelector(selector),
-          writeJsonValue(state),
+          json(state),
           completion,
           diagnostic,
         ),
@@ -2456,13 +2454,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setGlobalStateProperty] without its completion. */
-  public fun setGlobalStateProperty(propertyName: String, value: JsonValue): Unit =
+  public fun setGlobalStateProperty(propertyName: String, value: String): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_global_state_property(
           handle,
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),
@@ -2501,14 +2499,14 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setStyleLayerProperty] without its completion. */
-  public fun setStyleLayerProperty(layerId: String, propertyName: String, value: JsonValue): Unit =
+  public fun setStyleLayerProperty(layerId: String, propertyName: String, value: String): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_style_layer_property(
           handle,
           view(layerId),
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),
@@ -2516,13 +2514,13 @@ public class MapDiscarding private constructor(@get:JvmSynthetic internal val ow
     }
 
   /** [MapHandle.setStyleRootProperty] without its completion. */
-  public fun setStyleRootProperty(propertyName: String, value: JsonValue): Unit =
+  public fun setStyleRootProperty(propertyName: String, value: String): Unit =
     nativeDiscard(owner, binding) {
       check(
         C.mln_map_set_style_root_property(
           handle,
           view(propertyName),
-          writeJsonValue(value),
+          json(value),
           completion,
           diagnostic,
         ),

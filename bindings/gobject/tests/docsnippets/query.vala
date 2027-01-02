@@ -30,9 +30,7 @@ namespace Query {
 		var filter = new SourceFeatureQueryOptions () {
 			source_layer_ids = { "transportation" },
 			// A filter from the MapLibre style spec.
-			filter = new JsonValue.text (
-				"[\"==\", [\"get\", \"class\"], \"motorway\"]"
-			),
+			filter = "[\"==\", [\"get\", \"class\"], \"motorway\"]",
 		};
 		var features = yield map.query_source_features_async (
 			"openmaptiles", filter

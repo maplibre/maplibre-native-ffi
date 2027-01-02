@@ -618,7 +618,7 @@ export interface CameraElasticity {
 export type CameraFitArea =
   | { readonly kind: "bounds"; readonly value: LatLngBounds }
   | { readonly kind: "coordinates"; readonly value: CameraFitCoordinates }
-  | { readonly kind: "geometryJson"; readonly value: JsonValue };
+  | { readonly kind: "geometryJson"; readonly value: unknown };
 
 /**
  * Coordinates that a camera fits around.
@@ -3286,32 +3286,15 @@ export interface IoSurfaceImageFrame {
 }
 
 /**
- * A JSON document, such as a style or GeoJSON data: a URL to load it from,
- * UTF-8 JSON text, or `mln_wire`-encoded binary JSON.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, or
+ * its text.
  *
  * See `mln_json_document` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
  */
 export type JsonDocument =
   | { readonly kind: "url"; readonly value: string }
-  | { readonly kind: "text"; readonly value: unknown }
-  | { readonly kind: "wire"; readonly value: Uint8Array };
-
-/**
- * A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded
- * binary JSON.
- *
- * See `mln_json_value` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-export type JsonValue =
-  | { readonly kind: "text"; readonly value: unknown }
-  | { readonly kind: "wire"; readonly value: Uint8Array }
-  | {
-      readonly kind: "unknown";
-      readonly tag: number;
-      readonly bytes: Uint8Array;
-    };
+  | { readonly kind: "text"; readonly value: unknown };
 
 /**
  * A geographic coordinate, in degrees.
@@ -3405,7 +3388,7 @@ export interface MapCreateOptions {
    * of a style without glyph PBFs, and draw the glyphs that come from local
    * fonts: those a style's PBFs lack, and CJK with `local_ideographs_enabled`.
    */
-  fallbackFontFaces?: JsonValue;
+  fallbackFontFaces?: unknown;
   /**
    * Whether the map draws from the system's fonts what the style's fonts and
    * `fallback_font_faces` don't: fonts that the platform's font matcher picks
@@ -4158,7 +4141,7 @@ export interface OfflineRegionInfo {
  */
 export type OfflineRegionShape =
   | { readonly kind: "bounds"; readonly value: LatLngBounds }
-  | { readonly kind: "geometry"; readonly value: JsonValue }
+  | { readonly kind: "geometry"; readonly value: unknown }
   | {
       readonly kind: "unknown";
       readonly tag: number;
@@ -4814,7 +4797,7 @@ export interface PluginTileFetchInfo {
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 export interface PluginTileJson {
-  json: JsonValue;
+  json: unknown;
   times?: PluginTileTimes;
 }
 
@@ -5517,7 +5500,7 @@ export interface RenderedFeatureQueryOptions {
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/)
    * that each feature must match. Without it, every feature matches.
    */
-  filter?: JsonValue;
+  filter?: unknown;
 }
 
 /**
@@ -6426,7 +6409,7 @@ export interface SourceFeatureQueryOptions {
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/)
    * that each feature must match. Without it, every feature matches.
    */
-  filter?: JsonValue;
+  filter?: unknown;
 }
 
 /**
@@ -6577,15 +6560,15 @@ export interface StyleExpressionInputs {
   /**
    * The feature to evaluate against, as a GeoJSON feature.
    */
-  feature?: JsonValue;
+  feature?: unknown;
   /**
    * The feature's state, as a JSON object.
    */
-  featureState?: JsonValue;
+  featureState?: unknown;
   /**
    * The values that `global-state` reads, as a JSON object.
    */
-  globalState?: JsonValue;
+  globalState?: unknown;
   /**
    * The tile that holds the feature. `within` and `distance` need it to read
    * the feature's geometry.

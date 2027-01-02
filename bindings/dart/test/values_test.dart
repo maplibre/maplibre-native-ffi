@@ -13,7 +13,7 @@ void main() {
     // The result outgrows the runtime's first storage, so the call runs
     // again.
     final text = 'a' * 1000;
-    final long = StyleExpressionHandle.create(JsonValue.text(text));
+    final long = StyleExpressionHandle.create(text);
     addTearDown(long.dispose);
     expect(long.evaluate(), text);
   });
@@ -30,46 +30,34 @@ void main() {
 
     // A value goes in as jsonEncode writes it and comes back as jsonDecode
     // reads it, so a style-spec string needs no inner quotes.
-    await expectCommitted(
-      map.setGlobalStateProperty('mode', const JsonValue.text('dark')),
-    );
+    await expectCommitted(map.setGlobalStateProperty('mode', 'dark'));
     expect(await map.getGlobalState(), {'mode': 'dark'});
     await expectCommitted(
-      map.setStyleLayerProperty(
-        'fill',
-        'background-opacity',
-        const JsonValue.text(0.5),
-      ),
+      map.setStyleLayerProperty('fill', 'background-opacity', 0.5),
     );
     expect(await map.getStyleLayerProperty('fill', 'background-opacity'), 0.5);
-    // A null value is JSON null, which restores the default, and
+    // A parameter that is null is JSON null, which restores the default, and
     // a property without a value comes back absent as null.
     await expectCommitted(
-      map.setStyleLayerProperty(
-        'fill',
-        'background-opacity',
-        const JsonValue.text(null),
-      ),
+      map.setStyleLayerProperty('fill', 'background-opacity', null),
     );
     expect(
       await map.getStyleLayerProperty('fill', 'background-opacity'),
       isNull,
     );
 
-    // A record member that is null is absent.
-    final expression = StyleExpressionHandle.create(
-      const JsonValue.text(['get', 'name']),
-    );
+    // A record member that is null is absent, an empty view.
+    final expression = StyleExpressionHandle.create(['get', 'name']);
     addTearDown(expression.dispose);
     final inputs = StyleExpressionInputs(
-      feature: JsonValue.text({
+      feature: {
         'type': 'Feature',
         'properties': {'name': 'a'},
         'geometry': {
           'type': 'Point',
           'coordinates': [0, 0],
         },
-      }),
+      },
     );
     expect(inputs.featureState, isNull);
     expect(expression.evaluate(inputs: inputs), 'a');
@@ -77,20 +65,20 @@ void main() {
     expect(
       inputs,
       StyleExpressionInputs(
-        feature: JsonValue.text({
+        feature: {
           'type': 'Feature',
           'properties': {'name': 'a'},
           'geometry': {
             'type': 'Point',
             'coordinates': [0, 0],
           },
-        }),
+        },
       ),
     );
 
     // A value that jsonEncode rejects throws before native code runs.
     expect(
-      () => StyleExpressionHandle.create(JsonValue.text(Object())),
+      () => StyleExpressionHandle.create(Object()),
       throwsA(isA<JsonUnsupportedObjectError>()),
     );
   });
@@ -381,6 +369,11 @@ void main() {
     final camera = CameraOptions(zoom: 2, bearing: 30);
     expect(camera.copyWith(zoom: 4), CameraOptions(zoom: 4, bearing: 30));
     expect(camera.copyWith(), camera);
+
+    // A JSON member's null is a value of its own: the member is absent.
+    final filtered = RenderedFeatureQueryOptions(filter: ['has', 'name']);
+    expect(filtered.copyWith().filter, ['has', 'name']);
+    expect(filtered.copyWith(filter: null).filter, isNull);
   });
 
   test('values and flag sets describe their members', () {

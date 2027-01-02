@@ -5,7 +5,6 @@
     "bindings/dart/lib/src/internal/c/maplibre_native_c.g.dart",
     "bindings/dart/lib/src/runtime/generated_operations.dart",
     "bindings/dotnet/src/Maplibre.NativeFfi/Android/MaplibreNative.Operations.g.cs",
-    "bindings/dotnet/src/Maplibre.NativeFfi/Base/JsonValue.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Base/LibraryCapabilities.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Base/MaplibreNative.Constants.g.cs",
     "bindings/dotnet/src/Maplibre.NativeFfi/Base/MaplibreNative.Operations.g.cs",

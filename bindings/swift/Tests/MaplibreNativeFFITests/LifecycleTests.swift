@@ -21,9 +21,8 @@ private func expectDescription(
 /// Handles compare by id, so distinct handles key a set apart.
 @Test func aSecondReleaseIsANoOpAndTheHandleReportsItIsClosed() throws {
   let expression = try StyleExpressionHandle
-    .create(expression: .text(#"["literal", 1]"#))
-  let other = try StyleExpressionHandle
-    .create(expression: .text(#"["literal", 1]"#))
+    .create(expression: #"["literal", 1]"#)
+  let other = try StyleExpressionHandle.create(expression: #"["literal", 1]"#)
   #expect(Set([expression, expression, other]).count == 2)
   #expect(expression.id != 0)
   #expect(!expression.isClosed)

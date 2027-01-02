@@ -62,7 +62,7 @@ func TestDisposeAndReleaseRetireOnce(t *testing.T) {
 	checkHandleMembers(t, f.m, "MapHandle", true)
 	checkHandleMembers(t, f.runtime, "RuntimeHandle", true)
 
-	expression, err := NewStyleExpression(JSONValueTextVariant{Value: `["literal", 1]`}, nil)
+	expression, err := NewStyleExpression(`["literal", 1]`, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

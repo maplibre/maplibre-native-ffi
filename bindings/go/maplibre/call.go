@@ -169,6 +169,20 @@ func bindingView[T ~string | ~[]byte](value T, arena *bindingArena) C.mln_buffer
 	return C.mln_buffer_view{data: arena.bytes([]byte(value)), size: C.size_t(len(value))}
 }
 
+// bindingJSON returns JSON text as the value that native takes.
+func bindingJSON(text string, arena *bindingArena) C.mln_json_value {
+	value := C.mln_json_value{kind: C.MLN_JSON_VALUE_KIND_TEXT}
+	value.size = C.uint32_t(unsafe.Sizeof(value))
+	bindingUnionStore(value.data[:], bindingView(text, arena))
+	return value
+}
+
+// bindingJSONText copies a JSON value, which native always returns as text.
+func bindingJSONText(value C.mln_json_value) string {
+	text := bindingUnionLoad[C.mln_buffer_view](value.data[:])
+	return bindingString(text.data, uint64(text.size))
+}
+
 // Copy completion values before native reuses their storage.
 
 func completionOf[N, T any](copy func(N) T) func(*C.mln_completion_result) (T, error) {

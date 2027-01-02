@@ -176,7 +176,7 @@ async function start(
       RuntimeEventFlag.mapCameraDidChange,
     // Fonts for the scripts that the styles' glyphs can't shape, which the
     // map loads only when a label needs one.
-    fallbackFontFaces: { kind: "text", value: fallbackFontFaces },
+    fallbackFontFaces,
   });
   const id = map.id;
   runtime.discarding.setEventHandler({

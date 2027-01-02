@@ -110,7 +110,7 @@ func TestNilUnionSubmitsItsNoneVariant(t *testing.T) {
 func TestArrayInputsAreCopiedAtSubmission(t *testing.T) {
 	f := newFixture(t)
 	await(t, submitted(f.m.SetStyle(JSONDocumentTextVariant{Value: emptyStyle})))
-	await(t, submitted(f.m.AddStyleSourceJSON("image", JSONValueTextVariant{Value: `{"type":"image","coordinates":[[0,0],[0,0],[0,0],[0,0]]}`})))
+	await(t, submitted(f.m.AddStyleSourceJSON("image", `{"type":"image","coordinates":[[0,0],[0,0],[0,0],[0,0]]}`)))
 	coordinates := []LatLng{
 		{Latitude: 1, Longitude: 1},
 		{Latitude: 1, Longitude: 2},
@@ -188,7 +188,7 @@ func TestSynchronousCallsFillCallerSizedOutputsInInputOrder(t *testing.T) {
 }
 
 func TestCallerSizedTextReturnsResultsLongerThanItsFirstStorage(t *testing.T) {
-	zoom, err := NewStyleExpression(JSONValueTextVariant{Value: `["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]`}, nil)
+	zoom, err := NewStyleExpression(`["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]`, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestCallerSizedTextReturnsResultsLongerThanItsFirstStorage(t *testing.T) {
 
 	// The result outgrows the runtime's first storage, so the call runs again.
 	text := `"` + strings.Repeat("a", 1000) + `"`
-	long, err := NewStyleExpression(JSONValueTextVariant{Value: text}, nil)
+	long, err := NewStyleExpression(text, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

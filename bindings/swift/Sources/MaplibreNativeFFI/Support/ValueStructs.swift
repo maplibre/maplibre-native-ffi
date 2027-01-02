@@ -144,6 +144,15 @@ final class NativeInputArena {
     view(Data(text.utf8))
   }
 
+  /// JSON text as the value that native code takes.
+  func json(_ text: String) -> mln_json_value {
+    var value = mln_json_value()
+    value.size = UInt32(MemoryLayout<mln_json_value>.size)
+    value.kind = MLN_JSON_VALUE_KIND_TEXT
+    value.data.text = view(text)
+    return value
+  }
+
   func view(_ data: Data) -> mln_buffer_view {
     let buffer = UnsafeMutableRawBufferPointer.allocate(
       byteCount: max(1, data.count),

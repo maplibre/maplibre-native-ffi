@@ -79,6 +79,9 @@ def encode(values, value, source):
             else "map"
         )
         return f"{'try ' if encode_throws(value) else ''}{source}.{method} {{ {converted} }}{fallback}"
+    if value.buffer_form == "json":
+        converted = f"arena.json({source})"
+        return f"arena.store({converted})" if value.ctype.pointee else converted
     if value.kind == "buffer":
         if value.length == "nul":
             return f"try arena.cString({source})"
@@ -207,6 +210,9 @@ def decode(values, value, source, context="raw"):
             else f"{source} == nil"
         )
         return f"{absent} ? nil : {converted}"
+    if value.buffer_form == "json":
+        text = replace(value, buffer_form="view")
+        return decode(values, text, f"{source}.data.text", context)
     if value.kind == "buffer":
         if value.length == "nul":
             return f"try NativeString.copyCString({source})"

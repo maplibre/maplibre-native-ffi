@@ -41,7 +41,6 @@ import type {
   ImageSourceOptions,
   IoSurfaceFrame,
   JsonDocument,
-  JsonValue,
   LatLng,
   LatLngBounds,
   LibraryCapabilities,
@@ -957,7 +956,7 @@ export class MapHandle extends Owner {
    *   `MapHandle.setStyle()` describes.
    */
   addStyleLayerJson(
-    layerJson: JsonValue,
+    layerJson: unknown,
     beforeLayerId?: string,
   ): Promise<CommandCompletion> {
     return command((completion) =>
@@ -992,7 +991,7 @@ export class MapHandle extends Owner {
    */
   addStyleSourceJson(
     sourceId: string,
-    sourceJson: JsonValue,
+    sourceJson: unknown,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_add_style_source_json(
@@ -2323,7 +2322,7 @@ export class MapHandle extends Owner {
    */
   setFeatureState(
     selector: FeatureStateSelector,
-    state: JsonValue,
+    state: unknown,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_feature_state(this.id, selector, state, completion),
@@ -2397,9 +2396,8 @@ export class MapHandle extends Owner {
   }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
-   * text or `mln_wire` binary JSON), or a URL that the source loads its data
-   * from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a URL
+   * that the source loads its data from.
    *
    * Inline GeoJSON is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
@@ -2418,8 +2416,8 @@ export class MapHandle extends Owner {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty
-   *   URL, text, or wire buffer.
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
+   *   or text.
    * - `Status.notFound` when the style has no source named `sourceId`.
    * - `Status.invalidArgument` when the source named `sourceId` isn't a GeoJSON
    *   source, when the text isn't valid GeoJSON, or when the source clusters
@@ -2460,7 +2458,7 @@ export class MapHandle extends Owner {
    */
   setGlobalStateProperty(
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_global_state_property(
@@ -2517,11 +2515,11 @@ export class MapHandle extends Owner {
    * Errors:
    *
    * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-   *   URL, text, or wire buffer.
+   *   URL or text.
    * - `Status.nativeError` when the style document at a URL fails to load or
    *   isn't a valid style.
-   * - `Status.invalidArgument` when inline style JSON (text or wire) isn't a
-   *   valid style. The map keeps its current style.
+   * - `Status.invalidArgument` when inline style JSON isn't a valid style. The
+   *   map keeps its current style.
    * - `Status.cancelled` when the map is released, or another call to this
    *   function loads another style, before the style document parses.
    */
@@ -2580,7 +2578,7 @@ export class MapHandle extends Owner {
   setStyleLayerProperty(
     layerId: string,
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_style_layer_property(
@@ -2618,7 +2616,7 @@ export class MapHandle extends Owner {
    */
   setStyleRootProperty(
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
   ): Promise<CommandCompletion> {
     return command((completion) =>
       native.mln_map_set_style_root_property(
@@ -2925,7 +2923,7 @@ export class MapHandleDiscarding {
    * See `mln_map_add_style_layer_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  addStyleLayerJson(layerJson: JsonValue, beforeLayerId?: string): void {
+  addStyleLayerJson(layerJson: unknown, beforeLayerId?: string): void {
     native.mln_map_add_style_layer_json(
       this.#owner.id,
       layerJson,
@@ -2947,7 +2945,7 @@ export class MapHandleDiscarding {
    * See `mln_map_add_style_source_json` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  addStyleSourceJson(sourceId: string, sourceJson: JsonValue): void {
+  addStyleSourceJson(sourceId: string, sourceJson: unknown): void {
     native.mln_map_add_style_source_json(
       this.#owner.id,
       sourceId,
@@ -3219,7 +3217,7 @@ export class MapHandleDiscarding {
    * See `mln_map_set_feature_state` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
    */
-  setFeatureState(selector: FeatureStateSelector, state: JsonValue): void {
+  setFeatureState(selector: FeatureStateSelector, state: unknown): void {
     native.mln_map_set_feature_state(
       this.#owner.id,
       selector,
@@ -3243,9 +3241,8 @@ export class MapHandleDiscarding {
   }
 
   /**
-   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
-   * text or `mln_wire` binary JSON), or a URL that the source loads its data
-   * from.
+   * Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a URL
+   * that the source loads its data from.
    *
    * Inline GeoJSON is a feature collection, feature, or geometry. The library
    * prepares it for the source with the source's options, off the threads that
@@ -3264,8 +3261,8 @@ export class MapHandleDiscarding {
    *
    * Errors:
    *
-   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty
-   *   URL, text, or wire buffer.
+   * - `Status.invalidArgument` when `data` has an unknown kind, or an empty URL
+   *   or text.
    */
   setGeoJsonSourceData(sourceId: string, data: JsonDocument): void {
     native.mln_map_set_geo_json_source_data(
@@ -3284,7 +3281,7 @@ export class MapHandleDiscarding {
    * See `mln_map_set_global_state_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  setGlobalStateProperty(propertyName: string, value: JsonValue): void {
+  setGlobalStateProperty(propertyName: string, value: unknown): void {
     native.mln_map_set_global_state_property(
       this.#owner.id,
       propertyName,
@@ -3329,7 +3326,7 @@ export class MapHandleDiscarding {
    * Errors:
    *
    * - `Status.invalidArgument` when `style` has an unknown kind, or an empty
-   *   URL, text, or wire buffer.
+   *   URL or text.
    */
   setStyle(style: JsonDocument): void {
     native.mln_map_set_style(this.#owner.id, style, undefined);
@@ -3371,7 +3368,7 @@ export class MapHandleDiscarding {
   setStyleLayerProperty(
     layerId: string,
     propertyName: string,
-    value: JsonValue,
+    value: unknown,
   ): void {
     native.mln_map_set_style_layer_property(
       this.#owner.id,
@@ -3396,7 +3393,7 @@ export class MapHandleDiscarding {
    * See `mln_map_set_style_root_property` in the
    * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html).
    */
-  setStyleRootProperty(propertyName: string, value: JsonValue): void {
+  setStyleRootProperty(propertyName: string, value: unknown): void {
     native.mln_map_set_style_root_property(
       this.#owner.id,
       propertyName,
@@ -4552,7 +4549,7 @@ export class StyleExpressionHandle extends Owner {
    *   its result can't have the expected type.
    */
   static create(
-    expression: JsonValue,
+    expression: unknown,
     options?: StyleExpressionOptions,
   ): StyleExpressionHandle {
     const handle = native.mln_style_expression_create(expression, options);

@@ -25,6 +25,11 @@ COMPLETION_VALUE = "value"
 COMPLETION_VALUE_COUNT = "value_count"
 COMPLETION_VALUE_SIZE = "value_size"
 BUFFER_VIEW = "mln_buffer_view"
+# One JSON value, which C tags with its encoding, and the enum of that tag. The
+# encoding carries no meaning, so each binding presents the JSON as it presents
+# any JSON text, and its runtime writes and reads the record as text.
+JSON_VALUE = "mln_json_value"
+JSON_VALUE_KIND = "mln_json_value_kind"
 DELIVERY_QUEUE = "mln_delivery_queue"
 # The handle whose registrations move to the registry it builds. Runtimes keep
 # that registry after the host releases the builder and the registry, so a

@@ -132,14 +132,14 @@ private constructor(
      */
     @JvmStatic
     public fun create(
-      expression: JsonValue,
+      expression: String,
       options: StyleExpressionOptions? = null,
     ): StyleExpressionHandle =
       nativeCall(null, null) {
         val out = allocate(8, w(8, 8, 4))
         check(
           C.mln_style_expression_create(
-            writeJsonValue(expression),
+            json(expression),
             options?.let { writeStyleExpressionOptions(it) } ?: 0L,
             out,
             diagnostic,

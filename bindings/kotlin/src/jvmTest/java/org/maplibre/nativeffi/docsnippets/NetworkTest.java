@@ -10,7 +10,6 @@ import org.junit.Test;
 import org.maplibre.nativeffi.CanonicalTileId;
 import org.maplibre.nativeffi.HttpHeader;
 import org.maplibre.nativeffi.JsonDocument;
-import org.maplibre.nativeffi.JsonValue;
 import org.maplibre.nativeffi.LogicalExtent;
 import org.maplibre.nativeffi.MapCreateOptions;
 import org.maplibre.nativeffi.MapHandle;
@@ -83,9 +82,7 @@ public class NetworkTest {
                 request.deliver(
                     new PluginTileResponse.Geojson(
                         PluginTileJson.of(
-                            new JsonValue.Text(
-                                geojsonForTile(
-                                    info.getTileId())))))));
+                            geojsonForTile(info.getTileId()))))));
     RegistryHandle registry = builder.build();
     builder.dispose();
 

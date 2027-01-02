@@ -14,12 +14,12 @@ public readonly partial record struct PluginTileJson
     public PluginTileJson() { }
 
     [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
-    public PluginTileJson(JsonValue Json, PluginTileTimes Times)
+    public PluginTileJson(string Json, PluginTileTimes Times)
     {
         this.Json = Json;
         this.Times = Times;
     }
 
-    public required JsonValue Json { get; init; }
+    public required string Json { get; init; }
     public PluginTileTimes Times { get; init; } = new();
 }

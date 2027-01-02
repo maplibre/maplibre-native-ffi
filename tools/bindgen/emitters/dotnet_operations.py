@@ -887,7 +887,7 @@ def converted(op: Operation) -> Call:
             records.add(value_plan.native)
         elif (
             value_plan
-            and value_plan.buffer_form == "view"
+            and value_plan.buffer_form in {"view", "json"}
             and value_plan.encoding in {"bytes", "json", "utf8"}
         ):
             if value_plan.encoding == "bytes" and not value_plan.nullable:

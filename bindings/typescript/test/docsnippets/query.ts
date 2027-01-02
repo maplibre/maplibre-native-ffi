@@ -30,10 +30,7 @@ export async function query(
   const features = await map.querySourceFeatures("openmaptiles", {
     sourceLayerIds: ["transportation"],
     // A filter from the MapLibre style spec.
-    filter: {
-      kind: "text",
-      value: ["==", ["get", "class"], "motorway"],
-    },
+    filter: ["==", ["get", "class"], "motorway"],
   });
   for (const feature of features) {
     useFeature(feature.feature);

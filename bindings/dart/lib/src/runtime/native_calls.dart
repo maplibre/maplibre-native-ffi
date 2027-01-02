@@ -256,6 +256,16 @@ raw.mln_buffer_view _nativeJsonView(
   return nativeStringView(jsonEncode(value), arena).value;
 }
 
+/// Serializes a JSON value, where null is JSON null, into an `mln_json_value`
+/// of text in arena.
+Pointer<raw.mln_json_value> _nativeJsonValue(Object? value, Allocator arena) {
+  final result = arena<raw.mln_json_value>();
+  result.ref.size = sizeOf<raw.mln_json_value>();
+  result.ref.kind = 1; // MLN_JSON_VALUE_KIND_TEXT
+  result.ref.data.text = _nativeJsonView(value, arena);
+  return result;
+}
+
 /// Parses UTF-8 JSON with `jsonDecode`; empty text is absent, null.
 Object? _decodeJson(Uint8List bytes) =>
     bytes.isEmpty ? null : jsonDecode(utf8.decode(bytes));

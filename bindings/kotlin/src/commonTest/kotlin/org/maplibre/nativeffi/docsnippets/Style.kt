@@ -3,7 +3,6 @@
 package org.maplibre.nativeffi.docsnippets
 
 import org.maplibre.nativeffi.JsonDocument
-import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.MapHandle
 import org.maplibre.nativeffi.PremultipliedRgba8Image
 import org.maplibre.nativeffi.RuntimeEventHandler
@@ -31,24 +30,20 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
   // #region add
   map.discarding.addStyleSourceJson(
     "satellite",
-    JsonValue.Text(
-      """
+    """
     {
       "type": "raster",
       "tileSize": 256,
       "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
     }
     """,
-    ),
   )
 
   // Draw the layer under the "countries-label" layer.
   map.discarding.addStyleLayerJson(
-    JsonValue.Text(
-      """
+    """
     {"id": "satellite", "type": "raster", "source": "satellite"}
     """,
-    ),
     "countries-label",
   )
   // #endregion add
@@ -56,9 +51,7 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
   // #region geojson
   map.discarding.addStyleSourceJson(
     "points",
-    JsonValue.Text(
-      """{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}""",
-    ),
+    """{"type": "geojson", "data": {"type": "FeatureCollection", "features": []}}""",
   )
   map.discarding.setGeoJsonSourceData(
     "points",
@@ -74,16 +67,14 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
   map.discarding.setStyleLayerProperty(
     "satellite",
     "visibility",
-    JsonValue.Text("\"none\""),
+    "\"none\"",
   )
   map.discarding.setStyleLayerProperty(
     "countries-boundary",
     "line-color",
-    JsonValue.Text(
-      """
+    """
     ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]
     """,
-    ),
   )
   map.discarding.endCommandGroup()
   // #endregion set-property
@@ -101,8 +92,7 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
 
   // An empty layer ID draws the layer on top.
   map.discarding.addStyleLayerJson(
-    JsonValue.Text(
-      """
+    """
     {
       "id": "markers",
       "type": "symbol",
@@ -110,7 +100,6 @@ private suspend fun style(map: MapHandle, pixels: ByteArray) {
       "layout": {"icon-image": "marker"}
     }
     """,
-    ),
   )
   // #endregion image
 }

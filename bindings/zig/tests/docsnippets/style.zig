@@ -30,25 +30,23 @@ fn style(pixels: []const u8) !void {
     // #region add
     try map.discarding().addStyleSourceJson(
         "satellite",
-        .{ .text =
         \\{
         \\  "type": "raster",
         \\  "tileSize": 256,
         \\  "tiles": ["https://tiles.example.com/{z}/{x}/{y}.png"]
         \\}
-    },
+    ,
         null,
     );
 
     // Draw the layer under the "countries-label" layer.
     try map.discarding().addStyleLayerJson(
-        .{ .text =
         \\{
         \\  "id": "satellite",
         \\  "type": "raster",
         \\  "source": "satellite"
         \\}
-    },
+    ,
         "countries-label",
         null,
     );
@@ -57,7 +55,7 @@ fn style(pixels: []const u8) !void {
     // #region geojson
     try map.discarding().addStyleSourceJson(
         "points",
-        .{ .text = "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}" },
+        "{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}",
         null,
     );
     try map.discarding().setGeoJsonSourceData(
@@ -73,15 +71,14 @@ fn style(pixels: []const u8) !void {
     try map.discarding().setStyleLayerProperty(
         "satellite",
         "visibility",
-        .{ .text = "\"none\"" },
+        "\"none\"",
         null,
     );
     try map.discarding().setStyleLayerProperty(
         "countries-boundary",
         "line-color",
-        .{ .text =
         \\["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"]
-    },
+    ,
         null,
     );
     try map.discarding().endCommandGroup(null);
@@ -97,14 +94,13 @@ fn style(pixels: []const u8) !void {
 
     // An empty layer ID draws the layer on top.
     try map.discarding().addStyleLayerJson(
-        .{ .text =
         \\{
         \\  "id": "markers",
         \\  "type": "symbol",
         \\  "source": "points",
         \\  "layout": {"icon-image": "marker"}
         \\}
-    },
+    ,
         null,
         null,
     );

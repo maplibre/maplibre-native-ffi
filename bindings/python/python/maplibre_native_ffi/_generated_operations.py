@@ -66,7 +66,6 @@ from ._generated_values import (
     GpuTextureOptions,
     ImageSourceOptions,
     JsonDocument,
-    JsonValue,
     LatLng,
     LatLngBounds,
     LibraryCapabilities,
@@ -563,7 +562,7 @@ class _MapHandleOperations(GeneratedOperations):
         )
 
     def add_style_layer_json(
-        self, layer_json: JsonValue, before_layer_id: str | None = None
+        self, layer_json: Any, before_layer_id: str | None = None
     ) -> Future[CommandCompletion]:
         """Adds a layer to the map's style.
 
@@ -587,7 +586,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.add_style_layer_json(layer_json, before_layer_id)
 
     def add_style_source_json(
-        self, source_id: str, source_json: JsonValue
+        self, source_id: str, source_json: Any
     ) -> Future[CommandCompletion]:
         """Adds a source to the map's style.
 
@@ -1656,7 +1655,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_dynamic_style_image(image_id, width, height, options)
 
     def set_feature_state(
-        self, selector: FeatureStateSelector, state: JsonValue
+        self, selector: FeatureStateSelector, state: Any
     ) -> Future[CommandCompletion]:
         """Merges `state` into the state of a feature.
 
@@ -1742,9 +1741,8 @@ class _MapHandleOperations(GeneratedOperations):
     def set_geo_json_source_data(
         self, source_id: str, data: JsonDocument
     ) -> Future[CommandCompletion]:
-        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON
-        (UTF-8 text or `mln_wire` binary JSON), or a URL that the source
-        loads its data from.
+        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or
+        a URL that the source loads its data from.
 
         Inline GeoJSON is a feature collection, feature, or geometry. The
         library prepares it for the source with the source's options, off the
@@ -1766,7 +1764,7 @@ class _MapHandleOperations(GeneratedOperations):
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an
-          empty URL, text, or wire buffer.
+          empty URL or text.
         - `Status.NOT_FOUND` when the style has no source named `source_id`.
         - `Status.INVALID_ARGUMENT` when the source named `source_id` isn't a
           GeoJSON source, when the text isn't valid GeoJSON, or when the
@@ -1782,7 +1780,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_geo_json_source_data(source_id, data)
 
     def set_global_state_property(
-        self, property_name: str, value: JsonValue
+        self, property_name: str, value: Any
     ) -> Future[CommandCompletion]:
         """Sets a value that the style's `global-state`
         \\[expressions\\](https://maplibre.org/maplibre-style-spec/expressions/)
@@ -1837,11 +1835,11 @@ class _MapHandleOperations(GeneratedOperations):
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an
-          empty URL, text, or wire buffer.
+          empty URL or text.
         - `Status.NATIVE_ERROR` when the style document at a URL fails to
           load or isn't a valid style.
-        - `Status.INVALID_ARGUMENT` when inline style JSON (text or wire)
-          isn't a valid style. The map keeps its current style.
+        - `Status.INVALID_ARGUMENT` when inline style JSON isn't a valid
+          style. The map keeps its current style.
         - `Status.CANCELLED` when the map is released, or another call to
           this function loads another style, before the style document
           parses.
@@ -1868,7 +1866,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_style_image(image_id, image, options)
 
     def set_style_layer_property(
-        self, layer_id: str, property_name: str, value: JsonValue
+        self, layer_id: str, property_name: str, value: Any
     ) -> Future[CommandCompletion]:
         """Sets a property of a layer in the map's style.
 
@@ -1891,7 +1889,7 @@ class _MapHandleOperations(GeneratedOperations):
         return self._native.set_style_layer_property(layer_id, property_name, value)
 
     def set_style_root_property(
-        self, property_name: str, value: JsonValue
+        self, property_name: str, value: Any
     ) -> Future[CommandCompletion]:
         """Sets a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
@@ -2623,7 +2621,7 @@ class _StyleExpressionHandleOperations(GeneratedOperations):
 
     @classmethod
     def create(
-        cls, expression: JsonValue, options: StyleExpressionOptions | None = None
+        cls, expression: Any, options: StyleExpressionOptions | None = None
     ) -> StyleExpressionHandle:
         """Parses a style
         \\[expression\\](https://maplibre.org/maplibre-style-spec/expressions/)
@@ -2779,7 +2777,7 @@ class MapHandleDiscarding:
         self._native = owner._native
 
     def add_style_layer_json(
-        self, layer_json: JsonValue, before_layer_id: str | None = None
+        self, layer_json: Any, before_layer_id: str | None = None
     ) -> None:
         """Adds a layer to the map's style.
 
@@ -2793,7 +2791,7 @@ class MapHandleDiscarding:
         """
         return self._native._discard_add_style_layer_json(layer_json, before_layer_id)
 
-    def add_style_source_json(self, source_id: str, source_json: JsonValue) -> None:
+    def add_style_source_json(self, source_id: str, source_json: Any) -> None:
         """Adds a source to the map's style.
 
         `source_json` is a
@@ -3004,9 +3002,7 @@ class MapHandleDiscarding:
             image_id, width, height, options
         )
 
-    def set_feature_state(
-        self, selector: FeatureStateSelector, state: JsonValue
-    ) -> None:
+    def set_feature_state(self, selector: FeatureStateSelector, state: Any) -> None:
         """Merges `state` into the state of a feature.
 
         `state` is a JSON object. Its keys replace the same keys in the
@@ -3038,9 +3034,8 @@ class MapHandleDiscarding:
         return self._native._discard_set_free_camera_options(options)
 
     def set_geo_json_source_data(self, source_id: str, data: JsonDocument) -> None:
-        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON
-        (UTF-8 text or `mln_wire` binary JSON), or a URL that the source
-        loads its data from.
+        """Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or
+        a URL that the source loads its data from.
 
         Inline GeoJSON is a feature collection, feature, or geometry. The
         library prepares it for the source with the source's options, off the
@@ -3062,11 +3057,11 @@ class MapHandleDiscarding:
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `data` has an unknown kind, or an
-          empty URL, text, or wire buffer.
+          empty URL or text.
         """
         return self._native._discard_set_geo_json_source_data(source_id, data)
 
-    def set_global_state_property(self, property_name: str, value: JsonValue) -> None:
+    def set_global_state_property(self, property_name: str, value: Any) -> None:
         """Sets a value that the style's `global-state`
         \\[expressions\\](https://maplibre.org/maplibre-style-spec/expressions/)
         read.
@@ -3108,7 +3103,7 @@ class MapHandleDiscarding:
         Errors:
 
         - `Status.INVALID_ARGUMENT` when `style` has an unknown kind, or an
-          empty URL, text, or wire buffer.
+          empty URL or text.
         """
         return self._native._discard_set_style(style)
 
@@ -3127,7 +3122,7 @@ class MapHandleDiscarding:
         return self._native._discard_set_style_image(image_id, image, options)
 
     def set_style_layer_property(
-        self, layer_id: str, property_name: str, value: JsonValue
+        self, layer_id: str, property_name: str, value: Any
     ) -> None:
         """Sets a property of a layer in the map's style.
 
@@ -3145,7 +3140,7 @@ class MapHandleDiscarding:
             layer_id, property_name, value
         )
 
-    def set_style_root_property(self, property_name: str, value: JsonValue) -> None:
+    def set_style_root_property(self, property_name: str, value: Any) -> None:
         """Sets a \\[root
         property\\](https://maplibre.org/maplibre-style-spec/root/) of the
         map's style, such as `light`, `sky`, `projection`, or `terrain`,

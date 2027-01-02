@@ -30,31 +30,22 @@ export async function style(
 
   // #region add
   map.discarding.addStyleSourceJson("satellite", {
-    kind: "text",
-    value: {
-      type: "raster",
-      tileSize: 256,
-      tiles: ["https://tiles.example.com/{z}/{x}/{y}.png"],
-    },
+    type: "raster",
+    tileSize: 256,
+    tiles: ["https://tiles.example.com/{z}/{x}/{y}.png"],
   });
 
   // Draw the layer under the "countries-label" layer.
   map.discarding.addStyleLayerJson(
-    {
-      kind: "text",
-      value: { id: "satellite", type: "raster", source: "satellite" },
-    },
+    { id: "satellite", type: "raster", source: "satellite" },
     "countries-label",
   );
   // #endregion add
 
   // #region geojson
   map.discarding.addStyleSourceJson("points", {
-    kind: "text",
-    value: {
-      type: "geojson",
-      data: { type: "FeatureCollection", features: [] },
-    },
+    type: "geojson",
+    data: { type: "FeatureCollection", features: [] },
   });
   map.discarding.setGeoJsonSourceData("points", {
     kind: "text",
@@ -68,25 +59,15 @@ export async function style(
   // #region set-property
   // Show both changes in the same frame.
   map.discarding.beginCommandGroup();
-  map.discarding.setStyleLayerProperty("satellite", "visibility", {
-    kind: "text",
-    value: "none",
-  });
+  map.discarding.setStyleLayerProperty(
+    "satellite",
+    "visibility",
+    "none",
+  );
   map.discarding.setStyleLayerProperty(
     "countries-boundary",
     "line-color",
-    {
-      kind: "text",
-      value: [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        5,
-        "#9cf",
-        12,
-        "#06c",
-      ],
-    },
+    ["interpolate", ["linear"], ["zoom"], 5, "#9cf", 12, "#06c"],
   );
   map.discarding.endCommandGroup();
   // #endregion set-property
@@ -101,13 +82,10 @@ export async function style(
 
   // An empty layer ID draws the layer on top.
   map.discarding.addStyleLayerJson({
-    kind: "text",
-    value: {
-      id: "markers",
-      type: "symbol",
-      source: "points",
-      layout: { "icon-image": "marker" },
-    },
+    id: "markers",
+    type: "symbol",
+    source: "points",
+    layout: { "icon-image": "marker" },
   });
   // #endregion image
 }

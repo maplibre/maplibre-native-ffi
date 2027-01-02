@@ -24,13 +24,13 @@ public extension MapHandle {
   ///   `MapHandle.setStyle()` describes.
   @discardableResult
   func addStyleLayerJson(
-    _ bindingArg0: JsonValue,
+    _ bindingArg0: String,
     beforeLayerId bindingArg1: String? = nil
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_map_add_style_layer_json(
+      mln_map_add_style_layer_json(
         raw,
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg0)),
         bindingArg1.map { arena.view($0) } ?? mln_buffer_view(),
         completion,
         diagnostic
@@ -59,13 +59,13 @@ public extension MapHandle {
   @discardableResult
   func addStyleSourceJson(
     _ bindingArg0: String,
-    sourceJson bindingArg1: JsonValue
+    sourceJson bindingArg1: String
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_map_add_style_source_json(
+      mln_map_add_style_source_json(
         raw,
         arena.view(bindingArg0),
-        arena.store(bindingArg1.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg1)),
         completion,
         diagnostic
       )
@@ -410,9 +410,8 @@ public extension MapHandle {
     }
   }
 
-  /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8
-  /// text or `mln_wire` binary JSON), or a URL that the source loads its data
-  /// from.
+  /// Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a
+  /// URL that the source loads its data from.
   ///
   /// Inline GeoJSON is a feature collection, feature, or geometry. The library
   /// prepares it for the source with the source's options, off the threads that
@@ -432,7 +431,7 @@ public extension MapHandle {
   /// Errors:
   ///
   /// - `Status.invalidArgument` when `data` has an unknown kind, or an empty
-  ///   URL, text, or wire buffer.
+  ///   URL or text.
   /// - `Status.notFound` when the style has no source named `sourceId`.
   /// - `Status.invalidArgument` when the source named `sourceId` isn't a
   ///   GeoJSON source, when the text isn't valid GeoJSON, or when the source
@@ -473,13 +472,13 @@ public extension MapHandle {
   @discardableResult
   func setGlobalStateProperty(
     _ bindingArg0: String,
-    value bindingArg1: JsonValue
+    value bindingArg1: String
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_map_set_global_state_property(
+      mln_map_set_global_state_property(
         raw,
         arena.view(bindingArg0),
-        arena.store(bindingArg1.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg1)),
         completion,
         diagnostic
       )
@@ -534,14 +533,14 @@ public extension MapHandle {
   func setStyleLayerProperty(
     _ bindingArg0: String,
     propertyName bindingArg1: String,
-    value bindingArg2: JsonValue
+    value bindingArg2: String
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_map_set_style_layer_property(
+      mln_map_set_style_layer_property(
         raw,
         arena.view(bindingArg0),
         arena.view(bindingArg1),
-        arena.store(bindingArg2.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg2)),
         completion,
         diagnostic
       )
@@ -571,13 +570,13 @@ public extension MapHandle {
   @discardableResult
   func setStyleRootProperty(
     _ bindingArg0: String,
-    value bindingArg1: JsonValue
+    value bindingArg1: String
   ) async throws -> CommandCompletion {
     try await nativeCommand { raw, arena, completion, diagnostic in
-      try mln_map_set_style_root_property(
+      mln_map_set_style_root_property(
         raw,
         arena.view(bindingArg0),
-        arena.store(bindingArg1.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg1)),
         completion,
         diagnostic
       )
@@ -766,35 +765,31 @@ public extension MapHandle {
 
 public extension MapHandleDiscarding {
   func addStyleLayerJson(
-    _ bindingArg0: JsonValue,
+    _ bindingArg0: String,
     beforeLayerId bindingArg1: String? = nil
   ) throws {
     try owner
-      .nativeInvoke { raw, arena, diagnostic in
-        try mln_map_add_style_layer_json(
-          raw,
-          arena.store(bindingArg0.nativeValue(arena: arena)),
-          bindingArg1.map { arena.view($0) } ?? mln_buffer_view(),
-          nil,
-          diagnostic
-        )
-      }
+      .nativeInvoke { raw, arena, diagnostic in mln_map_add_style_layer_json(
+        raw,
+        arena.store(arena.json(bindingArg0)),
+        bindingArg1.map { arena.view($0) } ?? mln_buffer_view(),
+        nil,
+        diagnostic
+      ) }
   }
 
   func addStyleSourceJson(
     _ bindingArg0: String,
-    sourceJson bindingArg1: JsonValue
+    sourceJson bindingArg1: String
   ) throws {
     try owner
-      .nativeInvoke { raw, arena, diagnostic in
-        try mln_map_add_style_source_json(
-          raw,
-          arena.view(bindingArg0),
-          arena.store(bindingArg1.nativeValue(arena: arena)),
-          nil,
-          diagnostic
-        )
-      }
+      .nativeInvoke { raw, arena, diagnostic in mln_map_add_style_source_json(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(arena.json(bindingArg1)),
+        nil,
+        diagnostic
+      ) }
   }
 
   func moveStyleLayer(
@@ -878,14 +873,14 @@ public extension MapHandleDiscarding {
 
   func setGlobalStateProperty(
     _ bindingArg0: String,
-    value bindingArg1: JsonValue
+    value bindingArg1: String
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
-        try mln_map_set_global_state_property(
+        mln_map_set_global_state_property(
           raw,
           arena.view(bindingArg0),
-          arena.store(bindingArg1.nativeValue(arena: arena)),
+          arena.store(arena.json(bindingArg1)),
           nil,
           diagnostic
         )
@@ -911,15 +906,15 @@ public extension MapHandleDiscarding {
   func setStyleLayerProperty(
     _ bindingArg0: String,
     propertyName bindingArg1: String,
-    value bindingArg2: JsonValue
+    value bindingArg2: String
   ) throws {
     try owner
       .nativeInvoke { raw, arena, diagnostic in
-        try mln_map_set_style_layer_property(
+        mln_map_set_style_layer_property(
           raw,
           arena.view(bindingArg0),
           arena.view(bindingArg1),
-          arena.store(bindingArg2.nativeValue(arena: arena)),
+          arena.store(arena.json(bindingArg2)),
           nil,
           diagnostic
         )
@@ -928,18 +923,16 @@ public extension MapHandleDiscarding {
 
   func setStyleRootProperty(
     _ bindingArg0: String,
-    value bindingArg1: JsonValue
+    value bindingArg1: String
   ) throws {
     try owner
-      .nativeInvoke { raw, arena, diagnostic in
-        try mln_map_set_style_root_property(
-          raw,
-          arena.view(bindingArg0),
-          arena.store(bindingArg1.nativeValue(arena: arena)),
-          nil,
-          diagnostic
-        )
-      }
+      .nativeInvoke { raw, arena, diagnostic in mln_map_set_style_root_property(
+        raw,
+        arena.view(bindingArg0),
+        arena.store(arena.json(bindingArg1)),
+        nil,
+        diagnostic
+      ) }
   }
 
   func setStyleSourceOptions(

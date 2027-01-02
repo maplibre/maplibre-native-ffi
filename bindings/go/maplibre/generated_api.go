@@ -2342,7 +2342,7 @@ func (CameraFitAreaCoordinatesVariant) isCameraFitArea() {}
 // CameraFitAreaGeometryJSONVariant corresponds to
 // mln_camera_fit_area_data.geometry_json. A GeoJSON geometry object with at
 // least one coordinate, not a feature.
-type CameraFitAreaGeometryJSONVariant struct{ Value JSONValue }
+type CameraFitAreaGeometryJSONVariant struct{ Value string }
 
 func (CameraFitAreaGeometryJSONVariant) bindingTag() uint32 {
 	return uint32(C.MLN_CAMERA_FIT_AREA_KIND_GEOMETRY_JSON)
@@ -2882,8 +2882,7 @@ func (GPUTextureExportDxgiSharedHandleVariant) bindingTag() uint32 {
 func (GPUTextureExportDxgiSharedHandleVariant) isGPUTextureExport() {}
 
 // JSONDocument corresponds to mln_json_document. A JSON document, such as a
-// style or GeoJSON data: a URL to load it from, UTF-8 JSON text, or
-// mln_wire-encoded binary JSON.
+// style or GeoJSON data: a URL to load it from, or its text.
 //
 // See mln_json_document in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
@@ -2901,33 +2900,6 @@ type JSONDocumentTextVariant struct{ Value string }
 
 func (JSONDocumentTextVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_DOCUMENT_KIND_TEXT) }
 func (JSONDocumentTextVariant) isJSONDocument()    {}
-
-type JSONDocumentWireVariant struct{ Value []byte }
-
-func (JSONDocumentWireVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_DOCUMENT_KIND_WIRE) }
-func (JSONDocumentWireVariant) isJSONDocument()    {}
-
-// JSONValue corresponds to mln_json_value. A JSON value encoded either as UTF-8
-// JSON text or as mln_wire-encoded binary JSON.
-//
-// See mln_json_value in the C API reference:
-// https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html
-type JSONValue interface {
-	bindingTag() uint32
-	isJSONValue()
-}
-
-func (UnknownVariant) isJSONValue() {}
-
-type JSONValueTextVariant struct{ Value string }
-
-func (JSONValueTextVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_VALUE_KIND_TEXT) }
-func (JSONValueTextVariant) isJSONValue()       {}
-
-type JSONValueWireVariant struct{ Value []byte }
-
-func (JSONValueWireVariant) bindingTag() uint32 { return uint32(C.MLN_JSON_VALUE_KIND_WIRE) }
-func (JSONValueWireVariant) isJSONValue()       {}
 
 // AxisMomentumData corresponds to mln_momentum_model_data. Parameters of each
 // momentum decay model.
@@ -3013,7 +2985,7 @@ func (OfflineRegionDefinitionShapeBoundsVariant) isOfflineRegionDefinitionShape(
 // OfflineRegionDefinitionShapeGeometryVariant corresponds to
 // mln_offline_region_shape.geometry. A GeoJSON geometry object with at least
 // one coordinate.
-type OfflineRegionDefinitionShapeGeometryVariant struct{ Value JSONValue }
+type OfflineRegionDefinitionShapeGeometryVariant struct{ Value string }
 
 func (OfflineRegionDefinitionShapeGeometryVariant) bindingTag() uint32 {
 	return uint32(C.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY)
@@ -4072,7 +4044,9 @@ func nativeCameraFitArea(input CameraFitArea, arena *bindingArena) C.mln_camera_
 	case CameraFitAreaCoordinatesVariant:
 		bindingUnionStore(raw.data[:], nativeCameraFitCoordinates(variant.Value, arena))
 	case CameraFitAreaGeometryJSONVariant:
-		bindingUnionStore(raw.data[:], nativeJSONValue(variant.Value, arena))
+		var converted C.mln_json_value
+		converted = bindingJSON(variant.Value, arena)
+		bindingUnionStore(raw.data[:], converted)
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -6735,42 +6709,6 @@ func nativeJSONDocument(input JSONDocument, arena *bindingArena) C.mln_json_docu
 		var converted C.mln_buffer_view
 		converted = C.mln_buffer_view{data: arena.bytes([]byte(variant.Value)), size: C.size_t(len(variant.Value))}
 		bindingUnionStore(raw.data[:], converted)
-	case JSONDocumentWireVariant:
-		var converted C.mln_buffer_view
-		converted = C.mln_buffer_view{data: arena.bytes(variant.Value), size: C.size_t(len(variant.Value))}
-		bindingUnionStore(raw.data[:], converted)
-	default:
-		arena.fail("unknown input union variant")
-	}
-	return raw
-}
-
-func copyJSONValue(raw C.mln_json_value) JSONValue {
-	switch raw.kind {
-	case C.MLN_JSON_VALUE_KIND_TEXT:
-		return JSONValueTextVariant{Value: bindingString(bindingUnionLoad[C.mln_buffer_view](raw.data[:]).data, uint64(bindingUnionLoad[C.mln_buffer_view](raw.data[:]).size))}
-	case C.MLN_JSON_VALUE_KIND_WIRE:
-		return JSONValueWireVariant{Value: bindingBytes(bindingUnionLoad[C.mln_buffer_view](raw.data[:]).data, uint64(bindingUnionLoad[C.mln_buffer_view](raw.data[:]).size))}
-	}
-	return UnknownVariant{Tag: uint32(raw.kind)}
-}
-
-func nativeJSONValue(input JSONValue, arena *bindingArena) C.mln_json_value {
-	raw := C.mln_json_value{}
-	raw.size = bindingCountLike(raw.size, int(unsafe.Sizeof(raw)))
-	if input == nil {
-		arena.fail("missing union variant")
-	}
-	raw.kind = C.mln_json_value_kind(input.bindingTag())
-	switch variant := input.(type) {
-	case JSONValueTextVariant:
-		var converted C.mln_buffer_view
-		converted = C.mln_buffer_view{data: arena.bytes([]byte(variant.Value)), size: C.size_t(len(variant.Value))}
-		bindingUnionStore(raw.data[:], converted)
-	case JSONValueWireVariant:
-		var converted C.mln_buffer_view
-		converted = C.mln_buffer_view{data: arena.bytes(variant.Value), size: C.size_t(len(variant.Value))}
-		bindingUnionStore(raw.data[:], converted)
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -6908,7 +6846,7 @@ type MapCreateOptions struct {
 	// can't shape, such as Myanmar or Devanagari, or all the text of a style
 	// without glyph PBFs, and draw the glyphs that come from local fonts: those a
 	// style's PBFs lack, and CJK with local_ideographs_enabled.
-	FallbackFontFaces *JSONValue
+	FallbackFontFaces *string
 	// Whether the map draws from the system's fonts what the style's fonts and
 	// fallback_font_faces don't: fonts that the platform's font matcher picks for
 	// the font stack's names, or for the character and the user's preferred
@@ -6951,7 +6889,10 @@ func nativeMapCreateOptions(input MapCreateOptions, arena *bindingArena) C.mln_m
 	raw.map_mode = C.mln_map_mode(input.MapMode)
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_EVENT_MASK, &raw.event_mask, input.EventMask, arena, bindingNumber[RuntimeEventFlag, C.mln_runtime_event_flags])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TILE_CACHE_ENABLED, &raw.tile_cache_enabled, input.TileCacheEnabled, arena, bindingBool[bool, C.bool])
-	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES, &raw.fallback_font_faces, input.FallbackFontFaces, arena, nativeJSONValue)
+	if input.FallbackFontFaces != nil {
+		raw.fallback_font_faces = bindingJSON((*input.FallbackFontFaces), arena)
+		raw.fields |= C.MLN_MAP_CREATE_OPTION_FALLBACK_FONT_FACES
+	}
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_SYSTEM_FONTS_ENABLED, &raw.system_fonts_enabled, input.SystemFontsEnabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_LOCAL_IDEOGRAPHS_ENABLED, &raw.local_ideographs_enabled, input.LocalIdeographsEnabled, arena, bindingBool[bool, C.bool])
 	bindingMasked(&raw.fields, C.MLN_MAP_CREATE_OPTION_TERRAIN_SKIRT_LENGTH, &raw.terrain_skirt_length, input.TerrainSkirtLength, arena, bindingNumber[TerrainSkirtLength, C.mln_terrain_skirt_length])
@@ -7583,7 +7524,7 @@ func copyOfflineRegionDefinition(raw C.mln_offline_region_definition) OfflineReg
 		case C.MLN_OFFLINE_REGION_DEFINITION_TILE_PYRAMID:
 			return OfflineRegionDefinitionShapeBoundsVariant{Value: copyLatLngBounds(bindingUnionLoad[C.mln_lat_lng_bounds](raw.shape[:]))}
 		case C.MLN_OFFLINE_REGION_DEFINITION_GEOMETRY:
-			return OfflineRegionDefinitionShapeGeometryVariant{Value: copyJSONValue(bindingUnionLoad[C.mln_json_value](raw.shape[:]))}
+			return OfflineRegionDefinitionShapeGeometryVariant{Value: bindingJSONText(bindingUnionLoad[C.mln_json_value](raw.shape[:]))}
 		}
 		return UnknownVariant{Tag: uint32(raw._type)}
 	}()
@@ -7606,7 +7547,9 @@ func nativeOfflineRegionDefinition(input OfflineRegionDefinition, arena *binding
 	case OfflineRegionDefinitionShapeBoundsVariant:
 		bindingUnionStore(raw.shape[:], nativeLatLngBounds(variant.Value, arena))
 	case OfflineRegionDefinitionShapeGeometryVariant:
-		bindingUnionStore(raw.shape[:], nativeJSONValue(variant.Value, arena))
+		var converted C.mln_json_value
+		converted = bindingJSON(variant.Value, arena)
+		bindingUnionStore(raw.shape[:], converted)
 	default:
 		arena.fail("unknown input union variant")
 	}
@@ -8362,13 +8305,13 @@ func copyPluginTileFetchInfo(raw C.mln_plugin_tile_fetch_info) PluginTileFetchIn
 // See mln_plugin_tile_json in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html
 type PluginTileJSON struct {
-	JSON  JSONValue
+	JSON  string
 	Times PluginTileTimes
 }
 
 func nativePluginTileJSON(input PluginTileJSON, arena *bindingArena) C.mln_plugin_tile_json {
 	raw := C.mln_plugin_tile_json{}
-	raw.json = nativeJSONValue(input.JSON, arena)
+	raw.json = bindingJSON(input.JSON, arena)
 	raw.times = nativePluginTileTimes(input.Times, arena)
 	return raw
 }
@@ -8891,7 +8834,7 @@ type RenderedFeatureQueryOptions struct {
 	LayerIDs []string
 	// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that each
 	// feature must match. Without it, every feature matches.
-	Filter *JSONValue
+	Filter *string
 }
 
 func nativeRenderedFeatureQueryOptions(input RenderedFeatureQueryOptions, arena *bindingArena) C.mln_rendered_feature_query_options {
@@ -8909,7 +8852,10 @@ func nativeRenderedFeatureQueryOptions(input RenderedFeatureQueryOptions, arena 
 		}
 		raw.fields |= C.MLN_RENDERED_FEATURE_QUERY_OPTION_LAYER_IDS
 	}
-	bindingMasked(&raw.fields, C.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER, &raw.filter, input.Filter, arena, nativeJSONValue)
+	if input.Filter != nil {
+		raw.filter = bindingJSON((*input.Filter), arena)
+		raw.fields |= C.MLN_RENDERED_FEATURE_QUERY_OPTION_FILTER
+	}
 	return raw
 }
 
@@ -9699,7 +9645,7 @@ type SourceFeatureQueryOptions struct {
 	SourceLayerIDs []string
 	// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that each
 	// feature must match. Without it, every feature matches.
-	Filter *JSONValue
+	Filter *string
 }
 
 func nativeSourceFeatureQueryOptions(input SourceFeatureQueryOptions, arena *bindingArena) C.mln_source_feature_query_options {
@@ -9717,7 +9663,10 @@ func nativeSourceFeatureQueryOptions(input SourceFeatureQueryOptions, arena *bin
 		}
 		raw.fields |= C.MLN_SOURCE_FEATURE_QUERY_OPTION_SOURCE_LAYER_IDS
 	}
-	bindingMasked(&raw.fields, C.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER, &raw.filter, input.Filter, arena, nativeJSONValue)
+	if input.Filter != nil {
+		raw.filter = bindingJSON((*input.Filter), arena)
+		raw.fields |= C.MLN_SOURCE_FEATURE_QUERY_OPTION_FILTER
+	}
 	return raw
 }
 
@@ -9815,11 +9764,11 @@ type StyleExpressionInputs struct {
 	// The value of heatmap-density, line-progress, and elevation.
 	ColorRampParameter *float64
 	// The feature to evaluate against, as a GeoJSON feature.
-	Feature *JSONValue
+	Feature *string
 	// The feature's state, as a JSON object.
-	FeatureState *JSONValue
+	FeatureState *string
 	// The values that global-state reads, as a JSON object.
-	GlobalState *JSONValue
+	GlobalState *string
 	// The tile that holds the feature. within and distance need it to read the
 	// feature's geometry.
 	CanonicalTileID *CanonicalTileID
@@ -9835,9 +9784,18 @@ func nativeStyleExpressionInputs(input StyleExpressionInputs, arena *bindingAren
 	raw.fields = 0
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_ZOOM, &raw.zoom, input.Zoom, arena, bindingNumber[float64, C.double])
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_COLOR_RAMP_PARAMETER, &raw.color_ramp_parameter, input.ColorRampParameter, arena, bindingNumber[float64, C.double])
-	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_FEATURE, &raw.feature, input.Feature, arena, nativeJSONValue)
-	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE, &raw.feature_state, input.FeatureState, arena, nativeJSONValue)
-	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE, &raw.global_state, input.GlobalState, arena, nativeJSONValue)
+	if input.Feature != nil {
+		raw.feature = bindingJSON((*input.Feature), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_FEATURE
+	}
+	if input.FeatureState != nil {
+		raw.feature_state = bindingJSON((*input.FeatureState), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_FEATURE_STATE
+	}
+	if input.GlobalState != nil {
+		raw.global_state = bindingJSON((*input.GlobalState), arena)
+		raw.fields |= C.MLN_STYLE_EXPRESSION_INPUT_GLOBAL_STATE
+	}
 	bindingMasked(&raw.fields, C.MLN_STYLE_EXPRESSION_INPUT_CANONICAL_TILE_ID, &raw.canonical_tile_id, input.CanonicalTileID, arena, nativeCanonicalTileID)
 	{
 		raw.available_images = (*C.mln_buffer_view)(arena.array(len(input.AvailableImages), unsafe.Sizeof(*raw.available_images)))
@@ -12513,9 +12471,9 @@ func (receiver *MapHandle) AcquireFrame() (*AcquiredFrameHandle, error) {
 //     layer's ID.
 //   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
 //     describes.
-func (receiver *MapHandle) AddStyleLayerJSON(layerJSON JSONValue, beforeLayerID string) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) AddStyleLayerJSON(layerJSON string, beforeLayerID string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(nativeJSONValue(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(bindingJSON(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -12534,9 +12492,9 @@ func (receiver *MapHandle) AddStyleLayerJSON(layerJSON JSONValue, beforeLayerID 
 //   - StatusAlreadyExists when the style already has a source named sourceID.
 //   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
 //     describes.
-func (receiver *MapHandle) AddStyleSourceJSON(sourceID string, sourceJSON JSONValue) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) AddStyleSourceJSON(sourceID string, sourceJSON string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeJSONValue(sourceJSON, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(bindingJSON(sourceJSON, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13608,9 +13566,9 @@ func (receiver *MapHandle) SetDynamicStyleImage(imageID string, width uint32, he
 //
 // See mln_map_set_feature_state in the C API reference:
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
-func (receiver *MapHandle) SetFeatureState(selector FeatureStateSelector, state JSONValue) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) SetFeatureState(selector FeatureStateSelector, state string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(nativeJSONValue(state, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(bindingJSON(state, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13676,8 +13634,7 @@ func (receiver *MapHandle) SetFreeCameraOptions(options FreeCameraOptions) (*Fut
 }
 
 // SetGeoJSONSourceData replaces the data of a GeoJSON source with data: inline
-// GeoJSON (UTF-8 text or mln_wire binary JSON), or a URL that the source loads
-// its data from.
+// GeoJSON, or a URL that the source loads its data from.
 //
 // Inline GeoJSON is a feature collection, feature, or geometry. The library
 // prepares it for the source with the source's options, off the threads that
@@ -13695,8 +13652,8 @@ func (receiver *MapHandle) SetFreeCameraOptions(options FreeCameraOptions) (*Fut
 // https://maplibre.org/maplibre-native-ffi/reference/c/style_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when data has an unknown kind, or an empty URL,
-//     text, or wire buffer.
+//   - StatusInvalidArgument when data has an unknown kind, or an empty URL or
+//     text.
 //   - StatusNotFound when the style has no source named sourceID.
 //   - StatusInvalidArgument when the source named sourceID isn't a GeoJSON
 //     source, when the text isn't valid GeoJSON, or when the source clusters
@@ -13722,9 +13679,9 @@ func (receiver *MapHandle) SetGeoJSONSourceData(sourceID string, data JSONDocume
 // Errors:
 //   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
 //     describes.
-func (receiver *MapHandle) SetGlobalStateProperty(propertyName string, value JSONValue) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) SetGlobalStateProperty(propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13764,12 +13721,12 @@ func (receiver *MapHandle) SetOptions(options MapOptions) (*Future[CommandComple
 // https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html
 //
 // Errors:
-//   - StatusInvalidArgument when style has an unknown kind, or an empty URL,
-//     text, or wire buffer.
+//   - StatusInvalidArgument when style has an unknown kind, or an empty URL or
+//     text.
 //   - StatusNativeError when the style document at a URL fails to load or isn't
 //     a valid style.
-//   - StatusInvalidArgument when inline style JSON (text or wire) isn't a valid
-//     style. The map keeps its current style.
+//   - StatusInvalidArgument when inline style JSON isn't a valid style. The map
+//     keeps its current style.
 //   - StatusCancelled when the map is released, or another call to this
 //     function loads another style, before the style document parses.
 func (receiver *MapHandle) SetStyle(style JSONDocument) (*Future[CommandCompletion], error) {
@@ -13808,9 +13765,9 @@ func (receiver *MapHandle) SetStyleImage(imageID string, image PremultipliedRgba
 //   - StatusNotFound when the style has no layer named layerID.
 //   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
 //     describes.
-func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName string, value JSONValue) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -13833,9 +13790,9 @@ func (receiver *MapHandle) SetStyleLayerProperty(layerID string, propertyName st
 //     style is loaded. Load a style that sets it instead.
 //   - StatusInvalidState while the style isn't loaded, as MapHandle.SetStyle()
 //     describes.
-func (receiver *MapHandle) SetStyleRootProperty(propertyName string, value JSONValue) (*Future[CommandCompletion], error) {
+func (receiver *MapHandle) SetStyleRootProperty(propertyName string, value string) (*Future[CommandCompletion], error) {
 	return bindingStart(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	}, completionCommand)
 }
 
@@ -14547,10 +14504,10 @@ func (receiver *RuntimeHandle) UpdateOfflineRegion(regionID int64, update Offlin
 // Errors:
 //   - StatusInvalidArgument when expression isn't a valid expression, or its
 //     result can't have the expected type.
-func NewStyleExpression(expression JSONValue, options *StyleExpressionOptions) (*StyleExpressionHandle, error) {
+func NewStyleExpression(expression string, options *StyleExpressionOptions) (*StyleExpressionHandle, error) {
 	var outExpression C.mln_style_expression
 	return bindingGet(bindingGlobal(), func(arena *bindingArena, raw uint64, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_style_expression_create(bindingStore(nativeJSONValue(expression, arena), arena), bindingStoreOptional(options, arena, nativeStyleExpressionOptions), &outExpression, diagnostic))
+		return int32(C.mln_style_expression_create(bindingStore(bindingJSON(expression, arena), arena), bindingStoreOptional(options, arena, nativeStyleExpressionOptions), &outExpression, diagnostic))
 	}, func(arena *bindingArena) *StyleExpressionHandle {
 		adopted := adoptStyleExpressionHandle(uint64(outExpression), nil)
 		return adopted
@@ -14890,17 +14847,17 @@ func (receiver *TileRequestHandle) Dispose() error {
 	})
 }
 
-func (view MapHandleDiscarding) AddStyleLayerJSON(layerJSON JSONValue, beforeLayerID string) error {
+func (view MapHandleDiscarding) AddStyleLayerJSON(layerJSON string, beforeLayerID string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(nativeJSONValue(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_layer_json(C.mln_map(raw), bindingStore(bindingJSON(layerJSON, arena), arena), bindingView(beforeLayerID, arena), completion, diagnostic))
 	})
 }
 
-func (view MapHandleDiscarding) AddStyleSourceJSON(sourceID string, sourceJSON JSONValue) error {
+func (view MapHandleDiscarding) AddStyleSourceJSON(sourceID string, sourceJSON string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(nativeJSONValue(sourceJSON, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_add_style_source_json(C.mln_map(raw), bindingView(sourceID, arena), bindingStore(bindingJSON(sourceJSON, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15009,10 +14966,10 @@ func (view MapHandleDiscarding) SetDynamicStyleImage(imageID string, width uint3
 	})
 }
 
-func (view MapHandleDiscarding) SetFeatureState(selector FeatureStateSelector, state JSONValue) error {
+func (view MapHandleDiscarding) SetFeatureState(selector FeatureStateSelector, state string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(nativeJSONValue(state, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_feature_state(C.mln_map(raw), bindingStore(nativeFeatureStateSelector(selector, arena), arena), bindingStore(bindingJSON(state, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15030,10 +14987,10 @@ func (view MapHandleDiscarding) SetGeoJSONSourceData(sourceID string, data JSOND
 	})
 }
 
-func (view MapHandleDiscarding) SetGlobalStateProperty(propertyName string, value JSONValue) error {
+func (view MapHandleDiscarding) SetGlobalStateProperty(propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_global_state_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 
@@ -15058,17 +15015,17 @@ func (view MapHandleDiscarding) SetStyleImage(imageID string, image Premultiplie
 	})
 }
 
-func (view MapHandleDiscarding) SetStyleLayerProperty(layerID string, propertyName string, value JSONValue) error {
+func (view MapHandleDiscarding) SetStyleLayerProperty(layerID string, propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_layer_property(C.mln_map(raw), bindingView(layerID, arena), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 
-func (view MapHandleDiscarding) SetStyleRootProperty(propertyName string, value JSONValue) error {
+func (view MapHandleDiscarding) SetStyleRootProperty(propertyName string, value string) error {
 	receiver := view.owner
 	return callDiscard(bindingOwned(receiver.owner()), func(arena *bindingArena, raw uint64, completion *C.mln_completion, diagnostic *C.mln_diagnostic) int32 {
-		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(nativeJSONValue(value, arena), arena), completion, diagnostic))
+		return int32(C.mln_map_set_style_root_property(C.mln_map(raw), bindingView(propertyName, arena), bindingStore(bindingJSON(value, arena), arena), completion, diagnostic))
 	})
 }
 

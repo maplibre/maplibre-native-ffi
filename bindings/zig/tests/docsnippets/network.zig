@@ -103,7 +103,7 @@ fn fetchTile(
     var owned = request;
     // This call ends the request, whatever it returns.
     try owned.deliver(.{ .geojson = .{
-        .json = .{ .text = geojsonForTile(info.tile_id) },
+        .json = geojsonForTile(info.tile_id),
     } }, null);
 }
 // #endregion plugin-source

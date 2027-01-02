@@ -222,16 +222,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// </list>
     /// </remarks>
     public Task<CommandCompletion> AddStyleLayerJsonAsync(
-        JsonValue layerJson,
+        string layerJson,
         string? beforeLayerId = null
     )
     {
         using var scope = new NativeCallScope(this);
-        var nativeLayerJson = NativeJsonValue(layerJson, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_add_style_layer_json(
             NativeHandle,
-            &nativeLayerJson,
+            scope.Value(scope.Json(layerJson)),
             beforeLayerId is null ? default : scope.Utf8(beforeLayerId),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
@@ -260,15 +259,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// describes.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> AddStyleSourceJsonAsync(string sourceId, JsonValue sourceJson)
+    public Task<CommandCompletion> AddStyleSourceJsonAsync(string sourceId, string sourceJson)
     {
         using var scope = new NativeCallScope(this);
-        var nativeSourceJson = NativeJsonValue(sourceJson, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_add_style_source_json(
             NativeHandle,
             scope.Utf8(sourceId),
-            &nativeSourceJson,
+            scope.Value(scope.Json(sourceJson)),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2198,19 +2196,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>See <c>mln_map_set_feature_state</c> in the <see
     /// href="https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html">C API reference</see>.</para>
     /// </remarks>
-    public Task<CommandCompletion> SetFeatureStateAsync(
-        FeatureStateSelector selector,
-        JsonValue state
-    )
+    public Task<CommandCompletion> SetFeatureStateAsync(FeatureStateSelector selector, string state)
     {
         using var scope = new NativeCallScope(this);
         var nativeSelector = NativeFeatureStateSelector(selector, scope);
-        var nativeState = NativeJsonValue(state, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_feature_state(
             NativeHandle,
             &nativeSelector,
-            &nativeState,
+            scope.Value(scope.Json(state)),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2308,9 +2302,8 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     }
 
     /// <summary>
-    /// Replaces the data of a GeoJSON source with <c>data</c>: inline GeoJSON
-    /// (UTF-8 text or <c>mln_wire</c> binary JSON), or a URL that the source
-    /// loads its data from.
+    /// Replaces the data of a GeoJSON source with <c>data</c>: inline GeoJSON,
+    /// or a URL that the source loads its data from.
     /// </summary>
     /// <remarks>
     /// <para>Inline GeoJSON is a feature collection, feature, or geometry. The
@@ -2329,8 +2322,7 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when <c>data</c> has an
-    /// unknown kind, or an empty URL, text, or wire
-    /// buffer.</description></item>
+    /// unknown kind, or an empty URL or text.</description></item>
     /// <item><description><c>Status.NotFound</c> when the style has no source
     /// named <c>sourceId</c>.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when the source named
@@ -2376,15 +2368,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// describes.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> SetGlobalStatePropertyAsync(string propertyName, JsonValue value)
+    public Task<CommandCompletion> SetGlobalStatePropertyAsync(string propertyName, string value)
     {
         using var scope = new NativeCallScope(this);
-        var nativeValue = NativeJsonValue(value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_global_state_property(
             NativeHandle,
             scope.Utf8(propertyName),
-            &nativeValue,
+            scope.Value(scope.Json(value)),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2441,12 +2432,11 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// <para>Errors:</para>
     /// <list type="bullet">
     /// <item><description><c>Status.InvalidArgument</c> when <c>style</c> has
-    /// an unknown kind, or an empty URL, text, or wire
-    /// buffer.</description></item>
+    /// an unknown kind, or an empty URL or text.</description></item>
     /// <item><description><c>Status.NativeError</c> when the style document at
     /// a URL fails to load or isn't a valid style.</description></item>
     /// <item><description><c>Status.InvalidArgument</c> when inline style JSON
-    /// (text or wire) isn't a valid style. The map keeps its current
+    /// isn't a valid style. The map keeps its current
     /// style.</description></item>
     /// <item><description><c>Status.Cancelled</c> when the map is released, or
     /// another call to this function loads another style, before the style
@@ -2529,17 +2519,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     public Task<CommandCompletion> SetStyleLayerPropertyAsync(
         string layerId,
         string propertyName,
-        JsonValue value
+        string value
     )
     {
         using var scope = new NativeCallScope(this);
-        var nativeValue = NativeJsonValue(value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_style_layer_property(
             NativeHandle,
             scope.Utf8(layerId),
             scope.Utf8(propertyName),
-            &nativeValue,
+            scope.Value(scope.Json(value)),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2573,15 +2562,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
     /// describes.</description></item>
     /// </list>
     /// </remarks>
-    public Task<CommandCompletion> SetStyleRootPropertyAsync(string propertyName, JsonValue value)
+    public Task<CommandCompletion> SetStyleRootPropertyAsync(string propertyName, string value)
     {
         using var scope = new NativeCallScope(this);
-        var nativeValue = NativeJsonValue(value, scope);
         mln_completion nativeCompletion;
         var nativeStatus = NativeMethods.mln_map_set_style_root_property(
             NativeHandle,
             scope.Utf8(propertyName),
-            &nativeValue,
+            scope.Value(scope.Json(value)),
             NativeCompletion.StartCommand(&nativeCompletion, out var nativePending),
             Diagnostic
         );
@@ -2972,15 +2960,14 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             this.owner = owner;
         }
 
-        public void AddStyleLayerJson(JsonValue layerJson, string? beforeLayerId = null)
+        public void AddStyleLayerJson(string layerJson, string? beforeLayerId = null)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeLayerJson = NativeJsonValue(layerJson, scope);
             Check(
                 NativeMethods.mln_map_add_style_layer_json(
                     receiverHandle,
-                    &nativeLayerJson,
+                    scope.Value(scope.Json(layerJson)),
                     beforeLayerId is null ? default : scope.Utf8(beforeLayerId),
                     null,
                     Diagnostic
@@ -2989,16 +2976,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void AddStyleSourceJson(string sourceId, JsonValue sourceJson)
+        public void AddStyleSourceJson(string sourceId, string sourceJson)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeSourceJson = NativeJsonValue(sourceJson, scope);
             Check(
                 NativeMethods.mln_map_add_style_source_json(
                     receiverHandle,
                     scope.Utf8(sourceId),
-                    &nativeSourceJson,
+                    scope.Value(scope.Json(sourceJson)),
                     null,
                     Diagnostic
                 )
@@ -3233,17 +3219,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetFeatureState(FeatureStateSelector selector, JsonValue state)
+        public void SetFeatureState(FeatureStateSelector selector, string state)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
             var nativeSelector = NativeFeatureStateSelector(selector, scope);
-            var nativeState = NativeJsonValue(state, scope);
             Check(
                 NativeMethods.mln_map_set_feature_state(
                     receiverHandle,
                     &nativeSelector,
-                    &nativeState,
+                    scope.Value(scope.Json(state)),
                     null,
                     Diagnostic
                 )
@@ -3284,16 +3269,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetGlobalStateProperty(string propertyName, JsonValue value)
+        public void SetGlobalStateProperty(string propertyName, string value)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeValue = NativeJsonValue(value, scope);
             Check(
                 NativeMethods.mln_map_set_global_state_property(
                     receiverHandle,
                     scope.Utf8(propertyName),
-                    &nativeValue,
+                    scope.Value(scope.Json(value)),
                     null,
                     Diagnostic
                 )
@@ -3346,17 +3330,16 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetStyleLayerProperty(string layerId, string propertyName, JsonValue value)
+        public void SetStyleLayerProperty(string layerId, string propertyName, string value)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeValue = NativeJsonValue(value, scope);
             Check(
                 NativeMethods.mln_map_set_style_layer_property(
                     receiverHandle,
                     scope.Utf8(layerId),
                     scope.Utf8(propertyName),
-                    &nativeValue,
+                    scope.Value(scope.Json(value)),
                     null,
                     Diagnostic
                 )
@@ -3364,16 +3347,15 @@ public sealed unsafe partial class MapHandle : IDisposable, IAsyncDisposable, IN
             scope.Accept();
         }
 
-        public void SetStyleRootProperty(string propertyName, JsonValue value)
+        public void SetStyleRootProperty(string propertyName, string value)
         {
             var receiverHandle = owner.NativeHandle;
             using var scope = new NativeCallScope(owner);
-            var nativeValue = NativeJsonValue(value, scope);
             Check(
                 NativeMethods.mln_map_set_style_root_property(
                     receiverHandle,
                     scope.Utf8(propertyName),
-                    &nativeValue,
+                    scope.Value(scope.Json(value)),
                     null,
                     Diagnostic
                 )

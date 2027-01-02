@@ -6807,45 +6807,6 @@ public data class RuntimeOptions(
 }
 
 /**
- * A JSON value encoded either as UTF-8 JSON text or as `mln_wire`-encoded binary JSON.
- *
- * See `mln_json_value` in the
- * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/base_8h.html).
- */
-public sealed interface JsonValue {
-  public data class Text(public val value: String) : JsonValue
-
-  public data class Wire(public val value: ByteArray) : JsonValue {
-    private fun contentFields(): Array<Any?> = arrayOf(value)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Wire && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-  }
-
-  public data class Unknown(
-    @get:JvmName("getTag") public val tag: UInt,
-    public val bytes: ByteArray,
-  ) : JsonValue {
-    private fun contentFields(): Array<Any?> = arrayOf(tag, bytes)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Unknown && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-
-    public companion object {
-      /** Creates a value, for Java, which can't call the constructor. */
-      @JvmStatic
-      @PublishedApi
-      internal fun of(tag: Int, bytes: ByteArray): Unknown =
-        Unknown(tag = tag.toUInt(), bytes = bytes)
-    }
-  }
-}
-
-/**
  * The type of a style expression's result.
  *
  * See `mln_style_expression_type` in the
@@ -8193,7 +8154,7 @@ public sealed interface CameraFitArea {
   public data class Coordinates(public val value: CameraFitCoordinates) : CameraFitArea
 
   /** A GeoJSON geometry object with at least one coordinate, not a feature. */
-  public data class GeometryJson(public val value: JsonValue) : CameraFitArea
+  public data class GeometryJson(public val value: String) : CameraFitArea
 }
 
 /**
@@ -9810,14 +9771,14 @@ public data class RenderedFeatureQueryOptions(
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
    * must match. Without it, every feature matches.
    */
-  public val filter: JsonValue? = null,
+  public val filter: String? = null,
 ) {
   @PublishedApi
   internal fun withLayerIds(layerIds: List<String>): RenderedFeatureQueryOptions =
     copy(layerIds = layerIds)
 
   @PublishedApi
-  internal fun withFilter(filter: JsonValue): RenderedFeatureQueryOptions = copy(filter = filter)
+  internal fun withFilter(filter: String): RenderedFeatureQueryOptions = copy(filter = filter)
 
   public companion object {
     /**
@@ -9864,14 +9825,14 @@ public data class SourceFeatureQueryOptions(
    * A &#91;filter&#93;(https://maplibre.org/maplibre-style-spec/expressions/) that each feature
    * must match. Without it, every feature matches.
    */
-  public val filter: JsonValue? = null,
+  public val filter: String? = null,
 ) {
   @PublishedApi
   internal fun withSourceLayerIds(sourceLayerIds: List<String>): SourceFeatureQueryOptions =
     copy(sourceLayerIds = sourceLayerIds)
 
   @PublishedApi
-  internal fun withFilter(filter: JsonValue): SourceFeatureQueryOptions = copy(filter = filter)
+  internal fun withFilter(filter: String): SourceFeatureQueryOptions = copy(filter = filter)
 
   public companion object {
     /**
@@ -10079,8 +10040,7 @@ public data class FreeCameraOptions(
 }
 
 /**
- * A JSON document, such as a style or GeoJSON data: a URL to load it from, UTF-8 JSON text, or
- * `mln_wire`-encoded binary JSON.
+ * A JSON document, such as a style or GeoJSON data: a URL to load it from, or its text.
  *
  * See `mln_json_document` in the
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/map_8h.html).
@@ -10089,15 +10049,6 @@ public sealed interface JsonDocument {
   public data class Url(public val value: String) : JsonDocument
 
   public data class Text(public val value: String) : JsonDocument
-
-  public data class Wire(public val value: ByteArray) : JsonDocument {
-    private fun contentFields(): Array<Any?> = arrayOf(value)
-
-    override fun equals(other: Any?): Boolean =
-      this === other || other is Wire && contentFields().contentDeepEquals(other.contentFields())
-
-    override fun hashCode(): Int = contentFields().contentDeepHashCode()
-  }
 }
 
 /**
@@ -12254,7 +12205,7 @@ public data class MapCreateOptions(
    * Devanagari, or all the text of a style without glyph PBFs, and draw the glyphs that come from
    * local fonts: those a style's PBFs lack, and CJK with `local_ideographs_enabled`.
    */
-  public val fallbackFontFaces: JsonValue? = null,
+  public val fallbackFontFaces: String? = null,
   /**
    * Whether the map draws from the system's fonts what the style's fonts and `fallback_font_faces`
    * don't: fonts that the platform's font matcher picks for the font stack's names, or for the
@@ -12314,7 +12265,7 @@ public data class MapCreateOptions(
     copy(tileCacheEnabled = tileCacheEnabled)
 
   @PublishedApi
-  internal fun withFallbackFontFaces(fallbackFontFaces: JsonValue): MapCreateOptions =
+  internal fun withFallbackFontFaces(fallbackFontFaces: String): MapCreateOptions =
     copy(fallbackFontFaces = fallbackFontFaces)
 
   @PublishedApi
@@ -12363,7 +12314,7 @@ public sealed interface OfflineRegionDefinitionShape {
   public data class Bounds(public val value: LatLngBounds) : OfflineRegionDefinitionShape
 
   /** A GeoJSON geometry object with at least one coordinate. */
-  public data class Geometry(public val value: JsonValue) : OfflineRegionDefinitionShape
+  public data class Geometry(public val value: String) : OfflineRegionDefinitionShape
 
   public data class Unknown(
     @get:JvmName("getTag") public val tag: UInt,
@@ -13145,11 +13096,11 @@ public data class StyleExpressionInputs(
   /** The value of `heatmap-density`, `line-progress`, and `elevation`. */
   public val colorRampParameter: Double? = null,
   /** The feature to evaluate against, as a GeoJSON feature. */
-  public val feature: JsonValue? = null,
+  public val feature: String? = null,
   /** The feature's state, as a JSON object. */
-  public val featureState: JsonValue? = null,
+  public val featureState: String? = null,
   /** The values that `global-state` reads, as a JSON object. */
-  public val globalState: JsonValue? = null,
+  public val globalState: String? = null,
   /**
    * The tile that holds the feature. `within` and `distance` need it to read the feature's
    * geometry.
@@ -13167,14 +13118,14 @@ public data class StyleExpressionInputs(
     copy(colorRampParameter = colorRampParameter)
 
   @PublishedApi
-  internal fun withFeature(feature: JsonValue): StyleExpressionInputs = copy(feature = feature)
+  internal fun withFeature(feature: String): StyleExpressionInputs = copy(feature = feature)
 
   @PublishedApi
-  internal fun withFeatureState(featureState: JsonValue): StyleExpressionInputs =
+  internal fun withFeatureState(featureState: String): StyleExpressionInputs =
     copy(featureState = featureState)
 
   @PublishedApi
-  internal fun withGlobalState(globalState: JsonValue): StyleExpressionInputs =
+  internal fun withGlobalState(globalState: String): StyleExpressionInputs =
     copy(globalState = globalState)
 
   @PublishedApi
@@ -13245,7 +13196,7 @@ public data class PluginTileTimes(
  * [C API reference](https://maplibre.org/maplibre-native-ffi/reference/c/plugin__source_8h.html).
  */
 public data class PluginTileJson(
-  public val json: JsonValue,
+  public val json: String,
   public val times: PluginTileTimes = PluginTileTimes(),
 ) {
   @PublishedApi internal fun withTimes(times: PluginTileTimes): PluginTileJson = copy(times = times)
@@ -13257,7 +13208,7 @@ public data class PluginTileJson(
      */
     @JvmStatic
     @PublishedApi
-    internal fun of(json: JsonValue): PluginTileJson = PluginTileJson(json = json)
+    internal fun of(json: String): PluginTileJson = PluginTileJson(json = json)
   }
 }
 

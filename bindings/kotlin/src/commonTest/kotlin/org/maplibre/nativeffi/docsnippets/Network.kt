@@ -4,7 +4,6 @@ package org.maplibre.nativeffi.docsnippets
 
 import org.maplibre.nativeffi.CanonicalTileId
 import org.maplibre.nativeffi.HttpHeader
-import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.NetworkMode
 import org.maplibre.nativeffi.PluginGeometrySourceOptions
 import org.maplibre.nativeffi.PluginSourceHandler
@@ -48,9 +47,7 @@ private fun networkPluginSource(): RuntimeHandle {
         // This call ends the request, even when it throws.
         request.deliver(
           PluginTileResponse.Geojson(
-            PluginTileJson(
-              json = JsonValue.Text(geojsonForTile(info.tileId)),
-            ),
+            PluginTileJson(json = geojsonForTile(info.tileId)),
           ),
         )
       },

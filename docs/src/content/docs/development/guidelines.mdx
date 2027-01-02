@@ -49,6 +49,9 @@ wrappers in each binding.
   may expose that functionality with an alternative declarative API.
 - Every binding presents a struct that holds a kind and a union of its variants
   as a sum type.
+- When variants only encode the same value differently, as `mln_json_value` does
+  with text and binary JSON, a binding presents the value and picks the encoding
+  itself.
 
 ## Documentation
 

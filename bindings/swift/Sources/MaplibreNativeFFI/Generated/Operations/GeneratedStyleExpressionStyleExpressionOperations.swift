@@ -16,13 +16,13 @@ public extension StyleExpressionHandle {
   /// - `Status.invalidArgument` when `expression` isn't a valid expression, or
   ///   its result can't have the expected type.
   static func create(
-    expression bindingArg0: JsonValue,
+    expression bindingArg0: String,
     options bindingArg1: StyleExpressionOptions? = nil
   ) throws -> StyleExpressionHandle {
     var value0: mln_style_expression = 0
     return try MaplibreNativeFFI
       .nativeInvoke { _, arena, diagnostic in try mln_style_expression_create(
-        arena.store(bindingArg0.nativeValue(arena: arena)),
+        arena.store(arena.json(bindingArg0)),
         bindingArg1.map { try arena.store($0.nativeValue(arena: arena)) },
         &value0,
         diagnostic

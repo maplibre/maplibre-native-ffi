@@ -32,9 +32,7 @@ internal static class Query
             {
                 SourceLayerIds = ["transportation"],
                 // A filter from the MapLibre style spec, as JSON.
-                Filter = new JsonValue.Text(
-                    """["==", ["get", "class"], "motorway"]"""
-                ),
+                Filter = """["==", ["get", "class"], "motorway"]""",
             }
         );
         foreach (var feature in features)

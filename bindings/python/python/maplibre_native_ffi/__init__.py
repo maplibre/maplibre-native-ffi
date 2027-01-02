@@ -16,11 +16,12 @@ registration order for each future; a callback can submit another operation and
 wait for its result. Use ``asyncio.wrap_future`` to await a binding future from
 an asyncio task.
 
-``JsonValueTextVariant`` takes any value that ``json.dumps`` takes, so
-``JsonValueTextVariant("red")`` as a layer's ``line-color`` needs no inner
-quotes. ``JsonValueTextVariant(None)`` is JSON null, such as the null that
-restores a layer property's default, and a record member that is ``None``, such
-as a filter or an expression input, is absent. A value that ``json.dumps``
+A JSON value, annotated ``Any``, is any value that ``json.dumps`` takes, so
+``set_style_layer_property("roads", "line-color", "red")`` needs no inner
+quotes. A JSON parameter is always a value: ``None`` is JSON null, such as the
+null that restores a layer property's default. In a record member, ``None`` is
+absent, as for a filter, an expression input, or cluster properties, where JSON
+null means nothing. A value that ``json.dumps``
 rejects raises its error before the call reaches native. Returned JSON is the
 value that ``json.loads`` reads, and absent JSON is ``None``, as JSON null is.
 

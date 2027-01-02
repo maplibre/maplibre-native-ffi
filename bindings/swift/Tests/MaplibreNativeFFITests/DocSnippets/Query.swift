@@ -30,7 +30,7 @@ private func query(
     options: SourceFeatureQueryOptions(
       sourceLayerIds: ["transportation"],
       // A filter from the MapLibre style spec, as JSON.
-      filter: .text(#"["==", ["get", "class"], "motorway"]"#)
+      filter: #"["==", ["get", "class"], "motorway"]"#
     )
   )
   for feature in features {

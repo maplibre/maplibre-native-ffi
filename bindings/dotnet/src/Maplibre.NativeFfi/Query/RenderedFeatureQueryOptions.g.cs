@@ -25,5 +25,5 @@ public sealed record RenderedFeatureQueryOptions
     /// A [filter](https://maplibre.org/maplibre-style-spec/expressions/) that
     /// each feature must match. Without it, every feature matches.
     /// </summary>
-    public JsonValue? Filter { get; init; }
+    public string? Filter { get; init; }
 }

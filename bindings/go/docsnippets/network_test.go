@@ -115,11 +115,7 @@ func networkPluginSource() (*maplibre.RuntimeHandle, error) {
 			request *maplibre.TileRequestHandle,
 		) {
 			response := maplibre.PluginTileResponseGeojsonVariant{
-				Value: maplibre.PluginTileJSON{
-					JSON: maplibre.JSONValueTextVariant{
-						Value: geojsonForTile(info.TileID),
-					},
-				},
+				Value: maplibre.PluginTileJSON{JSON: geojsonForTile(info.TileID)},
 			}
 			// This call ends the request, whatever it returns.
 			if err := request.Deliver(response); err != nil {

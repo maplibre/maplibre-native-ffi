@@ -36,12 +36,7 @@ export function pluginSource(): RuntimeHandle {
         // This call ends the request, even when it throws.
         request.deliver({
           kind: "geojson",
-          value: {
-            json: {
-              kind: "text",
-              value: geojsonForTile(info.tileId),
-            },
-          },
+          value: { json: geojsonForTile(info.tileId) },
         });
       },
     },

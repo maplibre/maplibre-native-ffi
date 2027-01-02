@@ -14,7 +14,7 @@ test "copied handles report native invalid state after release" {
     defer fixture.destroy();
     var map_copy = fixture.map;
     var runtime_copy = fixture.runtime;
-    var expression = try maplibre.StyleExpression.create(.{ .text = "1" }, null, null);
+    var expression = try maplibre.StyleExpression.create("1", null, null);
     var expression_copy = expression;
 
     try expression.dispose(null);
@@ -74,7 +74,7 @@ test "a disposed handle is closed and a second dispose does nothing" {
 
 // A handle disposed with `dispose` or `deinit` is closed after either call.
 test "a disposed style expression is closed and a second dispose or deinit does nothing" {
-    var expression = try maplibre.StyleExpression.create(.{ .text = "1" }, null, null);
+    var expression = try maplibre.StyleExpression.create("1", null, null);
     try testing.expect(!expression.isClosed());
     try testing.expect(expression.id() != 0);
 
@@ -84,7 +84,7 @@ test "a disposed style expression is closed and a second dispose or deinit does 
     expression.deinit();
     try expectFormat("StyleExpression(id=0x{x}, closed=true)", expression);
 
-    var scoped = try maplibre.StyleExpression.create(.{ .text = "1" }, null, null);
+    var scoped = try maplibre.StyleExpression.create("1", null, null);
     scoped.deinit();
     try testing.expect(scoped.isClosed());
     scoped.deinit();

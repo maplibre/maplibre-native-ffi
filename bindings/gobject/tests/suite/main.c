@@ -128,11 +128,9 @@ static void set_style(MaplibreNativeFfiMap* map, const char* json) {
 }
 
 static void a_failed_status_is_an_error_of_the_domain(void) {
-  g_autoptr(MaplibreNativeFfiJsonValue) json =
-    maplibre_native_ffi_json_value_new_text("[\"nonsense\"]");
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiStyleExpression) expression =
-    maplibre_native_ffi_style_expression_create(json, NULL, &error);
+    maplibre_native_ffi_style_expression_create("[\"nonsense\"]", NULL, &error);
   g_assert_null(expression);
   g_assert_error(
     error, MAPLIBRE_NATIVE_FFI_ERROR, MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT
@@ -494,10 +492,7 @@ static void a_gesture_result_lists_its_events_in_order(void) {
 static void caller_sized_text_returns_all_of_a_long_result(void) {
   GString* text = g_string_new(NULL);
   for (int index = 0; index < 600; index++) g_string_append_c(text, 'a');
-  g_autofree char* literal =
-    g_strdup_printf("[\"literal\", \"%s\"]", text->str);
-  g_autoptr(MaplibreNativeFfiJsonValue) json =
-    maplibre_native_ffi_json_value_new_text(literal);
+  g_autofree char* json = g_strdup_printf("[\"literal\", \"%s\"]", text->str);
   g_autoptr(GError) error = NULL;
   g_autoptr(MaplibreNativeFfiStyleExpression) expression =
     maplibre_native_ffi_style_expression_create(json, NULL, &error);
@@ -859,12 +854,9 @@ static void fetch_tile(
   MaplibreNativeFfiTileRequest* request, gpointer user_data
 ) {
   SourceCase* state = user_data;
-  g_autoptr(MaplibreNativeFfiJsonValue) world =
-    maplibre_native_ffi_json_value_new_text(
-      "{\"type\":\"FeatureCollection\",\"features\":[]}"
-    );
   g_autoptr(MaplibreNativeFfiPluginTileJson) json = g_object_new(
-    MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_JSON, "json", world, NULL
+    MAPLIBRE_NATIVE_FFI_TYPE_PLUGIN_TILE_JSON, "json",
+    "{\"type\":\"FeatureCollection\",\"features\":[]}", NULL
   );
   g_autoptr(MaplibreNativeFfiPluginTileResponse) response =
     maplibre_native_ffi_plugin_tile_response_new_geojson(json);

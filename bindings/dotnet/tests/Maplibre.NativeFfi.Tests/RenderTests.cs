@@ -91,9 +91,7 @@ public sealed class RenderTests
                 {
                     fetches.Enqueue(info);
                     request.Deliver(
-                        new PluginTileResponse.Geojson(
-                            new PluginTileJson { Json = new JsonValue.Text(World) }
-                        )
+                        new PluginTileResponse.Geojson(new PluginTileJson { Json = World })
                     );
                 },
             }

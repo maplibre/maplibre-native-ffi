@@ -30,9 +30,7 @@ RuntimeHandle pluginSource() {
         // This call ends the request, whatever it returns.
         request.deliver(
           PluginTileResponse.geojson(
-            PluginTileJson(
-              json: JsonValue.text(geojsonForTile(info.tileId)),
-            ),
+            PluginTileJson(json: geojsonForTile(info.tileId)),
           ),
         );
       },

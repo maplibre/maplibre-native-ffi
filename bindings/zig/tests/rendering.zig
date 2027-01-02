@@ -49,7 +49,7 @@ test "a plugin source answers the tile requests that its type receives" {
         fn fetchTile(self: *@This(), info: maplibre.PluginTileFetchInfo, request: maplibre.TileRequest) anyerror!void {
             var owned = request;
             const result = owned.deliver(.{ .geojson = .{
-                .json = .{ .text = "{\"type\":\"FeatureCollection\",\"features\":[]}" },
+                .json = "{\"type\":\"FeatureCollection\",\"features\":[]}",
             } }, null);
             if (!self.claimed.swap(true, .acq_rel)) {
                 self.source_id_len = @min(info.source_id.len, self.source_id.len);
@@ -72,8 +72,8 @@ test "a plugin source answers the tile requests that its type receives" {
     const fixture = try support.Fixture.create(.{ .extent = extent, .registry = registry });
     defer fixture.destroy();
     try fixture.loadStyle();
-    try support.expectCommitted(try fixture.map.addStyleSourceJson("plugin", .{ .text = "{\"type\":\"test-geometry\"}" }, null));
-    try support.expectCommitted(try fixture.map.addStyleLayerJson(.{ .text = "{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"plugin\"}" }, null, null));
+    try support.expectCommitted(try fixture.map.addStyleSourceJson("plugin", "{\"type\":\"test-geometry\"}", null));
+    try support.expectCommitted(try fixture.map.addStyleLayerJson("{\"id\":\"dots\",\"type\":\"circle\",\"source\":\"plugin\"}", null, null));
     const offscreen = try support.TextureTarget.attachOffscreen(&fixture.map, extent);
     defer offscreen.destroy();
     // The map asks for its tiles as it renders.

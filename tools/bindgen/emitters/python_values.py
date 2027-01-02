@@ -344,6 +344,8 @@ class Values:
             )
         if plan.kind in {"scalar", "enum"}:
             return f"generated_value(py, {argument})?"
+        if plan.buffer_form == "json":
+            return f"generated_json_value(py, {expr})?"
         if plan.kind == "buffer" and plan.buffer_form == "inline":
             return f"generated_inline_text(py, &{expr})?"
         if plan.kind == "buffer":
@@ -481,6 +483,10 @@ class Values:
             return raw
         if plan.kind == "enum":
             return f"{expr}.extract::<{enum_type(plan)}>()?"
+        if plan.buffer_form == "json":
+            if plan.ctype.pointee:
+                self.fail(plan, "a record holds its JSON values in place")
+            return f"storage.json_value({expr})?"
         if plan.kind == "buffer" and plan.encoding == "json":
             if plan.ctype.pointee:
                 self.fail(plan, "JSON requires a view")

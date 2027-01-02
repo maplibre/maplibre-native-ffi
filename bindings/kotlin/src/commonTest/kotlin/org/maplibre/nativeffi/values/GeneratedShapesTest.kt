@@ -23,7 +23,6 @@ import org.maplibre.nativeffi.GesturePointer
 import org.maplibre.nativeffi.GesturePointerDown
 import org.maplibre.nativeffi.GestureTap
 import org.maplibre.nativeffi.JsonDocument
-import org.maplibre.nativeffi.JsonValue
 import org.maplibre.nativeffi.LatLng
 import org.maplibre.nativeffi.MapMode
 import org.maplibre.nativeffi.MapOptions
@@ -51,18 +50,14 @@ import org.maplibre.nativeffi.writeOfflineRegionDefinition
 class GeneratedShapesTest {
   @Test
   fun callerSizedTextReturnsResultsLongerThanItsFirstStorage() {
-    StyleExpressionHandle.create(
-        JsonValue.Text("""["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]"""),
-      )
-      .use { zoom ->
-        assertEquals("50.0", zoom.evaluate(StyleExpressionInputs(zoom = 5.0)))
-      }
+    StyleExpressionHandle.create("""["interpolate", ["linear"], ["zoom"], 0, 0, 10, 100]""").use {
+      zoom ->
+      assertEquals("50.0", zoom.evaluate(StyleExpressionInputs(zoom = 5.0)))
+    }
 
     // The result outgrows the call's first storage, so the call runs again.
     val text = "\"" + "a".repeat(1000) + "\""
-    StyleExpressionHandle.create(JsonValue.Text(text)).use { long ->
-      assertEquals(text, long.evaluate())
-    }
+    StyleExpressionHandle.create(text).use { long -> assertEquals(text, long.evaluate()) }
   }
 
   // An inline array takes up to its capacity of items.
@@ -174,7 +169,7 @@ class GeneratedShapesTest {
       }
       val withNul = FeatureStateSelector("source", featureId = FeatureId.StringValue("a\u0000b"))
       assertFailsWithStatus(Status.INVALID_ARGUMENT) {
-        map.setFeatureState(withNul, JsonValue.Text("""{"hover":true}"""))
+        map.setFeatureState(withNul, """{"hover":true}""")
       }
     }
   }
@@ -198,7 +193,7 @@ class GeneratedShapesTest {
 
       // A selector's optional state key narrows a removal to one member.
       val selector = FeatureStateSelector("source", featureId = FeatureId.UintValue(7u))
-      map.setFeatureState(selector, JsonValue.Text("""{"hover":true,"radius":2}""")).await()
+      map.setFeatureState(selector, """{"hover":true,"radius":2}""").await()
       map.removeFeatureState(selector.copy(stateKey = "hover")).await()
       assertEquals("""{"radius":2}""", map.getFeatureState(selector).awaitWithin("the state"))
       // A numeric ID crosses in its own union member, which native reads as the same feature's

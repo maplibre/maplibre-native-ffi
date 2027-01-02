@@ -174,7 +174,7 @@ fn InputSlot(comptime Input: type, comptime Parameter: type) type {
     const Value = if (@typeInfo(Input) == .optional) @typeInfo(Input).optional.child else Input;
     if (Value == CString or isHandle(Value)) return void;
     // Bytes passed by pointer to a view are one value, not an array.
-    if (Item == c.mln_buffer_view and Value == []const u8) return Item;
+    if ((Item == c.mln_buffer_view or Item == c.mln_json_value) and Value == []const u8) return Item;
     if (@typeInfo(Value) == .pointer and @typeInfo(Value).pointer.size == .slice) return void;
     return Item;
 }
@@ -289,6 +289,7 @@ fn Operation(comptime name: []const u8, comptime access: Access, comptime Receiv
                 return null;
             }
             if (Target == c.mln_buffer_view and Input == []const u8) return marshal.view(input);
+            if (Target == c.mln_json_value and Input == []const u8) return marshal.json(input);
             switch (@typeInfo(Target)) {
                 .pointer => |pointer| return self.encodePointer(Target, pointer.child, pointer.attrs.@"const", input),
                 .int => if (@typeInfo(Input) == .int) return std.math.cast(Target, input) orelse error.InvalidArgument,

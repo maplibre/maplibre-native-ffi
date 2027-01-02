@@ -60,6 +60,15 @@ pub fn view(bytes: []const u8) c.mln_buffer_view {
     return .{ .data = bytes.ptr, .size = bytes.len };
 }
 
+/// JSON text as the value that native takes.
+pub fn json(text: []const u8) c.mln_json_value {
+    return .{
+        .size = @sizeOf(c.mln_json_value),
+        .kind = c.MLN_JSON_VALUE_KIND_TEXT,
+        .data = .{ .text = view(text) },
+    };
+}
+
 pub fn nativeSlice(comptime T: type, pointer: ?[*]const T, count: usize) status.Error![]const T {
     if (count == 0) return &.{};
     if (count > std.math.maxInt(isize) / @max(1, @sizeOf(T))) return error.NativeError;

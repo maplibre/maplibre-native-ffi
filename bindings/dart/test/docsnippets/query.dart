@@ -28,11 +28,11 @@ Future<void> query(MapHandle map, ScreenPoint point) async {
     options: SourceFeatureQueryOptions(
       sourceLayerIds: ['transportation'],
       // A filter from the MapLibre style spec.
-      filter: JsonValue.text([
+      filter: [
         '==',
         ['get', 'class'],
         'motorway',
-      ]),
+      ],
     ),
   );
   for (final feature in features) {

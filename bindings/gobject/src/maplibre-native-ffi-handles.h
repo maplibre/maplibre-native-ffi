@@ -733,6 +733,7 @@ MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
 
 /**
  * maplibre_native_ffi_map_add_style_layer_json_async:
+ * @layer_json: the UTF-8 text
  * @before_layer_id: (nullable): the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
@@ -758,7 +759,7 @@ MaplibreNativeFfiAcquiredFrame* maplibre_native_ffi_map_acquire_frame(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_add_style_layer_json_async(
-  MaplibreNativeFfiMap* self, const MaplibreNativeFfiJsonValue* layer_json,
+  MaplibreNativeFfiMap* self, const char* layer_json,
   const char* before_layer_id, GAsyncReadyCallback callback, gpointer user_data
 );
 
@@ -778,6 +779,7 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
 /**
  * maplibre_native_ffi_map_add_style_source_json_async:
  * @source_id: the UTF-8 text
+ * @source_json: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -803,9 +805,8 @@ maplibre_native_ffi_map_add_style_layer_json_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_add_style_source_json_async(
-  MaplibreNativeFfiMap* self, const char* source_id,
-  const MaplibreNativeFfiJsonValue* source_json, GAsyncReadyCallback callback,
-  gpointer user_data
+  MaplibreNativeFfiMap* self, const char* source_id, const char* source_json,
+  GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -2745,6 +2746,7 @@ maplibre_native_ffi_map_set_dynamic_style_image_finish(
 
 /**
  * maplibre_native_ffi_map_set_feature_state_async:
+ * @state: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -2768,8 +2770,7 @@ maplibre_native_ffi_map_set_dynamic_style_image_finish(
  */
 void maplibre_native_ffi_map_set_feature_state_async(
   MaplibreNativeFfiMap* self, MaplibreNativeFfiFeatureStateSelector* selector,
-  const MaplibreNativeFfiJsonValue* state, GAsyncReadyCallback callback,
-  gpointer user_data
+  const char* state, GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -2882,8 +2883,8 @@ maplibre_native_ffi_map_set_free_camera_options_finish(
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
- * Replaces the data of a GeoJSON source with `data`: inline GeoJSON (UTF-8 text
- * or `mln_wire` binary JSON), or a URL that the source loads its data from.
+ * Replaces the data of a GeoJSON source with `data`: inline GeoJSON, or a URL
+ * that the source loads its data from.
  *
  * Inline GeoJSON is a feature collection, feature, or geometry. The library
  * prepares it for the source with the source's options, off the threads that
@@ -2903,7 +2904,7 @@ maplibre_native_ffi_map_set_free_camera_options_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `data` has an unknown
- *   kind, or an empty URL, text, or wire buffer.
+ *   kind, or an empty URL or text.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NOT_FOUND` when the style has no source named
  *   `source_id`.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when the source named
@@ -2941,6 +2942,7 @@ maplibre_native_ffi_map_set_geo_json_source_data_finish(
 /**
  * maplibre_native_ffi_map_set_global_state_property_async:
  * @property_name: the UTF-8 text
+ * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -2958,9 +2960,8 @@ maplibre_native_ffi_map_set_geo_json_source_data_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_set_global_state_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name,
-  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
-  gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
+  GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -3039,11 +3040,11 @@ MaplibreNativeFfiCommandCompletion* maplibre_native_ffi_map_set_options_finish(
  * It fails with these errors:
  *
  * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when `style` has an unknown
- *   kind, or an empty URL, text, or wire buffer.
+ *   kind, or an empty URL or text.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_NATIVE_ERROR` when the style document at a URL
  *   fails to load or isn't a valid style.
- * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when inline style JSON (text
- *   or wire) isn't a valid style. The map keeps its current style.
+ * - `MAPLIBRE_NATIVE_FFI_ERROR_INVALID_ARGUMENT` when inline style JSON isn't a
+ *   valid style. The map keeps its current style.
  * - `MAPLIBRE_NATIVE_FFI_ERROR_CANCELLED` when the map is released, or another
  *   call to this function loads another style, before the style document
  *   parses.
@@ -3110,6 +3111,7 @@ maplibre_native_ffi_map_set_style_image_finish(
  * maplibre_native_ffi_map_set_style_layer_property_async:
  * @layer_id: the UTF-8 text
  * @property_name: the UTF-8 text
+ * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -3135,8 +3137,7 @@ maplibre_native_ffi_map_set_style_image_finish(
  */
 void maplibre_native_ffi_map_set_style_layer_property_async(
   MaplibreNativeFfiMap* self, const char* layer_id, const char* property_name,
-  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
-  gpointer user_data
+  const char* value, GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -3155,6 +3156,7 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
 /**
  * maplibre_native_ffi_map_set_style_root_property_async:
  * @property_name: the UTF-8 text
+ * @value: the UTF-8 text
  * @callback: (scope async) (nullable): the callback to call when the call finishes
  * @user_data: the data to pass to `callback`
  *
@@ -3183,9 +3185,8 @@ maplibre_native_ffi_map_set_style_layer_property_finish(
  * Without `callback`, nothing reports whether the call succeeds.
  */
 void maplibre_native_ffi_map_set_style_root_property_async(
-  MaplibreNativeFfiMap* self, const char* property_name,
-  const MaplibreNativeFfiJsonValue* value, GAsyncReadyCallback callback,
-  gpointer user_data
+  MaplibreNativeFfiMap* self, const char* property_name, const char* value,
+  GAsyncReadyCallback callback, gpointer user_data
 );
 
 /**
@@ -4769,6 +4770,7 @@ void maplibre_native_ffi_style_expression_dispose(
 
 /**
  * maplibre_native_ffi_style_expression_create: (constructor)
+ * @expression: the UTF-8 text
  * @options: (nullable): the value, or %NULL
  *
  * Parses a style
@@ -4786,8 +4788,8 @@ void maplibre_native_ffi_style_expression_dispose(
  * Returns: (transfer full): the object
  */
 MaplibreNativeFfiStyleExpression* maplibre_native_ffi_style_expression_create(
-  const MaplibreNativeFfiJsonValue* expression,
-  MaplibreNativeFfiStyleExpressionOptions* options, GError** error
+  const char* expression, MaplibreNativeFfiStyleExpressionOptions* options,
+  GError** error
 );
 
 /**

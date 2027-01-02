@@ -472,6 +472,10 @@ class Emitter:
             )
             if value.buffer_form == "view":
                 call.arguments[native] = view
+            elif value.buffer_form == "json":
+                local = f"{name}_json_"
+                call.setup += f"  const mln_json_value {local} = maplibre_native_ffi_json_value({name});\n"
+                call.arguments[native] = f"&{local}"
             elif value.length is not None:
                 local = f"{name}_view_"
                 call.setup += f"  mln_buffer_view {local} = {view};\n"

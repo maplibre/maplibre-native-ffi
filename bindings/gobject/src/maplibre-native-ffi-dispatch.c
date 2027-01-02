@@ -129,6 +129,10 @@ mln_buffer_view maplibre_native_ffi_text_view(const char* text) {
   };
 }
 
+mln_json_value maplibre_native_ffi_json_value(const char* text) {
+  return mln_json_value_from_text(maplibre_native_ffi_text_view(text));
+}
+
 GBytes* maplibre_native_ffi_bytes_new(const void* data, size_t size) {
   if (data == NULL) return NULL;
   return g_bytes_new(data, size);

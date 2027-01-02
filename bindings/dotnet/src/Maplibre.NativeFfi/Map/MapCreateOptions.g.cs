@@ -38,7 +38,7 @@ public sealed record MapCreateOptions
     /// and draw the glyphs that come from local fonts: those a style's PBFs
     /// lack, and CJK with <c>local_ideographs_enabled</c>.
     /// </summary>
-    public JsonValue? FallbackFontFaces { get; init; }
+    public string? FallbackFontFaces { get; init; }
 
     /// <summary>
     /// Whether the map draws from the system's fonts what the style's fonts and

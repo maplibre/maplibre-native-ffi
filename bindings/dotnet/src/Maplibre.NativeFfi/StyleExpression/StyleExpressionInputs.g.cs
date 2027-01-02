@@ -22,17 +22,17 @@ public sealed record StyleExpressionInputs
     /// <summary>
     /// The feature to evaluate against, as a GeoJSON feature.
     /// </summary>
-    public JsonValue? Feature { get; init; }
+    public string? Feature { get; init; }
 
     /// <summary>
     /// The feature's state, as a JSON object.
     /// </summary>
-    public JsonValue? FeatureState { get; init; }
+    public string? FeatureState { get; init; }
 
     /// <summary>
     /// The values that <c>global-state</c> reads, as a JSON object.
     /// </summary>
-    public JsonValue? GlobalState { get; init; }
+    public string? GlobalState { get; init; }
 
     /// <summary>
     /// The tile that holds the feature. <c>within</c> and <c>distance</c> need
